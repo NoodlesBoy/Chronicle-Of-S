@@ -183,8 +183,18 @@ func _setup_player_start() -> void:
 			sam.reset_physics_interpolation()
 
 	var gm = get_node_or_null("/root/GameManager")
-	if gm and not gm.has_skill("double_jump"):
-		gm.unlock_skill("double_jump")
+	if gm:
+		var dash_changed := false
+		if bool(gm.unlocked_skills.get("dash", false)):
+			gm.unlocked_skills["dash"] = false
+			dash_changed = true
+		if bool(gm.unlocked_skills.get("air_dash", false)):
+			gm.unlocked_skills["air_dash"] = false
+			dash_changed = true
+		if dash_changed:
+			gm.skills_changed.emit()
+		if not gm.has_skill("double_jump"):
+			gm.unlock_skill("double_jump")
 
 	# Cập nhật ngay tên R ban đầu
 	var init_id := _detect_zone_id(sam.global_position)

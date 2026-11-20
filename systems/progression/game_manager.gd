@@ -59,12 +59,25 @@ var trial_return_checkpoint_room := ""
 var trial_return_checkpoint_id := ""
 var trial_return_checkpoint_position := Vector2.ZERO
 var trial_return_unlocked_skills: Dictionary = {}
+var trial_temp_skills: Dictionary = {}
 var transition_playing := false
 
 func has_skill(skill: String) -> bool:
 	if god_mode_enabled and skill in ["dash", "double_jump", "air_dash"]:
 		return true
+	if not trial_temp_skills.is_empty():
+		return bool(trial_temp_skills.get(skill, false))
 	return unlocked_skills.get(skill, false)
+
+func set_trial_temp_skills(skills: Dictionary) -> void:
+	trial_temp_skills = skills.duplicate()
+	skills_changed.emit()
+
+func clear_trial_temp_skills() -> void:
+	if trial_temp_skills.is_empty():
+		return
+	trial_temp_skills.clear()
+	skills_changed.emit()
 
 func all_skills_unlocked() -> bool:
 	return has_skill("dash") and has_skill("double_jump") and has_skill("air_dash")
@@ -84,8 +97,6 @@ func unlock_all_skills() -> void:
 func set_god_mode_enabled(enabled: bool) -> void:
 	god_mode_enabled = enabled
 	if enabled:
-		for s in ["dash", "double_jump", "air_dash"]:
-			unlocked_skills[s] = true
 		qi_points = float(MAX_ENERGY)
 		energy = MAX_ENERGY
 		energy_changed.emit(energy, MAX_ENERGY)
@@ -223,6 +234,7 @@ func complete_skill_trial() -> void:
 	if not in_skill_trial:
 		return
 	in_skill_trial = false
+	trial_temp_skills.clear()
 	has_checkpoint = trial_return_has_checkpoint
 	checkpoint_room = trial_return_checkpoint_room
 	checkpoint_id = trial_return_checkpoint_id
@@ -254,6 +266,7 @@ func reset_level_progress() -> void:
 	has_crowbar = false
 	bonus_max_hp = 0
 	unlocked_skills.clear()
+	trial_temp_skills.clear()
 	gold = 0
 	qi_points = 0.0
 	energy = 0

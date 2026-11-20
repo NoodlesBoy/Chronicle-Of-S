@@ -233,11 +233,8 @@ func load_room(id: String, entry := "default", travel_info := {}) -> void:
 	current_room = room_scene.instantiate()
 	current_room_id = id
 	progression.current_room_id = id
-	if bool(current_room.get_meta("auto_unlock_traversal_skills", false)):
-		progression.unlocked_skills["dash"] = true
-		progression.unlocked_skills["double_jump"] = true
-		progression.unlocked_skills["air_dash"] = true
-		progression.skills_changed.emit()
+	if not id.begins_with("Trial_") and progression.has_method("clear_trial_temp_skills"):
+		progression.clear_trial_temp_skills()
 	$RoomContainer.add_child(current_room)
 	var spawns_holder := current_room.get_node_or_null("Spawns")
 	if spawns_holder == null:
