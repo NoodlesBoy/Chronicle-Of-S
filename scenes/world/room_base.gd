@@ -17,10 +17,6 @@ func _ready() -> void:
 	if get_parent() == get_tree().root:
 		call_deferred("launch_standalone_preview")
 		return
-	if has_meta("auto_unlock_traversal_skills") and bool(get_meta("auto_unlock_traversal_skills")):
-		var gm := get_node_or_null("/root/GameManager")
-		if gm != null and gm.has_method("unlock_all_skills"):
-			gm.call_deferred("unlock_all_skills")
 
 func _sync_room_bounds() -> void:
 	if not has_meta("sync_template_bounds"):
