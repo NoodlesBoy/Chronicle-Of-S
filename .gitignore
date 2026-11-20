@@ -1,0 +1,31 @@
+# Godot generated data (4.7.2)
+.godot/
+*.translation
+export_credentials.cfg
+
+# Exports, tests, temporary work and original map delivery archive
+/build/
+/dist/
+/export_templates/
+/artifacts/
+/.test-data/
+/.worktrees/
+/worktrees/
+/logs/
+/temp/
+/godot_engine.log
+/danang_coastal_map2_export.zip
+
+# Local credentials and editor/OS temporary files
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.keystore
+*.tmp
+*.bak
+*~
+Thumbs.db
+Desktop.ini
+.DS_Store

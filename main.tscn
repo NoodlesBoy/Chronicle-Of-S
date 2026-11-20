@@ -1,0 +1,5 @@
+[gd_scene load_steps=2 format=3 uid="uid://badgw34uk5cnw"]
+
+[ext_resource type="PackedScene" path="res://scenes/main/main.tscn" id="1"]
+
+[node name="Game" instance=ExtResource("1")]

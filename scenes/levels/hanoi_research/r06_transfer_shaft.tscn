@@ -1,0 +1,64 @@
+[gd_scene format=3 uid="uid://disnl4jaxm2en"]
+
+[ext_resource type="Script" uid="uid://bjlbjpwbr47tq" path="res://scenes/levels/hanoi_research/hanoi_room_controller.gd" id="1"]
+[ext_resource type="Script" uid="uid://bedbfdjfgo802" path="res://scenes/world/room_backdrop.gd" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/world/prefabs/room_portal.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/levels/hanoi_research/climb_ladder.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/world/prefabs/terrain_polygon.tscn" id="6"]
+
+[node name="Hanoi_R06" type="Node2D" unique_id=51901550]
+script = ExtResource("1")
+kcc_dialogue_lines = PackedStringArray()
+room_id = "Hanoi_R06"
+room_title = "GIẾNG CHUYỂN TIẾP TRUNG TÂM"
+camera_bounds = Rect2(0, 0, 960, 1400)
+
+[node name="Backdrop" type="Node2D" parent="." unique_id=170625678]
+z_index = -100
+texture_repeat = 2
+script = ExtResource("2")
+room_id = "Hanoi_R06"
+bounds = Rect2(0, 0, 960, 1400)
+
+[node name="Terrain" type="Node2D" parent="." unique_id=1544554016]
+
+[node name="ShaftWallLeft" parent="Terrain" unique_id=1812420059 instance=ExtResource("6")]
+polygon = PackedVector2Array(0, 0, 240, 0, 240, 1400, 0, 1400)
+fill_color = Color(0.06, 0.12, 0.2, 1)
+border_color = Color(0.28, 0.76, 0.96, 1)
+
+[node name="ShaftWallRight" parent="Terrain" unique_id=1484748812 instance=ExtResource("6")]
+polygon = PackedVector2Array(720, 0, 960, 0, 960, 1400, 720, 1400)
+fill_color = Color(0.06, 0.12, 0.2, 1)
+border_color = Color(0.28, 0.76, 0.96, 1)
+
+[node name="MainLadder" parent="Terrain" unique_id=794271234 instance=ExtResource("5")]
+position = Vector2(480, 700)
+height = 1280.0
+ladder_height = 1280.0
+move_down = true
+
+[node name="Spawns" type="Node2D" parent="." unique_id=1431577839]
+
+[node name="default" type="Marker2D" parent="Spawns" unique_id=607660208]
+position = Vector2(480, 280)
+
+[node name="from_r04" type="Marker2D" parent="Spawns" unique_id=1221022049]
+position = Vector2(480, 280)
+
+[node name="from_r01" type="Marker2D" parent="Spawns" unique_id=500358921]
+position = Vector2(480, 1120)
+
+[node name="Portals" type="Node2D" parent="." unique_id=575271250]
+
+[node name="DownToR01" parent="Portals" unique_id=247611575 instance=ExtResource("4")]
+position = Vector2(480, 1380)
+target_room = "Hanoi_R01"
+entry_marker = "from_pipe"
+size = Vector2(400, 40)
+
+[node name="UpToR04" parent="Portals" unique_id=1982967970 instance=ExtResource("4")]
+position = Vector2(480, 20)
+target_room = "Hanoi_R04"
+entry_marker = "from_r06"
+size = Vector2(400, 40)

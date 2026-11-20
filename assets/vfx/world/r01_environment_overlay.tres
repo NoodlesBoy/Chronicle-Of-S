@@ -1,0 +1,38 @@
+[gd_resource type="Resource" load_steps=5 format=3]
+[ext_resource type="Script" path="res://scenes/vfx/environment/environment_overlay_style.gd" id="1"]
+
+[ext_resource type="Resource" path="res://assets/vfx/environment/user_lightning_preview/user_cyber_soft.tres" id="preview_arc"]
+[ext_resource type="Resource" path="res://assets/vfx/environment/balanced_preview/led_glow.tres" id="preview_led"]
+[ext_resource type="Resource" path="res://assets/vfx/environment/balanced_preview/ground_mist.tres" id="preview_mist"]
+
+
+[resource]
+script = ExtResource("1")
+resource_name = "R01 - Effects only"
+tint = Color(0.48,0.86,0.91,1)
+light_gain = 0.28
+light_length = 175.0
+flicker_period = 14.0
+arc_gain = 0.0
+arc_period = 6.5
+dust_gain = 0.62
+dust_count = 18
+dust_size = 0.24
+dust_period = 6.5
+draft_gain = 0.85
+draft_count = 24
+draft_speed = 1.6
+haze_opacity = 0.012
+floor_opacity = 0.055
+effect_scale = 1.65
+draft_size = 0.34
+gust_strength = 0.4
+floor_height_scale = 0.65
+mist_speed = 0.5
+dust_burst = 1.2
+glow_gain = 0.065
+
+video_dust_scale = 1.1
+approved_arc_clip = ExtResource("preview_arc")
+approved_led_clip = ExtResource("preview_led")
+approved_mist_clip = ExtResource("preview_mist")

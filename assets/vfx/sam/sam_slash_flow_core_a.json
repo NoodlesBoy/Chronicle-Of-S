@@ -1,0 +1,40 @@
+{
+  "source": "D:\\Game Sam\\Medusam-20261105T032140Z-1-001\\Medusam\\tools\\vfx\\flow\\source\\power-a.mp4",
+  "sha256": "0ef87c874e4ccd7005c5cea7531debc67c6880a11ec08ce86beae820c8204938",
+  "model": "Veo 3.1 Lite",
+  "source_frames": [
+    14,
+    16,
+    18,
+    21,
+    24,
+    28,
+    34,
+    40,
+    47,
+    54,
+    61,
+    68,
+    75,
+    82,
+    89,
+    94
+  ],
+  "decode_fps": 24,
+  "crop": [
+    80,
+    -60,
+    1040,
+    780
+  ],
+  "rotation": 180,
+  "cell_size": [
+    512,
+    256
+  ],
+  "grid": [
+    4,
+    4
+  ],
+  "notes": "Fixed pivot, black removed with preserved light; runtime retiming/reveal/dissipation."
+}

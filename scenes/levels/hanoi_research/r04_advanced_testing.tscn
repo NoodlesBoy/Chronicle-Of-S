@@ -1,0 +1,130 @@
+[gd_scene format=3 uid="uid://blaak7tbl53tf"]
+
+[ext_resource type="Script" uid="uid://bjlbjpwbr47tq" path="res://scenes/levels/hanoi_research/hanoi_room_controller.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/world/prefabs/terrain_polygon.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/progression/upgrades/upgrade_station.tscn" id="13"]
+[ext_resource type="PackedScene" path="res://scenes/actors/npc_kien/npc_kien.tscn" id="14"]
+[ext_resource type="PackedScene" path="res://scenes/levels/hanoi_research/climb_ladder.tscn" id="35_lad"]
+[ext_resource type="Script" uid="uid://t2vw31ejcfiw" path="res://scenes/levels/hanoi_research/zone_backdrop_art.gd" id="43_zbg"]
+[ext_resource type="Script" uid="uid://phkxcqa18nap" path="res://scenes/levels/hanoi_research/r04_elevator_reception.gd" id="56_elev"]
+[ext_resource type="PackedScene" path="res://scenes/world/prefabs/room_portal.tscn" id="portal_prefab"]
+
+[sub_resource type="RectangleShape2D" id="BoundaryWallShape"]
+resource_local_to_scene = true
+size = Vector2(80, 700)
+
+[node name="Hanoi_R04" type="Node2D" unique_id=1917398873]
+script = ExtResource("1")
+kcc_dialogue_lines = PackedStringArray()
+room_id = "Hanoi_R04"
+room_title = "R04 — KHU THỬ NGHIỆM"
+camera_bounds = Rect2(3380, -1380, 1040, 584)
+
+[node name="Boundaries" type="Node2D" parent="." unique_id=223093350]
+
+[node name="Khu_R04_KhuThuNghiem" type="Node2D" parent="." unique_id=1218880230]
+
+[node name="R04_CustomBackdrop" type="Node2D" parent="Khu_R04_KhuThuNghiem" unique_id=1109281950]
+z_index = -15
+script = ExtResource("43_zbg")
+zone_type = "R04"
+zone_rect = Rect2(3380, -1380, 1040, 584)
+
+[node name="R04_Title" type="Label" parent="Khu_R04_KhuThuNghiem" unique_id=681505422]
+visible = false
+offset_left = 3420.0
+offset_top = -1355.0
+offset_right = 4360.0
+offset_bottom = -1305.0
+theme_override_colors/font_color = Color(0.98, 0.85, 0.35, 1)
+theme_override_font_sizes/font_size = 24
+text = "R04 — KHU THỬ NGHIỆM"
+
+[node name="R04_Ceiling" parent="Khu_R04_KhuThuNghiem" unique_id=519233118 instance=ExtResource("4")]
+polygon = PackedVector2Array(3340, -1380, 4460, -1380, 4460, -1330, 3340, -1330)
+fill_color = Color(0.08, 0.14, 0.12, 1)
+border_color = Color(0.95, 0.78, 0.28, 1)
+
+[node name="R04_LeftWall" parent="Khu_R04_KhuThuNghiem" unique_id=519233119 instance=ExtResource("4")]
+polygon = PackedVector2Array(3340, -1330, 3390, -1330, 3390, -800, 3340, -800)
+fill_color = Color(0.08, 0.14, 0.12, 1)
+border_color = Color(0.95, 0.78, 0.28, 1)
+
+[node name="R04_RightWall" parent="Khu_R04_KhuThuNghiem" unique_id=519233120 instance=ExtResource("4")]
+polygon = PackedVector2Array(4410, -1330, 4460, -1330, 4460, -800, 4410, -800)
+fill_color = Color(0.08, 0.14, 0.12, 1)
+border_color = Color(0.95, 0.78, 0.28, 1)
+
+[node name="R04_Floor_Left" parent="Khu_R04_KhuThuNghiem" unique_id=519233122 instance=ExtResource("4")]
+polygon = PackedVector2Array(3390, -900, 3440, -900, 3440, -800, 3390, -800)
+fill_color = Color(0.08, 0.14, 0.12, 1)
+border_color = Color(0.95, 0.78, 0.28, 1)
+
+[node name="R04_Floor" parent="Khu_R04_KhuThuNghiem" unique_id=519233121 instance=ExtResource("4")]
+polygon = PackedVector2Array(3520, -900, 4236, -900, 4236, -800, 3520, -800)
+fill_color = Color(0.08, 0.14, 0.12, 1)
+border_color = Color(0.95, 0.78, 0.28, 1)
+
+[node name="R04_Floor_Right" parent="Khu_R04_KhuThuNghiem" unique_id=519233123 instance=ExtResource("4")]
+polygon = PackedVector2Array(4324, -900, 4410, -900, 4410, -800, 4324, -800)
+fill_color = Color(0.08, 0.14, 0.12, 1)
+border_color = Color(0.95, 0.78, 0.28, 1)
+
+[node name="R04_ElevatorReception" type="Node2D" parent="Khu_R04_KhuThuNghiem" unique_id=1723500596]
+z_index = -2
+position = Vector2(3480, -900)
+script = ExtResource("56_elev")
+
+[node name="R04_NPC_KienCunCon" parent="Khu_R04_KhuThuNghiem" unique_id=2039457020 instance=ExtResource("14")]
+position = Vector2(3710, -900)
+npc_name = "KCC"
+dialogue_lines = PackedStringArray()
+quick_dialogue_text = "Chào Sam ! Chúc mừng cậu đã tìm thấy trạm nâng cấp đầu tiên Hãy tiến vào buồng nâng cấp để nhận lấy sức mạnh mới này !"
+skill_type = "double_jump"
+first_meet_lines = PackedStringArray("Xin chào Sam ! Chúc mừng cậu đã đến với không gian nâng cấp, tại đây cậu sẽ được trải nghiệm các kĩ năng vừa được nâng cấp.", "Tớ Kiên Cún Con sẽ hướng dẫn cậu.")
+custom_guide_lines = PackedStringArray("Chào Sam! Đây là Trạm KCD — ngay bên cạnh anh là Buồng Nâng Cấp DOUBLE JUMP (Nhảy Đôi)!", "Hãy tương tác với Buồng Nâng Cấp để trả lời câu hỏi và mở khóa kỹ năng DOUBLE JUMP nhé!")
+dash_guide_lines = PackedStringArray("Kỹ năng cậu vừa nhận được là DASH (Lướt ngang)! Hãy bấm phím Shift (hoặc X) để lướt nhanh qua các hố gai và gầm trần thấp.", "Ở phía trước có 5 thử thách luyện nhịp lướt và phá cửa chắn. Vượt qua hết và bước vào Cổng Hoàn Thành ở cuối đường để quay về màn chơi nhé!")
+double_jump_guide_lines = PackedStringArray("Kỹ năng cậu vừa nhận được là DOUBLE JUMP (Nhảy Đôi)! Khi đang ở trên không, hãy bấm Space (hoặc Z) thêm lần nữa để bật nhảy cao hơn.", "Hãy dùng Nhảy Đôi để chinh phục 5 thử thách leo vách cao và vượt vực gai phía trước, sau đó bước vào Cổng Hoàn Thành ở cuối đường nhé!")
+air_dash_guide_lines = PackedStringArray("Kỹ năng cậu vừa nhận được là AIR DASH (Lướt Trên Không)! Khi đang ở trên không, bấm Shift (hoặc X) để lướt ngang mà không bị rơi độ cao.", "Mẹo nhỏ: Chém xuống (S + J/C) vào quả cầu Pogo xanh sẽ hồi lại Double Jump và Air Dash. Hãy kết hợp Pogo + Double Jump + Air Dash để vượt qua vực rộng phía trước nhé!")
+
+[node name="R04_SkillStation_DOUBLE_JUMP" parent="Khu_R04_KhuThuNghiem" unique_id=1971777921 instance=ExtResource("13")]
+position = Vector2(3913, -904)
+scale = Vector2(2, 2)
+skill = "double_jump"
+skill_title = "DOUBLE JUMP"
+answers = PackedStringArray("Hàn Quốc", "Nhật Bản", "Mỹ", "Anh")
+success_message = "Chính xác ! Bạn đã mở khoá được kĩ năng Double Jump !"
+
+[node name="R04_Ladder_ToR01" parent="Khu_R04_KhuThuNghiem" unique_id=1982341122 instance=ExtResource("35_lad")]
+position = Vector2(4280, -960)
+height = 360.0
+ladder_height = 360.0
+move_down = true
+
+[node name="Spawns" type="Node2D" parent="." unique_id=312195813]
+
+[node name="default" type="Marker2D" parent="Spawns" unique_id=204954012]
+position = Vector2(3560, -956)
+
+[node name="from_r03" type="Marker2D" parent="Spawns" unique_id=340018699]
+position = Vector2(3560, -956)
+
+[node name="from_r05" type="Marker2D" parent="Spawns" unique_id=759033704]
+position = Vector2(3760, -956)
+
+[node name="from_r06" type="Marker2D" parent="Spawns" unique_id=759033705]
+position = Vector2(4160, -956)
+
+[node name="Portals" type="Node2D" parent="." unique_id=654307635]
+
+[node name="Portal_To_R03" parent="Portals" unique_id=1767635153 instance=ExtResource("portal_prefab")]
+position = Vector2(3480, -830)
+target_room = "Hanoi_R03"
+entry_marker = "from_r04"
+size = Vector2(80, 120)
+
+[node name="Portal_To_R01" parent="Portals" unique_id=1867635154 instance=ExtResource("portal_prefab")]
+position = Vector2(4280, -830)
+target_room = "Hanoi_R06"
+entry_marker = "from_r04"
+size = Vector2(88, 120)

@@ -1,0 +1,46 @@
+shader_type canvas_item;
+render_mode unshaded, blend_mix;
+
+uniform bool ground_dust = false;
+varying vec4 particle_tint;
+varying float phase;
+varying float seed;
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+float noise(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
+		mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
+}
+float layers(vec2 p) {
+	return noise(p)*0.57 + noise(p*2.1+7.1)*0.29 + noise(p*4.3-2.2)*0.14;
+}
+void vertex() {
+	particle_tint = COLOR;
+	phase = INSTANCE_CUSTOM.y;
+	seed = float(INSTANCE_ID) * 3.731;
+}
+void fragment() {
+	vec2 p = (UV - 0.5) * 2.0;
+	vec2 drift = vec2(seed + phase * 0.45, seed * 0.63 - phase * 0.8);
+	float n = layers(p * 2.4 + drift);
+	float alpha = 0.0;
+	if (ground_dust) {
+		float taper = pow(max(1.0 - p.x*p.x,0.0),0.7);
+		float curl = sin(p.x*2.4+seed*0.13)*0.10 + (n-0.5)*0.10;
+		float body = 1.0-smoothstep(0.07*taper,0.22*taper+0.025,abs(p.y-curl));
+		float strand = 1.0-smoothstep(0.025,0.105*taper+0.03,abs(p.y-curl-0.17*taper));
+		alpha = (body*0.72+strand*0.24)*(1.0-smoothstep(0.65,1.0,abs(p.x)));
+	} else {
+		float taper = pow(max(1.0-p.y*p.y,0.0),0.7);
+		float curl = sin(p.y*2.8+seed*0.17+phase*1.4)*0.24+p.y*0.16;
+		float width = mix(0.28,0.16,phase)*taper;
+		float veil = 1.0-smoothstep(width*0.25,width+0.15,abs(p.x-curl));
+		float strand = 1.0-smoothstep(0.025,0.12*taper+0.025,abs(p.x-curl-0.30*taper));
+		alpha = (veil*0.58+strand*0.23)*(1.0-smoothstep(0.60,1.0,abs(p.y)));
+	}
+	alpha *= mix(0.65,1.0,n);
+	alpha *= (1.0 - smoothstep(0.45, 1.0, phase));
+	COLOR = vec4(particle_tint.rgb, particle_tint.a * alpha);
+}

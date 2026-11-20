@@ -1,0 +1,40 @@
+{
+  "source": "D:\\Game Sam\\Medusam-20261105T032140Z-1-001\\Medusam\\tools\\vfx\\flow\\source\\wake-a.mp4",
+  "sha256": "db69e95fbe8b4d6ef664cdc4f1457a8c43289a2700e16a86d283d7f4a0ffac14",
+  "model": "Veo 3.1 Lite",
+  "source_frames": [
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    24,
+    26,
+    28,
+    30,
+    32,
+    34
+  ],
+  "decode_fps": 24,
+  "crop": [
+    -180,
+    -100,
+    1380,
+    820
+  ],
+  "rotation": 0,
+  "cell_size": [
+    512,
+    256
+  ],
+  "grid": [
+    4,
+    4
+  ],
+  "notes": "Fixed pivot, black removed with preserved light; runtime retiming/reveal/dissipation."
+}

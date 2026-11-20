@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="UpgradeQuestion" format=3]
+
+[ext_resource type="Script" path="res://resources/progression/upgrade_question.gd" id="script"]
+
+[resource]
+script = ExtResource("script")
+skill = "air_dash"
+skill_title = "AIR DASH"
+question = "Chiếc điện thoại gập đầu tiên được thương mại hoá trên thế giới có tên là?"
+answers = PackedStringArray("Galaxy Fold", "Galaxy Z Fold", "Galaxy Z", "Z Fold 1")
+correct_answer = 1
+success_message = "Đã mở khóa Air Dash! Sau khi có Dash, bấm Shift trên không. Mỗi lần rời đất dùng được một lần."

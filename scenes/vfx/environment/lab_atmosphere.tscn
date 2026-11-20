@@ -1,0 +1,37 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scenes/vfx/environment/lab_atmosphere.gd" id="1"]
+[ext_resource type="Resource" path="res://assets/vfx/world/r02_lab_atmosphere.tres" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/vfx/environment/cyber_led.tscn" id="3"]
+[ext_resource type="Script" path="res://scenes/vfx/environment/lab_water.gd" id="4"]
+
+[node name="LabAtmosphere" type="Node2D"]
+script = ExtResource("1")
+style = ExtResource("2")
+
+[node name="DistantHaze" type="MeshInstance2D" parent="."]
+z_index = -8
+
+[node name="FloorMist" type="MeshInstance2D" parent="."]
+z_index = -1
+
+[node name="LightShafts" type="MeshInstance2D" parent="."]
+z_index = -6
+
+[node name="BeamDust" type="GPUParticles2D" parent="."]
+z_index = -5
+emitting = false
+local_coords = true
+
+[node name="LED" parent="." instance=ExtResource("3")]
+surface_light = false
+
+[node name="LEDSpill" type="MeshInstance2D" parent="."]
+
+[node name="VentSteam" type="GPUParticles2D" parent="."]
+z_index = -1
+emitting = false
+local_coords = true
+
+[node name="Water" type="Node2D" parent="."]
+script = ExtResource("4")

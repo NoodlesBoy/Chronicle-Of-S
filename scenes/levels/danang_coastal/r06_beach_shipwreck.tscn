@@ -1,0 +1,179 @@
+[gd_scene format=3 uid="uid://bi5k4ixp0st6s"]
+
+[ext_resource type="Script" uid="uid://b6avt8ydnim37" path="res://scenes/levels/danang_coastal/danang_room_controller.gd" id="1"]
+[ext_resource type="Script" uid="uid://boa4gxcj7v00b" path="res://scenes/levels/danang_coastal/danang_panorama_backdrop.gd" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/levels/hollow_opening/prefabs/terrain_polygon.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/world/platform/platform.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/mechanics/danang_items.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/levels/hollow_opening/prefabs/room_portal.tscn" id="19"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/mechanics/npc_pirate.tscn" id="24"]
+[ext_resource type="Script" uid="uid://cyo0yhnph3n5o" path="res://scenes/levels/danang_coastal/mechanics/wave_ambush_trigger.gd" id="25"]
+[ext_resource type="Script" uid="uid://c6wd3gjxyj6wq" path="res://scenes/levels/danang_coastal/mechanics/danang_r06_coastal_props.gd" id="32"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/enemies/enemy_crab_claw.tscn" id="crab"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/enemies/enemy_cannon_snail.tscn" id="snail"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/enemies/enemy_drone_jellyfish.tscn" id="jelly"]
+
+[sub_resource type="RectangleShape2D" id="BoundaryWallShape"]
+size = Vector2(80, 1800)
+
+[sub_resource type="RectangleShape2D" id="AmbushDeckShape"]
+size = Vector2(220, 140)
+
+[node name="Danang_R06" type="Node2D" unique_id=1604364993]
+script = ExtResource("1")
+wait_for_intro_dialogue = true
+room_id = "Danang_R06"
+room_title = "ROOM 6 · VEN BIỂN & TÀU ĐẮM (S3 · PHẦN 1)"
+camera_bounds = Rect2(0, -100, 1800, 855)
+
+[node name="Spawns" type="Node2D" parent="." unique_id=2058896886]
+
+[node name="default" type="Marker2D" parent="Spawns" unique_id=1272130543]
+position = Vector2(96, 560)
+
+[node name="from_r07" type="Marker2D" parent="Spawns" unique_id=55751469]
+position = Vector2(1716, 412)
+
+[node name="PanoramaBackdrop" type="Node2D" parent="." unique_id=230936203]
+z_index = -20
+script = ExtResource("2")
+single_zone_id = "R06"
+
+[node name="WorldBoundaries" type="Node2D" parent="." unique_id=1211101574]
+
+[node name="LeftWall" type="StaticBody2D" parent="WorldBoundaries" unique_id=1820681506]
+position = Vector2(-40, 380)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WorldBoundaries/LeftWall" unique_id=595429608]
+shape = SubResource("BoundaryWallShape")
+
+[node name="RightWall" type="StaticBody2D" parent="WorldBoundaries" unique_id=2019809673]
+position = Vector2(1840, 380)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WorldBoundaries/RightWall" unique_id=1452888112]
+shape = SubResource("BoundaryWallShape")
+
+[node name="Portals" type="Node2D" parent="." unique_id=2124266322]
+
+[node name="Portal_To_R07" parent="Portals" unique_id=1219413361 instance=ExtResource("19")]
+position = Vector2(1790, 388)
+target_room = "Danang_R07"
+entry_marker = "from_r06"
+size = Vector2(28, 160)
+required_meta_flags = PackedStringArray()
+
+[node name="Khu_R06_VenBienTauDam" type="Node2D" parent="." unique_id=791279482]
+
+[node name="BeachFloor" parent="Khu_R06_VenBienTauDam" unique_id=525557056 instance=ExtResource("3")]
+polygon = PackedVector2Array(0, 600, 1800, 600, 1800, 755, 0, 755)
+fill_color = Color(0.68, 0.56, 0.36, 1)
+border_color = Color(0.95, 0.86, 0.62, 1)
+use_lab_overlay = false
+
+[node name="R06_CoastalProps" type="Node2D" parent="Khu_R06_VenBienTauDam" unique_id=1467147003]
+script = ExtResource("32")
+
+[node name="Platform_Large1_Left" parent="Khu_R06_VenBienTauDam" unique_id=1019125898 instance=ExtResource("4")]
+position = Vector2(340, 460)
+size = Vector2(340, 20)
+fill_color = Color(0.38, 0.25, 0.14, 1)
+edge_color = Color(0.85, 0.68, 0.42, 1)
+use_lab_overlay = false
+is_wood_plank = true
+
+[node name="Platform_Large2_Right" parent="Khu_R06_VenBienTauDam" unique_id=2017223874 instance=ExtResource("4")]
+position = Vector2(1180, 460)
+size = Vector2(340, 20)
+fill_color = Color(0.38, 0.25, 0.14, 1)
+edge_color = Color(0.85, 0.68, 0.42, 1)
+use_lab_overlay = false
+is_wood_plank = true
+
+[node name="Platform_Large3_Mid" parent="Khu_R06_VenBienTauDam" instance=ExtResource("4")]
+position = Vector2(760, 310)
+size = Vector2(380, 20)
+fill_color = Color(0.38, 0.25, 0.14, 1)
+edge_color = Color(0.85, 0.68, 0.42, 1)
+use_lab_overlay = false
+is_wood_plank = true
+
+[node name="Platform_Large4_Top" parent="Khu_R06_VenBienTauDam" instance=ExtResource("4")]
+position = Vector2(760, 160)
+size = Vector2(340, 20)
+fill_color = Color(0.38, 0.25, 0.14, 1)
+edge_color = Color(0.85, 0.68, 0.42, 1)
+use_lab_overlay = false
+is_wood_plank = true
+
+[node name="Enemies" type="Node2D" parent="Khu_R06_VenBienTauDam"]
+
+[node name="Crab_P1_A" parent="Khu_R06_VenBienTauDam/Enemies" instance=ExtResource("crab")]
+position = Vector2(265, 440)
+patrol_distance = 75.0
+
+[node name="Crab_P1_B" parent="Khu_R06_VenBienTauDam/Enemies" instance=ExtResource("crab")]
+position = Vector2(415, 440)
+patrol_distance = 75.0
+
+[node name="Crab_P2_A" parent="Khu_R06_VenBienTauDam/Enemies" instance=ExtResource("crab")]
+position = Vector2(1105, 440)
+patrol_distance = 75.0
+
+[node name="Crab_P2_B" parent="Khu_R06_VenBienTauDam/Enemies" instance=ExtResource("crab")]
+position = Vector2(1255, 440)
+patrol_distance = 75.0
+
+[node name="Crab_P3_A" parent="Khu_R06_VenBienTauDam/Enemies" instance=ExtResource("crab")]
+position = Vector2(645, 290)
+patrol_distance = 75.0
+
+[node name="Snail_P3_B" parent="Khu_R06_VenBienTauDam/Enemies" instance=ExtResource("snail")]
+position = Vector2(760, 290)
+
+[node name="Crab_P3_C" parent="Khu_R06_VenBienTauDam/Enemies" instance=ExtResource("crab")]
+position = Vector2(875, 290)
+patrol_distance = 75.0
+
+[node name="Snail_P4_A" parent="Khu_R06_VenBienTauDam/Enemies" instance=ExtResource("snail")]
+position = Vector2(665, 140)
+
+[node name="Snail_P4_B" parent="Khu_R06_VenBienTauDam/Enemies" instance=ExtResource("snail")]
+position = Vector2(855, 140)
+
+[node name="Jelly_P4_C" parent="Khu_R06_VenBienTauDam/Enemies" instance=ExtResource("jelly")]
+position = Vector2(760, 85)
+
+[node name="ShipPlankStep" parent="Khu_R06_VenBienTauDam" unique_id=452215954 instance=ExtResource("3")]
+polygon = PackedVector2Array(1344, 600, 1416, 504, 1416, 534, 1370, 600)
+fill_color = Color(0.16, 0.2, 0.25, 1)
+border_color = Color(0.68, 0.5, 0.22, 1)
+use_lab_overlay = false
+
+[node name="ShipForeDeck" parent="Khu_R06_VenBienTauDam" unique_id=1747406922 instance=ExtResource("3")]
+polygon = PackedVector2Array(1416, 504, 1640, 504, 1640, 536, 1416, 536)
+fill_color = Color(0.13, 0.16, 0.21, 1)
+border_color = Color(0.45, 0.56, 0.66, 1)
+use_lab_overlay = false
+
+[node name="ShipBowDeck" parent="Khu_R06_VenBienTauDam" unique_id=1245417356 instance=ExtResource("3")]
+polygon = PackedVector2Array(1640, 468, 1800, 468, 1800, 504, 1640, 504)
+fill_color = Color(0.15, 0.19, 0.24, 1)
+border_color = Color(0.52, 0.62, 0.72, 1)
+use_lab_overlay = false
+
+[node name="ShipHoldLockWall" parent="Khu_R06_VenBienTauDam" unique_id=928299332 instance=ExtResource("3")]
+polygon = PackedVector2Array(1772, 240, 1800, 240, 1800, 468, 1772, 468)
+fill_color = Color(0.11, 0.14, 0.18, 1)
+border_color = Color(0.86, 0.42, 0.2, 1)
+use_lab_overlay = false
+
+[node name="R06_LockedChest" parent="Khu_R06_VenBienTauDam" unique_id=1619804959 instance=ExtResource("5")]
+position = Vector2(1732, 468)
+item_type = 4
+start_hidden_until_revealed = true
+
+[node name="Pirate_R06" parent="Khu_R06_VenBienTauDam" unique_id=636535305 instance=ExtResource("24")]
+position = Vector2(1682, 468)
+linked_gate_path = NodePath("../ShipHoldLockWall")
+target_chest_path = NodePath("../R06_LockedChest")
+reveal_immediately = true

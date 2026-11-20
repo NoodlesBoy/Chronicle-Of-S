@@ -1,0 +1,32 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scenes/levels/danang_coastal/mechanics/soft_barrier_gate.gd" id="1"]
+[ext_resource type="Script" path="res://scenes/levels/danang_coastal/mechanics/damageable_hurtbox.gd" id="2"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_col"]
+resource_local_to_scene = true
+size = Vector2(28, 180)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hurt"]
+resource_local_to_scene = true
+size = Vector2(44, 184)
+
+[node name="SoftBarrierGate" type="StaticBody2D"]
+collision_layer = 1
+collision_mask = 2
+script = ExtResource("1")
+gate_height = 180.0
+gate_width = 28.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -90)
+shape = SubResource("RectangleShape2D_col")
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("2")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+position = Vector2(0, -90)
+shape = SubResource("RectangleShape2D_hurt")

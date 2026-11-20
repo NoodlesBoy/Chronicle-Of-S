@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="UpgradeQuestion" format=3]
+
+[ext_resource type="Script" path="res://resources/progression/upgrade_question.gd" id="script"]
+
+[resource]
+script = ExtResource("script")
+question = "Tập đoàn Samsung được thành lập năm nào?"
+answers = PackedStringArray("1935", "1936", "1937", "1938")
+correct_answer = 4
+success_message = "Đã mở khóa Dash! Bấm Shift để lướt trên đất."

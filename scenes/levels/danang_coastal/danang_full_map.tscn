@@ -1,0 +1,939 @@
+[gd_scene format=3 uid="uid://dqq2qdxn53lw8"]
+
+[ext_resource type="Script" uid="uid://douugdhpmi58y" path="res://scenes/levels/danang_coastal/danang_full_map_controller.gd" id="1"]
+[ext_resource type="Script" uid="uid://boa4gxcj7v00b" path="res://scenes/levels/danang_coastal/danang_panorama_backdrop.gd" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/levels/hollow_opening/prefabs/terrain_polygon.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/world/platform/platform.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/mechanics/danang_items.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/mechanics/soft_barrier_gate.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/mechanics/dual_switch_plate.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/mechanics/water_hazard_zone.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/mechanics/maintenance_crane.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/enemies/enemy_crab_claw.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/enemies/enemy_drone_jellyfish.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/enemies/enemy_fish_leaper.tscn" id="12"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/enemies/enemy_cannon_snail.tscn" id="13"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/enemies/enemy_wall_beetle.tscn" id="14"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/boss/boss_iphone6.tscn" id="15"]
+[ext_resource type="PackedScene" path="res://scenes/levels/hollow_opening/prefabs/spike_hazard.tscn" id="16"]
+[ext_resource type="PackedScene" path="res://scenes/progression/checkpoint/checkpoint.tscn" id="17"]
+[ext_resource type="PackedScene" path="res://scenes/progression/upgrades/upgrade_station.tscn" id="18"]
+[ext_resource type="PackedScene" path="res://scenes/levels/hollow_opening/prefabs/room_portal.tscn" id="19"]
+[ext_resource type="Script" uid="uid://r40gko5bdegl" path="res://scenes/levels/danang_coastal/mechanics/danang_zone_divider.gd" id="20"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/mechanics/maintenance_hatch.tscn" id="21"]
+[ext_resource type="Script" uid="uid://dvddt7lyhtnwd" path="res://scenes/levels/danang_coastal/mechanics/secret_lighting_controller.gd" id="22"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/mechanics/sbeam_tutorial_board.tscn" id="23"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/mechanics/npc_pirate.tscn" id="24"]
+[ext_resource type="Script" uid="uid://cyo0yhnph3n5o" path="res://scenes/levels/danang_coastal/mechanics/wave_ambush_trigger.gd" id="25"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/mechanics/dragon_fire_trap.tscn" id="26"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/mechanics/exhaust_water_jet.tscn" id="27"]
+[ext_resource type="Script" uid="uid://vuywmcm2oko4" path="res://scenes/levels/danang_coastal/mechanics/broken_railing_trigger.gd" id="28"]
+[ext_resource type="Script" uid="uid://c3xb26ms3vuvj" path="res://scenes/levels/danang_coastal/mechanics/pillar_safe_ledge.gd" id="29"]
+[ext_resource type="Script" uid="uid://xoxmca1ty6mc" path="res://scenes/levels/danang_coastal/mechanics/lighthouse_beam.gd" id="30"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/mechanics/kcd_dike_station.tscn" id="31"]
+[ext_resource type="Script" uid="uid://c6wd3gjxyj6wq" path="res://scenes/levels/danang_coastal/mechanics/danang_r06_coastal_props.gd" id="32"]
+[ext_resource type="Script" uid="uid://b8etgcg82mm8h" path="res://scenes/levels/danang_coastal/mechanics/danang_r07_ship_props.gd" id="33"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/mechanics/iron_ladder.tscn" id="34"]
+[ext_resource type="Script" uid="uid://dae8xsuh04en" path="res://scenes/levels/danang_coastal/mechanics/danang_r08_coastal_props.gd" id="35"]
+[ext_resource type="Script" uid="uid://c5waqc5acxpof" path="res://scenes/levels/danang_coastal/mechanics/danang_r09_coastal_props.gd" id="36"]
+[ext_resource type="Script" path="res://scenes/levels/danang_coastal/mechanics/danang_r10_bridge_props.gd" id="40"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/mechanics/coastal_crate_platform.tscn" id="41"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/mechanics/kcc_bridge_repair_station.tscn" id="42"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/enemies/enemy_climbing_snail.tscn" id="43"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/mechanics/secret_descent_platform.tscn" id="44"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/mechanics/secret_pipe_system.tscn" id="45"]
+[ext_resource type="PackedScene" path="res://scenes/progression/level_exit/level_exit.tscn" id="46"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/mechanics/secret_chamber_pipe_mouths.tscn" id="47"]
+[ext_resource type="Script" path="res://scenes/levels/danang_coastal/mechanics/secret_mossy_stone_floor.gd" id="48"]
+
+[sub_resource type="RectangleShape2D" id="BoundaryWallShape"]
+size = Vector2(80, 1800)
+
+[sub_resource type="RectangleShape2D" id="AmbushDeckShape"]
+size = Vector2(220, 140)
+
+[sub_resource type="RectangleShape2D" id="HatchGrateShape"]
+size = Vector2(110, 12)
+
+[sub_resource type="RectangleShape2D" id="BridgeAmbushShape"]
+size = Vector2(180, 140)
+
+[sub_resource type="RectangleShape2D" id="RailingShape"]
+size = Vector2(90, 90)
+
+[sub_resource type="RectangleShape2D" id="SecretExitHatchShape"]
+size = Vector2(124, 18)
+
+[sub_resource type="RectangleShape2D" id="DikeUpperFloorShape"]
+size = Vector2(640, 16)
+
+[sub_resource type="RectangleShape2D" id="UpperFloorEndWallShape"]
+size = Vector2(40, 220)
+
+[node name="Danang_FullMap" type="Node2D" unique_id=577444159]
+script = ExtResource("1")
+room_id = "Danang_FullMap"
+room_title = "MAP 2: BÃI BIỂN ĐÀ NẴNG (ROOM 6–10)"
+camera_bounds = Rect2(-80, -120, 8360, 1740)
+
+[node name="Spawns" type="Node2D" parent="." unique_id=1885248874]
+
+[node name="default" type="Marker2D" parent="Spawns" unique_id=1195078711]
+position = Vector2(96, 560)
+
+[node name="PanoramaBackdrop" type="Node2D" parent="." unique_id=355442691]
+z_index = -20
+script = ExtResource("2")
+
+[node name="WorldBoundaries" type="Node2D" parent="." unique_id=806467153]
+
+[node name="LeftWall" type="StaticBody2D" parent="WorldBoundaries" unique_id=1182427909]
+position = Vector2(-40, 400)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WorldBoundaries/LeftWall" unique_id=416325070]
+shape = SubResource("BoundaryWallShape")
+
+[node name="RightWall" type="StaticBody2D" parent="WorldBoundaries" unique_id=377500675]
+position = Vector2(8220, 400)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WorldBoundaries/RightWall" unique_id=898918341]
+shape = SubResource("BoundaryWallShape")
+
+[node name="ZoneDividers" type="Node2D" parent="." unique_id=627472842]
+
+[node name="Divider_R06_R07" type="Node2D" parent="ZoneDividers" unique_id=1508251009]
+position = Vector2(1536, 504)
+script = ExtResource("20")
+left_room_tag = "R06 · TÀU ĐẮM"
+right_room_tag = "R07 · MỞ RƯƠNG S3"
+gate_title = "CỬA KHOANG TÀU"
+accent_color = Color(0.28, 0.98, 0.88, 1)
+
+[node name="Divider_R07_R08" type="Node2D" parent="ZoneDividers" unique_id=372062650]
+position = Vector2(2496, 600)
+script = ExtResource("20")
+left_room_tag = "R07 · TRÊN TÀU"
+right_room_tag = "R08 · ĐƯỜNG ĐÁ"
+gate_title = "CẦU DẪN BỜ ĐÁ"
+accent_color = Color(1, 0.58, 0.28, 1)
+
+[node name="Divider_R08_R09" type="Node2D" parent="ZoneDividers" unique_id=571962479]
+position = Vector2(4224, 552)
+script = ExtResource("20")
+left_room_tag = "R08 · TRẠM ĐÊ"
+right_room_tag = "R09 · BOSS IPHONE 6"
+divider_height = 440.0
+gate_title = "CỔNG BÃI ĐẤU TRƯỜNG"
+accent_color = Color(1, 0.35, 0.42, 1)
+
+[node name="Divider_R09_R10" type="Node2D" parent="ZoneDividers" unique_id=905854055]
+position = Vector2(5952, 552)
+script = ExtResource("20")
+left_room_tag = "R09 · BÃI TRẠM"
+right_room_tag = "R10 · CẦU RỒNG"
+divider_height = 480.0
+gate_title = "LỐI LÊN CẦU RỒNG"
+accent_color = Color(1, 0.82, 0.22, 1)
+
+[node name="Divider_R10_Secret" type="Node2D" parent="ZoneDividers" unique_id=525620696]
+position = Vector2(7420, 860)
+script = ExtResource("20")
+left_room_tag = "R10 · GẦM TRỤ"
+right_room_tag = "KHU ẨN · KHOANG"
+divider_height = 220.0
+gate_title = "CỬA SẬP BẢO TRÌ"
+accent_color = Color(0.82, 0.52, 1, 1)
+linked_gate_node = NodePath("../../Khu_R10_CauRong/MaintenanceHatch_R10")
+locked_hint = "Cần Tay 1 (Bám Tường)"
+
+[node name="Khu_R06_VenBienTauDam" type="Node2D" parent="." unique_id=134720867]
+
+[node name="BeachFloor" parent="Khu_R06_VenBienTauDam" unique_id=2096934669 instance=ExtResource("3")]
+polygon = PackedVector2Array(0, 600, 1536, 600, 1536, 636, 0, 636)
+fill_color = Color(0.68, 0.56, 0.36, 1)
+border_color = Color(0.95, 0.86, 0.62, 1)
+use_lab_overlay = false
+
+[node name="R06_CoastalProps" type="Node2D" parent="Khu_R06_VenBienTauDam" unique_id=1053773474]
+script = ExtResource("32")
+
+[node name="WoodPileCluster1A" parent="Khu_R06_VenBienTauDam" unique_id=1230151238 instance=ExtResource("3")]
+polygon = PackedVector2Array(288, 552, 344, 552, 344, 600, 288, 600)
+fill_color = Color(0.32, 0.21, 0.12, 0)
+border_color = Color(0.62, 0.44, 0.24, 0)
+use_lab_overlay = false
+
+[node name="WoodPileCluster1B" parent="Khu_R06_VenBienTauDam" unique_id=551901474 instance=ExtResource("3")]
+polygon = PackedVector2Array(364, 504, 424, 504, 424, 600, 364, 600)
+fill_color = Color(0.32, 0.21, 0.12, 0)
+border_color = Color(0.62, 0.44, 0.24, 0)
+use_lab_overlay = false
+
+[node name="WoodPileCluster2" parent="Khu_R06_VenBienTauDam" unique_id=1473916400 instance=ExtResource("3")]
+polygon = PackedVector2Array(624, 504, 768, 504, 768, 600, 624, 600)
+fill_color = Color(0.32, 0.21, 0.12, 0)
+border_color = Color(0.62, 0.44, 0.24, 0)
+use_lab_overlay = false
+
+[node name="PlatformP1" parent="Khu_R06_VenBienTauDam" unique_id=1663230233 instance=ExtResource("4")]
+position = Vector2(432, 513)
+size = Vector2(192, 18)
+fill_color = Color(0.38, 0.25, 0.14, 1)
+edge_color = Color(0.85, 0.68, 0.42, 1)
+use_lab_overlay = false
+is_wood_plank = true
+
+[node name="PlatformP2" parent="Khu_R06_VenBienTauDam" unique_id=773582399 instance=ExtResource("4")]
+position = Vector2(960, 465)
+size = Vector2(192, 18)
+fill_color = Color(0.38, 0.25, 0.14, 1)
+edge_color = Color(0.85, 0.68, 0.42, 1)
+use_lab_overlay = false
+is_wood_plank = true
+is_wood_plank = true
+
+[node name="ShipPlankStep" parent="Khu_R06_VenBienTauDam" unique_id=528021008 instance=ExtResource("3")]
+polygon = PackedVector2Array(1080, 600, 1152, 504, 1152, 534, 1106, 600)
+fill_color = Color(0.16, 0.2, 0.25, 1)
+border_color = Color(0.68, 0.5, 0.22, 1)
+use_lab_overlay = false
+
+[node name="ShipForeDeck" parent="Khu_R06_VenBienTauDam" unique_id=687887446 instance=ExtResource("3")]
+polygon = PackedVector2Array(1152, 504, 1376, 504, 1376, 536, 1152, 536)
+fill_color = Color(0.13, 0.16, 0.21, 1)
+border_color = Color(0.45, 0.56, 0.66, 1)
+use_lab_overlay = false
+
+[node name="ShipBowDeck" parent="Khu_R06_VenBienTauDam" unique_id=565270459 instance=ExtResource("3")]
+polygon = PackedVector2Array(1376, 468, 1536, 468, 1536, 504, 1376, 504)
+fill_color = Color(0.15, 0.19, 0.24, 1)
+border_color = Color(0.52, 0.62, 0.72, 1)
+use_lab_overlay = false
+
+[node name="ShipHoldLockWall" parent="Khu_R06_VenBienTauDam" unique_id=1426770572 instance=ExtResource("3")]
+polygon = PackedVector2Array(1508, 240, 1536, 240, 1536, 468, 1508, 468)
+fill_color = Color(0.11, 0.14, 0.18, 1)
+border_color = Color(0.86, 0.42, 0.2, 1)
+use_lab_overlay = false
+
+[node name="R06_LockedChest" parent="Khu_R06_VenBienTauDam" unique_id=994011521 instance=ExtResource("5")]
+position = Vector2(1468, 468)
+item_type = 4
+start_hidden_until_revealed = true
+
+[node name="Pirate_R06" parent="Khu_R06_VenBienTauDam" unique_id=1748370533 instance=ExtResource("24")]
+position = Vector2(1418, 468)
+linked_gate_path = NodePath("../ShipHoldLockWall")
+target_chest_path = NodePath("../R06_LockedChest")
+
+[node name="WaveAmbush_R06" type="Area2D" parent="Khu_R06_VenBienTauDam" unique_id=101257243]
+position = Vector2(1248, 504)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("25")
+pirate_node_path = NodePath("../Pirate_R06")
+reveal_chest_path = NodePath("../R06_LockedChest")
+props_node_path = NodePath("../R06_CoastalProps")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Khu_R06_VenBienTauDam/WaveAmbush_R06" unique_id=891640127]
+position = Vector2(0, -60)
+shape = SubResource("AmbushDeckShape")
+
+[node name="Khu_R07_TrenTauMoRuong" type="Node2D" parent="." unique_id=837390344]
+
+[node name="R07_ShipProps" type="Node2D" parent="Khu_R07_TrenTauMoRuong" unique_id=1283726654]
+z_index = -3
+script = ExtResource("33")
+deck_gap_start = 693.0
+deck_gap_end = 745.0
+
+[node name="ShipUpperDeckLeft" parent="Khu_R07_TrenTauMoRuong" unique_id=907758491 instance=ExtResource("3")]
+polygon = PackedVector2Array(1536, 492, 2229, 492, 2229, 514, 1536, 514)
+fill_color = Color(0.14, 0.17, 0.22, 1)
+border_color = Color(0.46, 0.58, 0.68, 1)
+use_lab_overlay = false
+
+[node name="ShipUpperDeckRight" parent="Khu_R07_TrenTauMoRuong" unique_id=445057310 instance=ExtResource("3")]
+polygon = PackedVector2Array(2281, 492, 2496, 492, 2496, 514, 2281, 514)
+fill_color = Color(0.14, 0.17, 0.22, 1)
+border_color = Color(0.46, 0.58, 0.68, 1)
+use_lab_overlay = false
+
+[node name="HatchGrateOneWay" type="StaticBody2D" parent="Khu_R07_TrenTauMoRuong" unique_id=400549691]
+position = Vector2(2255, 498)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Khu_R07_TrenTauMoRuong/HatchGrateOneWay" unique_id=134703974]
+shape = SubResource("HatchGrateShape")
+one_way_collision = true
+
+[node name="ShipLeftHoldWall" parent="Khu_R07_TrenTauMoRuong" unique_id=1399217937 instance=ExtResource("3")]
+polygon = PackedVector2Array(1536, 514, 1556, 514, 1556, 648, 1536, 648)
+fill_color = Color(0.1, 0.13, 0.17, 1)
+border_color = Color(0.35, 0.48, 0.58, 1)
+use_lab_overlay = false
+
+[node name="ShipLowerHold" parent="Khu_R07_TrenTauMoRuong" unique_id=1502454709 instance=ExtResource("3")]
+polygon = PackedVector2Array(1536, 648, 2496, 648, 2496, 674, 1536, 674)
+fill_color = Color(0.09, 0.11, 0.15, 1)
+border_color = Color(0.36, 0.46, 0.56, 1)
+use_lab_overlay = false
+
+[node name="IronLadder" parent="Khu_R07_TrenTauMoRuong" unique_id=1566852879 instance=ExtResource("34")]
+position = Vector2(2255, 492)
+
+[node name="ExitStepPlank" parent="Khu_R07_TrenTauMoRuong" unique_id=812970085 instance=ExtResource("3")]
+polygon = PackedVector2Array(2340, 514, 2440, 514, 2440, 552, 2340, 552)
+fill_color = Color(0.14, 0.17, 0.22, 1)
+border_color = Color(0.46, 0.58, 0.68, 1)
+use_lab_overlay = false
+
+[node name="ExitPlank" parent="Khu_R07_TrenTauMoRuong" unique_id=596787955 instance=ExtResource("3")]
+polygon = PackedVector2Array(2440, 552, 2536, 600, 2440, 600)
+fill_color = Color(0.16, 0.19, 0.24, 1)
+border_color = Color(0.54, 0.64, 0.74, 1)
+use_lab_overlay = false
+
+[node name="ShipHatchHeaderWall" parent="Khu_R07_TrenTauMoRuong" unique_id=1488882945 instance=ExtResource("3")]
+polygon = PackedVector2Array(1945, 160, 2005, 160, 2005, 324, 1945, 324)
+fill_color = Color(0.13, 0.15, 0.19, 1)
+border_color = Color(0.45, 0.65, 0.8, 1)
+use_lab_overlay = false
+
+[node name="Pirate_R07" parent="Khu_R07_TrenTauMoRuong" unique_id=2002379119 instance=ExtResource("24")]
+position = Vector2(2130, 648)
+mode = 1
+reveal_immediately = true
+
+[node name="SBeamChest" parent="Khu_R07_TrenTauMoRuong" unique_id=470866456 instance=ExtResource("5")]
+position = Vector2(2045, 648)
+require_pirate_key = true
+
+[node name="SBeamTutorialBoard" parent="Khu_R07_TrenTauMoRuong" unique_id=1202978017 instance=ExtResource("23")]
+position = Vector2(1965, 648)
+
+[node name="SoftBarrier" parent="Khu_R07_TrenTauMoRuong" unique_id=722269301 instance=ExtResource("6")]
+position = Vector2(1860, 648)
+gate_height = 132.0
+set_meta_on_break = "r07_soft_barrier_cut"
+custom_break_notice = "Đòn 3 S-Beam đã cắt đứt lưới thép! Hãy hạ nốt Cua Máy Kẹp phía trước."
+
+[node name="Crab_R07_Practice" parent="Khu_R07_TrenTauMoRuong" unique_id=563859562 instance=ExtResource("10")]
+position = Vector2(1745, 648)
+patrol_distance = 75.0
+set_meta_on_defeat = "r07_practice_crab_defeated"
+
+[node name="MemoryShard_S3" parent="Khu_R07_TrenTauMoRuong" unique_id=1150091648 instance=ExtResource("5")]
+position = Vector2(1826, 626)
+item_type = 5
+
+[node name="Checkpoint_R07_S3" parent="Khu_R07_TrenTauMoRuong" unique_id=506639998 instance=ExtResource("17")]
+position = Vector2(1661, 648)
+checkpoint_id = "DANANG_R07_S3"
+required_meta_flags = PackedStringArray("r07_soft_barrier_cut", "r07_practice_crab_defeated")
+locked_notice = "Hoàn thành thực hành Gươm S-Beam (chém đứt lưới thép + hạ Cua Máy có khiên) để mở Trạm Lưu!"
+question = "Giải mã Mảnh Ký Ức S3: Combo 3 đòn của Gươm S-Beam phá khiên & lưới thép ở đòn thứ mấy?"
+answers = PackedStringArray("Đòn 1", "Đòn 2", "Đòn thứ 3", "Chỉ dùng Ultimate mới phá được")
+correct_answer = 3
+success_message = "Chính xác! Hoàn thành bài test Mảnh S3 & đã lưu Checkpoint Room 7!"
+
+[node name="Khu_R08_DuongDaTramDe" type="Node2D" parent="." unique_id=1519507864]
+
+[node name="R08_CoastalProps" type="Node2D" parent="Khu_R08_DuongDaTramDe" unique_id=575360807]
+z_index = -1
+script = ExtResource("35")
+
+[node name="LighthouseBeam" type="Node2D" parent="Khu_R08_DuongDaTramDe" unique_id=1158795151]
+z_index = -5
+position = Vector2(3240, 600)
+script = ExtResource("30")
+
+[node name="StoneRoadLeft" parent="Khu_R08_DuongDaTramDe" unique_id=1066355680 instance=ExtResource("3")]
+polygon = PackedVector2Array(2496, 600, 3168, 600, 3168, 672, 2496, 672)
+fill_color = Color(0.18, 0.2, 0.24, 0)
+border_color = Color(0.45, 0.55, 0.68, 0)
+use_lab_overlay = false
+
+[node name="ShallowPuddleBed" parent="Khu_R08_DuongDaTramDe" unique_id=1019746621 instance=ExtResource("3")]
+polygon = PackedVector2Array(3168, 648, 3456, 648, 3456, 672, 3168, 672)
+fill_color = Color(0.13, 0.16, 0.2, 0)
+border_color = Color(0.3, 0.65, 0.85, 0)
+use_lab_overlay = false
+
+[node name="StoneRoadRight" parent="Khu_R08_DuongDaTramDe" unique_id=1784438454 instance=ExtResource("3")]
+polygon = PackedVector2Array(3456, 600, 3840, 600, 3840, 672, 3456, 672)
+fill_color = Color(0.18, 0.2, 0.24, 0)
+border_color = Color(0.45, 0.55, 0.68, 0)
+use_lab_overlay = false
+
+[node name="DikeEmbankment" parent="Khu_R08_DuongDaTramDe" unique_id=621585757 instance=ExtResource("3")]
+polygon = PackedVector2Array(3840, 552, 4224, 552, 4224, 672, 3840, 672)
+fill_color = Color(0.2, 0.23, 0.28, 0)
+border_color = Color(0.45, 0.78, 0.92, 0)
+use_lab_overlay = false
+
+[node name="PhonePile_Left" parent="Khu_R08_DuongDaTramDe" unique_id=644629925 instance=ExtResource("3")]
+polygon = PackedVector2Array(2740, 552, 2836, 552, 2836, 600, 2740, 600)
+fill_color = Color(0.12, 0.14, 0.18, 1)
+border_color = Color(0.55, 0.5, 0.6, 1)
+
+[node name="PhonePile_BigArmor" parent="Khu_R08_DuongDaTramDe" unique_id=251426329 instance=ExtResource("3")]
+polygon = PackedVector2Array(3000, 552, 3144, 552, 3144, 600, 3000, 600)
+fill_color = Color(0.12, 0.14, 0.18, 1)
+border_color = Color(0.85, 0.72, 0.35, 1)
+
+[node name="PhonePile_SnailPillar" parent="Khu_R08_DuongDaTramDe" unique_id=1157241888 instance=ExtResource("3")]
+polygon = PackedVector2Array(3404, 504, 3456, 504, 3456, 648, 3404, 648)
+fill_color = Color(0.15, 0.17, 0.21, 1)
+border_color = Color(0.5, 0.6, 0.72, 1)
+
+[node name="ShallowWater_IP67" parent="Khu_R08_DuongDaTramDe" unique_id=2123409487 instance=ExtResource("8")]
+position = Vector2(3168, 600)
+zone_size = Vector2(288, 48)
+
+[node name="FishLeaper_R08" parent="Khu_R08_DuongDaTramDe" unique_id=995092060 instance=ExtResource("12")]
+position = Vector2(3280, 628)
+
+[node name="OysterSpike1" parent="Khu_R08_DuongDaTramDe" unique_id=1659689937 instance=ExtResource("16")]
+position = Vector2(2904, 589)
+size = Vector2(76, 22)
+visual_style = "oyster"
+
+[node name="OysterSpike2" parent="Khu_R08_DuongDaTramDe" unique_id=1378528895 instance=ExtResource("16")]
+position = Vector2(3640, 589)
+size = Vector2(76, 22)
+visual_style = "oyster"
+
+[node name="ChestArmorItem" parent="Khu_R08_DuongDaTramDe" unique_id=1568456429 instance=ExtResource("5")]
+position = Vector2(3248, 648)
+item_type = 2
+
+[node name="WaveAmbush_R08" type="Area2D" parent="Khu_R08_DuongDaTramDe" unique_id=441619528]
+position = Vector2(3248, 600)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("25")
+preset_id = "r08_ambush"
+trigger_on_body_enter = false
+lighthouse_node_path = NodePath("../LighthouseBeam")
+
+[node name="Checkpoint_R08_Start" parent="Khu_R08_DuongDaTramDe" unique_id=987809209 instance=ExtResource("17")]
+position = Vector2(2568, 600)
+checkpoint_id = "DANANG_R08_START"
+required_meta_flags = PackedStringArray()
+answers = PackedStringArray("Samsung", "Nokia", "Sony", "LG")
+
+[node name="DikeUpperFloorOneWay" type="StaticBody2D" parent="Khu_R08_DuongDaTramDe" unique_id=987114201]
+position = Vector2(3920, 416)
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Khu_R08_DuongDaTramDe/DikeUpperFloorOneWay" unique_id=987114202]
+shape = SubResource("DikeUpperFloorShape")
+one_way_collision = true
+
+[node name="KcdDikeStation" parent="Khu_R08_DuongDaTramDe" unique_id=442942852 instance=ExtResource("31")]
+position = Vector2(3990, 408)
+answers = PackedStringArray("1,5m & 30p", "1m & 30p")
+
+[node name="DikeUpperLadderRight" parent="Khu_R08_DuongDaTramDe" unique_id=987114203 instance=ExtResource("34")]
+position = Vector2(4082, 408)
+ladder_height = 144.0
+ladder_width = 42.0
+
+[node name="Checkpoint_R08_KCD" parent="Khu_R08_DuongDaTramDe" unique_id=748803292 instance=ExtResource("17")]
+position = Vector2(4020, 552)
+checkpoint_id = "DANANG_R08_KCD"
+required_meta_flags = PackedStringArray()
+question = "KCD dã chiến lắp Giáp Ngực S4 giúp Sam có hiệu quả giảm sát thương như thế nào?"
+answers = PackedStringArray("Giảm 100%", "Giảm 20% sát thương mọi đòn đánh (kể cả Boss)", "Chỉ chặn đạn từ phía sau", "Miễn nhiễm với mọi Boss")
+correct_answer = 2
+success_message = "Chính xác! Đã lưu Checkpoint Trạm Đê trước khi đấu Boss iPhone 6!"
+
+[node name="UpperFloorEndWall" type="StaticBody2D" parent="Khu_R08_DuongDaTramDe" unique_id=987114204]
+position = Vector2(4176, 298)
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Khu_R08_DuongDaTramDe/UpperFloorEndWall" unique_id=987114205]
+shape = SubResource("UpperFloorEndWallShape")
+
+[node name="Khu_R09_BaiTruocTramDe" type="Node2D" parent="." unique_id=1297841377]
+
+[node name="R09_CoastalProps" type="Node2D" parent="Khu_R09_BaiTruocTramDe" unique_id=1951380377]
+z_index = -1
+script = ExtResource("36")
+
+[node name="ArenaFloor" parent="Khu_R09_BaiTruocTramDe" unique_id=1897306987 instance=ExtResource("3")]
+polygon = PackedVector2Array(4224, 552, 5952, 552, 5952, 600, 4224, 600)
+fill_color = Color(0.16, 0.14, 0.2, 0)
+border_color = Color(0.95, 0.38, 0.42, 0)
+use_lab_overlay = false
+
+[node name="LeftSwitchPlate" parent="Khu_R09_BaiTruocTramDe" unique_id=271529171 instance=ExtResource("7")]
+position = Vector2(4560, 552)
+
+[node name="RightSwitchPlate" parent="Khu_R09_BaiTruocTramDe" unique_id=413714437 instance=ExtResource("7")]
+position = Vector2(5616, 552)
+
+[node name="Boss_iPhone6" parent="Khu_R09_BaiTruocTramDe" unique_id=774269428 instance=ExtResource("15")]
+position = Vector2(5180, 552)
+arena_x_min = 4420.0
+arena_x_max = 5760.0
+left_plate_node = NodePath("../LeftSwitchPlate")
+right_plate_node = NodePath("../RightSwitchPlate")
+
+[node name="WardenChest_R09" parent="Khu_R09_BaiTruocTramDe" unique_id=689094291 instance=ExtResource("5")]
+position = Vector2(5090, 552)
+item_type = 12
+start_hidden_until_revealed = true
+
+[node name="MemoryShard_S4_R09" parent="Khu_R09_BaiTruocTramDe" unique_id=813931243 instance=ExtResource("5")]
+position = Vector2(5710, 552)
+item_type = 11
+start_hidden_until_revealed = true
+
+[node name="Checkpoint_R09_PostBoss_S4" parent="Khu_R09_BaiTruocTramDe" unique_id=1494653129 instance=ExtResource("17")]
+position = Vector2(5795, 552)
+checkpoint_id = "DANANG_R09_S4"
+required_meta_flags = PackedStringArray("boss_iphone6_defeated")
+hide_until_meta_unlocked = true
+question = "Giải mã Mảnh Ký Ức S4 (sau Boss iPhone 6): Cách phá khóa năng lượng ở Giai đoạn 2 của Boss?"
+answers = PackedStringArray("Nhảy lên đầu Boss chém trực diện", "Sam giữ công tắc áp lực phát sáng 2 giây để Neo bắn S Pen phá lõi", "Chờ Boss tự hết pin", "Chạy ra ngoài vòng sáng hải đăng")
+correct_answer = 2
+success_message = "Chính xác! Đã giải mã Mảnh S4 & lưu Checkpoint — Tiến lên Cầu Rồng (Room 10)!"
+
+[node name="Crate_ArenaLeft" parent="Khu_R09_BaiTruocTramDe" unique_id=1104523791 instance=ExtResource("41")]
+position = Vector2(4700, 490)
+style = 1
+crate_size = Vector2(68, 38)
+
+[node name="Crate_ArenaMidLeft" parent="Khu_R09_BaiTruocTramDe" unique_id=1104523792 instance=ExtResource("41")]
+position = Vector2(4940, 432)
+style = 0
+crate_size = Vector2(72, 38)
+
+[node name="Crate_ArenaMidRight" parent="Khu_R09_BaiTruocTramDe" unique_id=1104523793 instance=ExtResource("41")]
+position = Vector2(5340, 432)
+style = 0
+crate_size = Vector2(72, 38)
+
+[node name="Crate_ArenaRight" parent="Khu_R09_BaiTruocTramDe" unique_id=1104523794 instance=ExtResource("41")]
+position = Vector2(5500, 490)
+style = 1
+crate_size = Vector2(68, 38)
+
+[node name="Crate_ExitStep1" parent="Khu_R09_BaiTruocTramDe" unique_id=1104523795 instance=ExtResource("41")]
+position = Vector2(5820, 468)
+style = 0
+crate_size = Vector2(76, 42)
+
+[node name="Crate_ExitStep2" parent="Khu_R09_BaiTruocTramDe" unique_id=1104523796 instance=ExtResource("41")]
+position = Vector2(5890, 384)
+style = 1
+crate_size = Vector2(68, 40)
+
+[node name="Khu_R10_CauRong" type="Node2D" parent="." unique_id=1474635046]
+
+[node name="R10_BridgeProps" type="Node2D" parent="Khu_R10_CauRong" unique_id=1474635099]
+z_index = -1
+script = ExtResource("40")
+
+[node name="CulvertStoneFloorLeft" parent="Khu_R10_CauRong" unique_id=1474635101 instance=ExtResource("3")]
+polygon = PackedVector2Array(5952, 690, 6396, 690, 6396, 716, 5952, 716)
+fill_color = Color(0.41, 0.44, 0.59, 0)
+border_color = Color(0.94, 0.84, 0.48, 0)
+use_lab_overlay = false
+
+[node name="CulvertStoneFloorMid" parent="Khu_R10_CauRong" unique_id=1474635102 instance=ExtResource("3")]
+polygon = PackedVector2Array(6396, 650, 6912, 650, 6912, 672, 6396, 672)
+fill_color = Color(0.49, 0.48, 0.63, 0)
+border_color = Color(0.95, 0.85, 0.42, 0)
+use_lab_overlay = false
+
+[node name="BridgeAscentLadder" parent="Khu_R10_CauRong" unique_id=1474635103 instance=ExtResource("34")]
+position = Vector2(6120, 372)
+ladder_height = 318.0
+ladder_width = 40.0
+
+[node name="HatchGrateOneWay" type="StaticBody2D" parent="Khu_R10_CauRong" unique_id=1474635104]
+position = Vector2(6120, 378)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Khu_R10_CauRong/HatchGrateOneWay" unique_id=1474635105]
+shape = SubResource("HatchGrateShape")
+one_way_collision = true
+
+[node name="BridgeDeckLeftEntry" parent="Khu_R10_CauRong" unique_id=1474635106 instance=ExtResource("3")]
+polygon = PackedVector2Array(5952, 372, 6094, 372, 6094, 410, 5952, 410)
+fill_color = Color(0.18, 0.25, 0.66, 0)
+border_color = Color(0.6, 0.56, 0.88, 0)
+use_lab_overlay = false
+
+[node name="BridgeDeckLeftBarrier" parent="Khu_R10_CauRong" unique_id=1474635107 instance=ExtResource("3")]
+polygon = PackedVector2Array(6084, 120, 6096, 120, 6096, 372, 6084, 372)
+fill_color = Color(0.2, 0.25, 0.35, 0)
+border_color = Color(1, 0.8, 0.2, 0)
+use_lab_overlay = false
+
+[node name="BridgeDeckLeft" parent="Khu_R10_CauRong" unique_id=1829942108 instance=ExtResource("3")]
+polygon = PackedVector2Array(6146, 372, 7456, 372, 7456, 410, 6146, 410)
+fill_color = Color(0.18, 0.25, 0.66, 0)
+border_color = Color(0.6, 0.56, 0.88, 0)
+use_lab_overlay = false
+
+[node name="PracticeColumn_Arm1" parent="Khu_R10_CauRong" unique_id=1418530709 instance=ExtResource("3")]
+polygon = PackedVector2Array(6350, 96, 6442, 96, 6442, 372, 6350, 372)
+fill_color = Color(0.14, 0.2, 0.38, 0)
+border_color = Color(0.38, 0.92, 1, 0)
+use_lab_overlay = false
+
+[node name="PracticeWallRight" parent="Khu_R10_CauRong" unique_id=551853910 instance=ExtResource("3")]
+polygon = PackedVector2Array(6510, 96, 6546, 96, 6546, 372, 6510, 372)
+fill_color = Color(0.16, 0.2, 0.28, 0)
+border_color = Color(0.45, 0.9, 1, 0)
+use_lab_overlay = false
+
+[node name="EnergyBox_Arm1Practice" parent="Khu_R10_CauRong" unique_id=872880199 instance=ExtResource("5")]
+position = Vector2(6396, 96)
+item_type = 9
+
+[node name="Checkpoint_R10_Repair" parent="Khu_R10_CauRong" unique_id=525445475 instance=ExtResource("17")]
+position = Vector2(6620, 372)
+checkpoint_id = "DANANG_R10_REPAIR"
+required_meta_flags = PackedStringArray()
+question = "Samsung Galaxy S5 là chiếc điện thoại thông minh đầu tiên của Samsung hỗ trợ chuẩn kháng bụi và nước IP67?"
+answers = PackedStringArray("Đúng", "Sai")
+correct_answer = 1
+success_message = "Chính xác! Đã lưu Checkpoint Trạm Sửa Chữa Cầu Rồng!"
+
+[node name="KccBridgeRepairStation" parent="Khu_R10_CauRong" unique_id=1320419534 instance=ExtResource("42")]
+position = Vector2(6218, 372)
+question = "Samsung Galaxy S5 là chiếc điện thoại thông minh đầu tiên của Samsung hỗ trợ chuẩn kháng bụi và nước IP67?"
+answers = PackedStringArray("Đúng", "Sai")
+correct_answer = 1
+
+[node name="WaveAmbush_R10" type="Area2D" parent="Khu_R10_CauRong" unique_id=764907739]
+position = Vector2(6780, 372)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("25")
+preset_id = "r10_bridge"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Khu_R10_CauRong/WaveAmbush_R10" unique_id=1410675171]
+position = Vector2(0, -60)
+shape = SubResource("BridgeAmbushShape")
+
+[node name="CoverColumn1" parent="Khu_R10_CauRong" unique_id=360290524 instance=ExtResource("3")]
+polygon = PackedVector2Array(6720, 306, 6756, 306, 6756, 372, 6720, 372)
+fill_color = Color(0.24, 0.26, 0.34, 0)
+border_color = Color(1, 0.78, 0.25, 0)
+use_lab_overlay = false
+
+[node name="CoverColumn2" parent="Khu_R10_CauRong" unique_id=165906053 instance=ExtResource("3")]
+polygon = PackedVector2Array(6870, 306, 6906, 306, 6906, 372, 6870, 372)
+fill_color = Color(0.24, 0.26, 0.34, 0)
+border_color = Color(1, 0.78, 0.25, 0)
+use_lab_overlay = false
+
+[node name="CoverColumn3" parent="Khu_R10_CauRong" unique_id=987165431 instance=ExtResource("3")]
+polygon = PackedVector2Array(7080, 306, 7116, 306, 7116, 372, 7080, 372)
+fill_color = Color(0.24, 0.26, 0.34, 0)
+border_color = Color(1, 0.78, 0.25, 0)
+use_lab_overlay = false
+
+[node name="DragonFireTrap" parent="Khu_R10_CauRong" unique_id=1534736200 instance=ExtResource("26")]
+position = Vector2(7606, 372)
+fire_range = 450.0
+fire_direction = -1.0
+
+[node name="BrittleRailingFloor" parent="Khu_R10_CauRong" unique_id=1187349114 instance=ExtResource("3")]
+polygon = PackedVector2Array(7456, 372, 7548, 372, 7548, 398, 7456, 398)
+fill_color = Color(0.32, 0.22, 0.14, 0)
+border_color = Color(0.85, 0.48, 0.22, 0)
+use_lab_overlay = false
+
+[node name="BrokenRailingTrigger" type="Area2D" parent="Khu_R10_CauRong" unique_id=1686922624]
+position = Vector2(7502, 372)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("28")
+brittle_floor_path = NodePath("../BrittleRailingFloor")
+bridge_cover_trigger_min_x = 6900.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Khu_R10_CauRong/BrokenRailingTrigger" unique_id=1487193252]
+position = Vector2(0, -32)
+shape = SubResource("RailingShape")
+
+[node name="CollapsedBridgeGirder_Pillar3" parent="Khu_R10_CauRong" unique_id=1982736451 instance=ExtResource("3")]
+polygon = PackedVector2Array(7456, 804, 7548, 804, 7548, 830, 7456, 830)
+fill_color = Color(0.2, 0.22, 0.32, 0)
+border_color = Color(0.85, 0.72, 0.3, 0)
+use_lab_overlay = false
+
+[node name="RiverPillar1" parent="Khu_R10_CauRong" unique_id=2024707463 instance=ExtResource("3")]
+polygon = PackedVector2Array(6960, 520, 7076, 520, 7076, 844, 6960, 844)
+fill_color = Color(0.16, 0.2, 0.28, 0)
+border_color = Color(0.45, 0.75, 0.95, 0)
+use_lab_overlay = false
+
+[node name="RiverPillar2" parent="Khu_R10_CauRong" unique_id=1084357723 instance=ExtResource("3")]
+polygon = PackedVector2Array(7150, 440, 7266, 440, 7266, 844, 7150, 844)
+fill_color = Color(0.16, 0.2, 0.28, 0)
+border_color = Color(0.45, 0.75, 0.95, 0)
+use_lab_overlay = false
+
+[node name="RiverPillar3" parent="Khu_R10_CauRong" unique_id=265916625 instance=ExtResource("3")]
+polygon = PackedVector2Array(7340, 372, 7456, 372, 7456, 844, 7340, 844)
+fill_color = Color(0.16, 0.2, 0.28, 0)
+border_color = Color(0.45, 0.75, 0.95, 0)
+use_lab_overlay = false
+
+[node name="RiverPillar4" parent="Khu_R10_CauRong" unique_id=1137925762 instance=ExtResource("3")]
+polygon = PackedVector2Array(7548, 372, 7664, 372, 7664, 844, 7548, 844)
+fill_color = Color(0.16, 0.2, 0.28, 0)
+border_color = Color(1, 0.82, 0.25, 0)
+use_lab_overlay = false
+
+[node name="SafeLedge_Pillar1" type="Node2D" parent="Khu_R10_CauRong" unique_id=728025886]
+position = Vector2(7018, 520)
+script = ExtResource("29")
+
+[node name="SafeLedge_Pillar2" type="Node2D" parent="Khu_R10_CauRong" unique_id=254830607]
+position = Vector2(7208, 440)
+script = ExtResource("29")
+
+[node name="SafeLedge_Pillar3" type="Node2D" parent="Khu_R10_CauRong" unique_id=2051281943]
+position = Vector2(7502, 804)
+script = ExtResource("29")
+
+[node name="SafeLedge_Pillar4" type="Node2D" parent="Khu_R10_CauRong" unique_id=2051281944]
+position = Vector2(7606, 372)
+script = ExtResource("29")
+
+[node name="SecretPipeSystem" parent="Khu_R10_CauRong" unique_id=194820159 instance=ExtResource("45")]
+
+[node name="SecretEntryLedgeRight" parent="Khu_R10_CauRong" unique_id=1977951719 instance=ExtResource("3")]
+polygon = PackedVector2Array(7600, 804, 7710, 804, 7710, 830, 7600, 830)
+fill_color = Color(0.14, 0.16, 0.22, 1)
+border_color = Color(0.75, 0.45, 1, 1)
+use_lab_overlay = false
+
+[node name="SecretHatchGirderLeft" parent="Khu_R10_CauRong" unique_id=755834934 instance=ExtResource("3")]
+polygon = PackedVector2Array(7300, 804, 7350, 804, 7350, 830, 7300, 830)
+fill_color = Color(0.14, 0.16, 0.22, 1)
+border_color = Color(0.8, 0.5, 1, 1)
+use_lab_overlay = false
+
+[node name="SecretHatchGirderRight" parent="Khu_R10_CauRong" unique_id=755834935 instance=ExtResource("3")]
+polygon = PackedVector2Array(7490, 804, 7540, 804, 7540, 830, 7490, 830)
+fill_color = Color(0.14, 0.16, 0.22, 1)
+border_color = Color(0.8, 0.5, 1, 1)
+use_lab_overlay = false
+
+[node name="MaintenanceHatch_R10" parent="Khu_R10_CauRong" unique_id=615224569 instance=ExtResource("21")]
+position = Vector2(7420, 804)
+
+[node name="DeepRiver_SongHan" parent="Khu_R10_CauRong" unique_id=1148816077 instance=ExtResource("8")]
+position = Vector2(6840, 840)
+water_type = 2
+zone_size = Vector2(1080, 80)
+safe_respawn_point = Vector2(7018, 496)
+
+[node name="ExhaustJet_Pillar2" parent="Khu_R10_CauRong" unique_id=1242143949 instance=ExtResource("27")]
+position = Vector2(7150, 510)
+jet_dir = Vector2(-1, 0.25)
+
+[node name="ExhaustJet_Pillar3" parent="Khu_R10_CauRong" unique_id=268966077 instance=ExtResource("27")]
+position = Vector2(7340, 470)
+jet_dir = Vector2(-1, 0.25)
+
+[node name="CannonSnail_Pillar2" parent="Khu_R10_CauRong" unique_id=483158955 instance=ExtResource("13")]
+position = Vector2(7266, 600)
+shoot_direction = Vector2(-1, 0.45)
+
+[node name="ClimbingSnail_Pillar3" parent="Khu_R10_CauRong" unique_id=342303980 instance=ExtResource("43")]
+position = Vector2(7456, 620)
+wall_normal_x = 1.0
+patrol_y_min = 460.0
+patrol_y_max = 770.0
+crawl_speed = 24.0
+
+[node name="ClimbingSnail_Pillar4" parent="Khu_R10_CauRong" unique_id=194820170 instance=ExtResource("43")]
+position = Vector2(7548, 680)
+wall_normal_x = -1.0
+patrol_y_min = 460.0
+patrol_y_max = 770.0
+crawl_speed = 24.0
+
+[node name="SewerSurgeWater_Pillar3" parent="Khu_R10_CauRong" unique_id=184729104 instance=ExtResource("8")]
+position = Vector2(7456, 540)
+water_type = 3
+zone_size = Vector2(92, 304)
+safe_respawn_point = Vector2(7502, 804)
+tide_cycle = 6.0
+tide_rise_duration = 3.0
+
+[node name="FishLeaper_Pillar3_A" parent="Khu_R10_CauRong" unique_id=194820152 instance=ExtResource("12")]
+position = Vector2(7476, 820)
+jump_force_y = -520.0
+arc_speed_x = -30.0
+rest_delay = 3.0
+
+[node name="FishLeaper_Pillar3_B" parent="Khu_R10_CauRong" unique_id=194820153 instance=ExtResource("12")]
+position = Vector2(7502, 820)
+jump_force_y = -540.0
+arc_speed_x = 0.0
+rest_delay = 3.0
+
+[node name="FishLeaper_Pillar3_C" parent="Khu_R10_CauRong" unique_id=194820154 instance=ExtResource("12")]
+position = Vector2(7528, 820)
+jump_force_y = -520.0
+arc_speed_x = 30.0
+rest_delay = 3.0
+
+[node name="WallBeetle_1" parent="Khu_R10_CauRong" unique_id=1416400654 instance=ExtResource("14")]
+position = Vector2(7080, 660)
+wall_normal_x = 1.0
+
+[node name="WallBeetle_2" parent="Khu_R10_CauRong" unique_id=528025570 instance=ExtResource("14")]
+position = Vector2(7146, 620)
+wall_normal_x = -1.0
+
+[node name="StoneEmbankmentFloor_Right" parent="Khu_R10_CauRong" unique_id=700367285 instance=ExtResource("3")]
+polygon = PackedVector2Array(7964, 690, 8260, 690, 8260, 716, 7964, 716)
+fill_color = Color(0.18, 0.24, 0.34, 0)
+border_color = Color(1, 0.85, 0.25, 0)
+use_lab_overlay = false
+
+[node name="BridgeDeckRight_A" parent="Khu_R10_CauRong" unique_id=700367281 instance=ExtResource("3")]
+polygon = PackedVector2Array(7548, 372, 7710, 372, 7710, 410, 7548, 410)
+fill_color = Color(0.18, 0.25, 0.66, 0)
+border_color = Color(0.6, 0.56, 0.88, 0)
+use_lab_overlay = false
+
+[node name="SecretDescentPlatform" parent="Khu_R10_CauRong" unique_id=700367282 instance=ExtResource("44")]
+position = Vector2(7710, 372)
+
+[node name="BridgeDeckRight_B" parent="Khu_R10_CauRong" unique_id=700367283 instance=ExtResource("3")]
+polygon = PackedVector2Array(7810, 372, 8260, 372, 8260, 410, 7810, 410)
+fill_color = Color(0.18, 0.25, 0.66, 0)
+border_color = Color(0.6, 0.56, 0.88, 0)
+use_lab_overlay = false
+
+[node name="Portal_To_Map3_MienTay" parent="Khu_R10_CauRong" unique_id=392899312 instance=ExtResource("46")]
+position = Vector2(8080, 372)
+target_room = "res://scenes/levels/hollow_opening/r01_hidden_sample.tscn"
+entry_marker = "default"
+required_meta_flags = PackedStringArray("r10_pillar3_climb_completed", "r10_secret_area_completed")
+hide_until_flag = "r10_pillar3_climb_completed"
+locked_notice = "🔒 CỔNG SANG MAP 3 (MIỀN TÂY): Cần khám phá Khoang Bảo Trì Bí Mật và thu thập Tinh Thể Ký Ức & Lõi Năng Lượng trước khi đi tiếp!"
+caption_text = "CỔNG SANG MAP 3 (MIỀN TÂY)"
+
+[node name="KhuAn_KhoangBaoTri" type="Node2D" parent="." unique_id=435974243]
+
+[node name="SecretLighting" type="Node2D" parent="KhuAn_KhoangBaoTri" unique_id=2072755449]
+z_index = 20
+script = ExtResource("22")
+
+[node name="SecretRoofLeft" parent="KhuAn_KhoangBaoTri" unique_id=1560252100 instance=ExtResource("3")]
+polygon = PackedVector2Array(6660, 940, 7380, 940, 7380, 980, 6660, 980)
+fill_color = Color(0.12, 0.1, 0.18, 1)
+border_color = Color(0.65, 0.4, 0.95, 1)
+
+[node name="SecretRoofRight" parent="KhuAn_KhoangBaoTri" unique_id=2025032973 instance=ExtResource("3")]
+polygon = PackedVector2Array(7480, 940, 7910, 940, 7910, 980, 7480, 980)
+fill_color = Color(0.12, 0.1, 0.18, 1)
+border_color = Color(0.65, 0.4, 0.95, 1)
+
+[node name="SecretLeftWall" parent="KhuAn_KhoangBaoTri" unique_id=2129506497 instance=ExtResource("3")]
+polygon = PackedVector2Array(6660, 940, 6700, 940, 6700, 1610, 6660, 1610)
+fill_color = Color(0.12, 0.1, 0.18, 1)
+border_color = Color(0.65, 0.4, 0.95, 1)
+
+[node name="SecretRightWall" parent="KhuAn_KhoangBaoTri" unique_id=2129506498 instance=ExtResource("3")]
+polygon = PackedVector2Array(7874, 940, 7910, 940, 7910, 1610, 7874, 1610)
+fill_color = Color(0.12, 0.1, 0.18, 1)
+border_color = Color(0.65, 0.4, 0.95, 1)
+
+[node name="SecretMossyStoneFloor" type="Node2D" parent="KhuAn_KhoangBaoTri"]
+script = ExtResource("48")
+
+[node name="GirderFloorLeft" parent="KhuAn_KhoangBaoTri" unique_id=1049194800 instance=ExtResource("3")]
+polygon = PackedVector2Array(6700, 1530, 7030, 1530, 7030, 1610, 6700, 1610)
+fill_color = Color(0.12, 0.15, 0.18, 0)
+border_color = Color(0.38, 0.65, 0.32, 0)
+use_lab_overlay = false
+
+[node name="GirderFloorRight" parent="KhuAn_KhoangBaoTri" unique_id=149139384 instance=ExtResource("3")]
+polygon = PackedVector2Array(7460, 1530, 7750, 1530, 7750, 1610, 7460, 1610)
+fill_color = Color(0.12, 0.15, 0.18, 0)
+border_color = Color(0.38, 0.65, 0.32, 0)
+use_lab_overlay = false
+
+[node name="SafeLedge_SecretLeft" type="Node2D" parent="KhuAn_KhoangBaoTri" unique_id=1932727306]
+position = Vector2(6980, 1530)
+script = ExtResource("29")
+
+[node name="SafeLedge_SecretRight" type="Node2D" parent="KhuAn_KhoangBaoTri" unique_id=1989939201]
+position = Vector2(7500, 1530)
+script = ExtResource("29")
+
+[node name="SecretRiverChasm" parent="KhuAn_KhoangBaoTri" unique_id=2109092302 instance=ExtResource("8")]
+position = Vector2(7030, 1530)
+water_type = 4
+zone_size = Vector2(430, 80)
+safe_respawn_point = Vector2(7730, 1500)
+tide_cycle = 5.0
+
+[node name="MaintenanceCrane" parent="KhuAn_KhoangBaoTri" unique_id=1462807209 instance=ExtResource("9")]
+position = Vector2(7245, 1345)
+move_distance = 390.0
+
+[node name="CoreLoftPlatform" parent="KhuAn_KhoangBaoTri" unique_id=1722828626 instance=ExtResource("4")]
+position = Vector2(7530, 1300)
+scale = Vector2(1.15, 1)
+use_lab_overlay = false
+is_stone_slab = true
+
+[node name="Checkpoint_R10_Secret" parent="KhuAn_KhoangBaoTri" unique_id=350144969 instance=ExtResource("17")]
+position = Vector2(7730, 1530)
+checkpoint_id = "DANANG_SECRET_ENTRY"
+instant_save_on_touch = true
+
+[node name="MemoryCrystal" parent="KhuAn_KhoangBaoTri" unique_id=350144965 instance=ExtResource("5")]
+position = Vector2(6890, 1530)
+item_type = 7
+
+[node name="MaintenanceHealStation" parent="KhuAn_KhoangBaoTri" unique_id=431559035 instance=ExtResource("5")]
+position = Vector2(6790, 1530)
+item_type = 10
+
+[node name="EnergyCoreChest" parent="KhuAn_KhoangBaoTri" unique_id=311366581 instance=ExtResource("5")]
+position = Vector2(7530, 1300)
+item_type = 8
+
+[node name="Snail_Secret_Ceiling" parent="KhuAn_KhoangBaoTri" unique_id=313670303 instance=ExtResource("13")]
+position = Vector2(7310, 1000)
+shoot_direction = Vector2(-0.4, 1)
+
+[node name="Jelly_Secret_1" parent="KhuAn_KhoangBaoTri" unique_id=1434308762 instance=ExtResource("11")]
+position = Vector2(7160, 1250)
+
+[node name="Jelly_Secret_2" parent="KhuAn_KhoangBaoTri" unique_id=781617073 instance=ExtResource("11")]
+position = Vector2(7360, 1250)
+
+[node name="VentilationShaftFloor" parent="KhuAn_KhoangBaoTri" unique_id=895185681 instance=ExtResource("3")]
+polygon = PackedVector2Array(7750, 1530, 7910, 1530, 7910, 1610, 7750, 1610)
+fill_color = Color(0.12, 0.15, 0.18, 0)
+border_color = Color(0.38, 0.65, 0.32, 0)
+use_lab_overlay = false
+
+[node name="SecretChamberPipeMouths" parent="KhuAn_KhoangBaoTri" unique_id=987165435 instance=ExtResource("47")]
+drop_pipe_x = 7740.0
+updraft_pipe_x = 7840.0
+pipe_ceiling_y = 940.0
+pipe_bottom_y = 1390.0
+pipe_diameter = 46.0
+
+[connection signal="chest_armor_picked_up" from="Khu_R08_DuongDaTramDe/ChestArmorItem" to="Khu_R08_DuongDaTramDe/WaveAmbush_R08" method="start_ambush"]

@@ -1,0 +1,361 @@
+extends Node
+
+const ROOM_PATHS := {
+	"Town": "res://scenes/levels/city/City.tscn",
+	"Hanoi_R01": "res://scenes/levels/hanoi_research/r01_hidden_sample.tscn",
+	"Hanoi_MiniBoss1": "res://scenes/levels/mini_boss_1/mini_boss_1.tscn",
+	"Mini_Boss_1": "res://scenes/levels/mini_boss_1/mini_boss_1.tscn",
+	"MiniBoss1": "res://scenes/levels/mini_boss_1/mini_boss_1.tscn",
+	"Hanoi_R02": "res://scenes/levels/hanoi_research/r02_analysis_lab.tscn",
+	"Hanoi_R02_Secret": "res://scenes/levels/hanoi_research/r02_secret_archive.tscn",
+	"Hanoi_R03": "res://scenes/levels/hanoi_research/r03_data_core.tscn",
+	"Hanoi_R03_HTC": "res://scenes/levels/m7_boss/m7_boss_room.tscn",
+	"R03_HTC": "res://scenes/levels/m7_boss/m7_boss_room.tscn",
+	"M7_Boss": "res://scenes/levels/m7_boss/m7_boss_room.tscn",
+	"Hanoi_R04": "res://scenes/levels/hanoi_research/r04_advanced_testing.tscn",
+	"Hanoi_R05": "res://scenes/levels/hanoi_research/r05_deployment_arena.tscn",
+	"Hanoi_R06": "res://scenes/levels/hanoi_research/r06_transfer_shaft.tscn",
+	"Trial_dash": "res://scenes/levels/skill_trials/dash_trial.tscn",
+	"Trial_double_jump": "res://scenes/levels/skill_trials/double_jump_trial.tscn",
+	"Trial_air_dash": "res://scenes/levels/skill_trials/air_dash_trial.tscn",
+	"Danang_R06": "res://scenes/levels/danang_coastal/r06_beach_shipwreck.tscn",
+	"Danang_R07": "res://scenes/levels/danang_coastal/r07_ship_hold.tscn",
+	"Danang_R08": "res://scenes/levels/danang_coastal/r08_rocky_dike_station.tscn",
+	"Danang_R09": "res://scenes/levels/danang_coastal/r09_boss_arena.tscn",
+	"Danang_R10": "res://scenes/levels/danang_coastal/r10_dragon_bridge.tscn",
+	"Danang_Secret": "res://scenes/levels/danang_coastal/secret_bridge_maintenance.tscn"
+}
+# Explicit registrations must survive cache eviction (standalone room previews).
+var custom_room_scenes := {}
+# Four-room bound avoids reparsing the measured main-room tour after each eviction.
+# PackedScene resources only: every entry still instantiates fresh enemy/checkpoint state.
+const ROOM_CACHE_LIMIT := 6
+var _room_scene_cache: Dictionary = {}
+var _progression_ref: Node
+var progression: Node:
+	get:
+		if not is_instance_valid(_progression_ref):
+			_progression_ref = get_node_or_null("/root/GameManager")
+		return _progression_ref
+const REGION_TITLE_BANNER_SCRIPT = preload("res://scenes/ui/hud/region_title_banner.gd")
+
+@onready var sam: CharacterBody2D = $Actors/Sam
+@onready var player: CharacterBody2D = $Actors/Sam
+@onready var camera: Camera2D = $CameraRig/FollowCamera
+@onready var hud: CanvasLayer = $UI/HUD
+var current_room: Node2D
+var current_room_id := ""
+var current_major_region_id := ""
+var _region_banner: CanvasLayer
+var transition_cooldown := 0.0
+var debug_view := false
+
+func _ready() -> void:
+	add_to_group("world_controller")
+	var mb1_uid := ResourceUID.text_to_id("uid://c7m8b1x2r9q4k")
+	if mb1_uid != ResourceUID.INVALID_ID and not ResourceUID.has_id(mb1_uid):
+		ResourceUID.add_id(mb1_uid, "res://scenes/levels/mini_boss_1/mini_boss_1.tscn")
+	var htc_uid := ResourceUID.text_to_id("uid://dhtcm7bossrm")
+	if htc_uid != ResourceUID.INVALID_ID and not ResourceUID.has_id(htc_uid):
+		ResourceUID.add_id(htc_uid, "res://scenes/levels/m7_boss/m7_boss_room.tscn")
+	MetSys.set_save_data()
+	player.respawned.connect(func(): camera.snap_to_target(player.global_position))
+	var start_room := str(get_tree().get_meta("opening_start_room", "Hanoi_R01"))
+	var start_scene := str(get_tree().get_meta("opening_start_scene", ""))
+	if get_tree().has_meta("opening_start_room"):
+		get_tree().remove_meta("opening_start_room")
+	if get_tree().has_meta("opening_start_scene"):
+		get_tree().remove_meta("opening_start_scene")
+	if not start_scene.is_empty() and ResourceLoader.exists(start_scene):
+		var packed := load(start_scene) as PackedScene
+		if packed != null:
+			custom_room_scenes[start_room] = packed
+	if not ROOM_PATHS.has(start_room) and not custom_room_scenes.has(start_room):
+		start_room = "Hanoi_R01"
+	load_room(start_room)
+
+func _physics_process(dt: float) -> void:
+	if transition_cooldown > 0.0:
+		transition_cooldown = maxf(0.0, transition_cooldown - dt)
+
+func enter_room(id: String, entry := "default") -> void:
+	if transition_cooldown > 0.0 or get_tree().paused: return
+	load_room(id, entry)
+
+# --- Chuyển phòng kiểu Hollow Knight -----------------------------------------
+# Sam chạm mép phòng -> màn hình tối rất nhanh -> Sam xuất hiện ngay tại cửa
+# tương ứng của phòng mới (cùng độ cao, giữ nguyên đà chạy/rơi) -> sáng lại
+# trong khi Sam tự bước thêm vài bước ra khỏi cửa. Không hồi máu, không dừng hình.
+const FADE_OUT_TIME := 0.14
+const FADE_IN_TIME := 0.20
+const ENTRY_OFFSET_X := 90.0
+const ENTRY_OFFSET_Y := 90.0
+const ENTRY_RISE_SPEED := 616.55
+const ENTRY_FALL_SPEED := 420.0
+const ENTRY_MIN_SPEED := 260.0
+const ENTRY_WALK_TIME := 0.2
+var transitioning := false
+var _fade_rect: ColorRect
+
+func _ensure_fade_layer() -> void:
+	if is_instance_valid(_fade_rect):
+		return
+	var layer := CanvasLayer.new()
+	layer.layer = 100
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	_fade_rect = ColorRect.new()
+	_fade_rect.color = Color(0.0, 0.0, 0.0, 0.0)
+	_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(_fade_rect)
+	add_child(layer)
+
+func _fade_to(alpha: float, duration: float) -> void:
+	_ensure_fade_layer()
+	var tw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.tween_property(_fade_rect, "color:a", alpha, duration)
+	await tw.finished
+
+func travel(id: String, entry := "default", portal: Node2D = null) -> void:
+	if transitioning or transition_cooldown > 0.0 or get_tree().paused:
+		return
+	if _resolve_room_scene(id) == null:
+		return
+	transitioning = true
+	var psize := Vector2(40.0, 500.0)
+	var rel_x := 0.0
+	var rel_y := -56.0
+	if is_instance_valid(portal):
+		psize = portal.get("size")
+		# rel_x: lệch ngang so với tâm cổng (cho cửa trên/dưới)
+		rel_x = player.global_position.x - portal.global_position.x
+		# rel_y: độ cao của Sam so với NGƯỠNG cửa (đáy cổng) -> sang phòng mới vẫn đứng đúng sàn
+		rel_y = player.global_position.y - (portal.global_position.y + psize.y * 0.5)
+	var info := {
+		"from_id": current_room_id,
+		"rel_x": rel_x,
+		"rel_y": clampf(rel_y, -700.0, 60.0),
+		"vel": player.velocity,
+	}
+	player.set_physics_process(false)
+	if is_instance_valid(player.combat):
+		player.combat.set_physics_process(false)
+	await _fade_to(1.0, FADE_OUT_TIME)
+	load_room(id, entry, info)
+	player.set_physics_process(true)
+	if is_instance_valid(player.combat):
+		player.combat.set_physics_process(true)
+	await _fade_to(0.0, FADE_IN_TIME)
+	transitioning = false
+
+func _compute_arrival(info: Dictionary, marker: Marker2D) -> Dictionary:
+	if current_room_id.begins_with("Hanoi_"):
+		var entry_dir := -1.0 if marker.global_position.x > current_room.camera_bounds.get_center().x else 1.0
+		return {"pos": marker.global_position, "dir": entry_dir, "vel": Vector2.ZERO, "walk": false}
+	var bounds: Rect2 = current_room.camera_bounds
+	var paired: Node2D = null
+	var portals := current_room.get_node_or_null("Portals")
+	if portals == null:
+		portals = current_room.get_node_or_null("CongDichChuyen")
+	if portals != null:
+		for p in portals.get_children():
+			if p is Node2D and str(p.get("target_room")) == str(info["from_id"]):
+				paired = p
+				break
+	var pos: Vector2
+	var dir: float
+	var walk := true
+	var vel: Vector2 = info["vel"]
+	if paired != null:
+		var psize: Vector2 = paired.get("size")
+		if psize.x > psize.y:
+			# Cổng nằm ngang (trần/sàn): chuyển phòng theo chiều dọc như giếng thẳng đứng của Hollow Knight.
+			var dir_y := 1.0 if paired.global_position.y < bounds.get_center().y else -1.0
+			var half_w := maxf(0.0, psize.x * 0.5 - 24.0)
+			pos = Vector2(paired.global_position.x + clampf(float(info["rel_x"]), -half_w, half_w), paired.global_position.y + dir_y * ENTRY_OFFSET_Y)
+			vel = Vector2(vel.x, -ENTRY_RISE_SPEED if dir_y < 0.0 else maxf(absf(vel.y), ENTRY_FALL_SPEED))
+			return {"pos": pos, "dir": 0.0, "vel": vel, "walk": false}
+		dir = 1.0 if paired.global_position.x < bounds.get_center().x else -1.0
+		pos = Vector2(paired.global_position.x + dir * ENTRY_OFFSET_X, paired.global_position.y + psize.y * 0.5 + float(info["rel_y"]))
+	else:
+		dir = 1.0 if marker.global_position.x < bounds.get_center().x else -1.0
+		pos = marker.global_position
+	return {"pos": pos, "dir": dir, "vel": Vector2(dir * maxf(absf(vel.x), ENTRY_MIN_SPEED), vel.y), "walk": walk}
+
+func return_from_skill_trial(room_id: String, return_pos: Vector2) -> void:
+	load_room(room_id)
+	if return_pos != Vector2.ZERO and is_instance_valid(player):
+		player.respawn_position = return_pos
+		player.global_position = return_pos
+		player.velocity = Vector2.ZERO
+		player.reset_physics_interpolation()
+		camera.snap_to_target(player.global_position)
+
+func _cache_room_scene(id: String, packed: PackedScene) -> void:
+	_room_scene_cache.erase(id)
+	_room_scene_cache[id] = packed
+	while _room_scene_cache.size() > ROOM_CACHE_LIMIT:
+		_room_scene_cache.erase(_room_scene_cache.keys()[0])
+
+func _resolve_room_scene(id: String) -> PackedScene:
+	if custom_room_scenes.has(id):
+		return custom_room_scenes[id]
+	if _room_scene_cache.has(id):
+		var cached: PackedScene = _room_scene_cache[id]
+		_cache_room_scene(id, cached)
+		return cached
+	if ROOM_PATHS.has(id):
+		var packed := load(ROOM_PATHS[id]) as PackedScene
+		if packed != null:
+			_cache_room_scene(id, packed)
+			return packed
+	if id.begins_with("res://") and ResourceLoader.exists(id):
+		var packed := load(id) as PackedScene
+		if packed != null:
+			_cache_room_scene(id, packed)
+			return packed
+	return null
+
+func load_room(id: String, entry := "default", travel_info := {}) -> void:
+	var room_scene := _resolve_room_scene(id)
+	if room_scene == null: return
+	for modal in get_tree().get_nodes_in_group("gameplay_modal"):
+		if is_instance_valid(modal) and modal.name != "SettingsMenu":
+			if modal.has_method("close"):
+				modal.call("close")
+			if is_instance_valid(modal) and not modal.is_queued_for_deletion():
+				modal.queue_free()
+	if travel_info.is_empty():
+		progression.isolate_menu_input(player)
+	if is_instance_valid(current_room):
+		$RoomContainer.remove_child(current_room)
+		current_room.queue_free()
+	current_room = room_scene.instantiate()
+	current_room_id = id
+	progression.current_room_id = id
+	if bool(current_room.get_meta("auto_unlock_traversal_skills", false)):
+		progression.unlocked_skills["dash"] = true
+		progression.unlocked_skills["double_jump"] = true
+		progression.unlocked_skills["air_dash"] = true
+		progression.skills_changed.emit()
+	$RoomContainer.add_child(current_room)
+	var spawns_holder := current_room.get_node_or_null("Spawns")
+	if spawns_holder == null:
+		spawns_holder = current_room.get_node_or_null("DiemXuatPhat")
+	var marker: Marker2D = null
+	if spawns_holder != null:
+		marker = spawns_holder.get_node_or_null(entry) as Marker2D
+		if marker == null:
+			marker = spawns_holder.get_node_or_null("default") as Marker2D
+		if marker == null:
+			marker = spawns_holder.get_node_or_null("MacDinh") as Marker2D
+		if marker == null and spawns_holder.get_child_count() > 0:
+			marker = spawns_holder.get_child(0) as Marker2D
+	var arrival := {}
+	if not travel_info.is_empty():
+		arrival = _compute_arrival(travel_info, marker)
+		player.respawn_position = arrival["pos"]
+	else:
+		player.respawn_position = marker.global_position
+		if entry == "default" and progression.has_checkpoint and progression.checkpoint_room == id:
+			player.respawn_position = progression.checkpoint_position
+	if not progression.has_checkpoint or progression.checkpoint_room != id:
+		progression.set_checkpoint(current_room.room_title + " · Cửa vào", player.respawn_position)
+	player.fall_reset_y = current_room.camera_bounds.end.y + 400.0
+	if arrival.is_empty():
+		player.respawn()
+	else:
+		# Giữ nguyên máu/trạng thái: chỉ đặt lại vị trí, hướng và đà di chuyển của Sam.
+		player.global_position = arrival["pos"]
+		player.velocity = arrival["vel"]
+		player.reset_physics_interpolation()
+		player.begin_room_entry(arrival["dir"], ENTRY_WALK_TIME if bool(arrival["walk"]) else 0.0)
+	camera.room = current_room.camera_bounds
+	camera.snap_to_target(player.global_position)
+	transition_cooldown = 0.7
+	hud.get_node("Margin/Rows/Title").text = current_room.room_title + "  /  NINE SOLS SAM"
+	_check_and_trigger_major_region_banner(id, current_room)
+	if progression != null and progression.has_method("update_room_bgm"):
+		progression.call("update_room_bgm", id, current_room.scene_file_path)
+	var map_cells := MetSys.map_data.get_cells_assigned_to(current_room.scene_file_path)
+	if not map_cells.is_empty():
+		MetSys.current_layer = map_cells[0].z
+	if map_cells.is_empty() or MetSys.is_cell_discovered(map_cells[0], false):
+		MetSys.map_updated.emit()
+	else:
+		MetSys.save_data.explore_cell(map_cells[0])
+	if arrival.is_empty():
+		progression.notice.emit("K/V: Parry · J/C: Chém (giữ để tụ lực) · U/I: Cung · H/Q: Bình thuốc · Phím 7: Opening")
+
+func _resolve_major_region(id: String, room_node: Node) -> Dictionary:
+	if is_instance_valid(room_node):
+		var custom_id := str(room_node.get("major_region_id")).strip_edges() if "major_region_id" in room_node else ""
+		var custom_title := str(room_node.get("major_region_title")).strip_edges() if "major_region_title" in room_node else ""
+		if not custom_id.is_empty() and not custom_title.is_empty():
+			return {"id": custom_id, "title": custom_title}
+	var scene_path := current_room.scene_file_path if is_instance_valid(current_room) else ""
+	if id.begins_with("Trial_") or "/skill_trials/" in scene_path:
+		return {"id": "", "title": ""}
+	if id == "Town" or "/city/" in scene_path:
+		return {"id": "HANOI_CITY", "title": "Trung Tâm Thành Phố Hà Nội"}
+	if id.begins_with("Danang_") or "/danang_coastal/" in scene_path:
+		return {"id": "DANANG_COAST", "title": "Đà Nẵng · Bờ Biển & Cầu Rồng"}
+	if id == "Hanoi_R02_Secret" or scene_path.ends_with("/r02_secret_archive.tscn"):
+		return {"id": "HANOI_R02_SECRET", "title": "Hà Nội RND Center\nKhu vực ẩn"}
+	if (
+		id.begins_with("Hanoi_")
+		or id in ["Mini_Boss_1", "MiniBoss1", "R03_HTC", "M7_Boss"]
+		or "/hanoi_research/" in scene_path
+		or "/mini_boss_1/" in scene_path
+		or "/m7_boss/" in scene_path
+	):
+		return {"id": "HANOI_RND", "title": "Hà Nội RND Center"}
+	return {"id": "", "title": ""}
+
+func _check_and_trigger_major_region_banner(id: String, room_node: Node) -> void:
+	var reg := _resolve_major_region(id, room_node)
+	var reg_id: String = str(reg.get("id", ""))
+	var reg_title: String = str(reg.get("title", ""))
+	if reg_id.is_empty() or reg_title.is_empty():
+		return
+	if reg_id == current_major_region_id:
+		return
+	if reg_id == "HANOI_R02_SECRET":
+		if progression != null and bool(progression.get_meta("hanoi_r02_secret_banner_shown", false)):
+			current_major_region_id = reg_id
+			return
+		if progression != null:
+			progression.set_meta("hanoi_r02_secret_banner_shown", true)
+	current_major_region_id = reg_id
+	if not is_instance_valid(_region_banner):
+		_region_banner = CanvasLayer.new()
+		_region_banner.name = "RegionTitleBanner"
+		_region_banner.set_script(REGION_TITLE_BANNER_SCRIPT)
+		$UI.add_child(_region_banner)
+	_region_banner.call("show_region_title", reg_title, reg_id == "HANOI_R02_SECRET")
+
+func reset_test_run() -> void:
+	progression.reset_level_progress()
+	if progression != null and progression.has_meta("hanoi_r02_secret_banner_shown"):
+		progression.remove_meta("hanoi_r02_secret_banner_shown")
+	MetSys.set_save_data()
+	current_major_region_id = ""
+	load_room(current_room_id if not current_room_id.is_empty() else "Hanoi_R01")
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.physical_keycode:
+			KEY_1: load_room("Hanoi_R01"); return
+			KEY_2: load_room("Town"); return
+			KEY_4: load_room("Trial_dash"); return
+			KEY_5: load_room("Trial_double_jump"); return
+			KEY_6: load_room("Trial_air_dash"); return
+	if event.is_action_pressed("toggle_touch"):
+		progression.set_touch_controls_enabled(not progression.touch_controls_enabled)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("restart_test"):
+		reset_test_run()
+	elif event.is_action_pressed("debug"):
+		debug_view = not debug_view
+		player.set_debug_enabled(debug_view)
+		hud.set_debug_enabled(debug_view)

@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="UpgradeQuestion" load_steps=2 format=3]
+[ext_resource type="Script" path="res://resources/progression/upgrade_question.gd" id="script"]
+[resource]
+script = ExtResource("script")
+question = "Đứng gần checkpoint và bấm Bắn sẽ mở gì?"
+answers = PackedStringArray("Thoát game", "Menu ôn tập và cửa hàng", "QTE", "Bản đồ mới")
+correct_answer = 2
+success_message = "Chính xác! Checkpoint có ôn tập và cửa hàng."

@@ -1,0 +1,20 @@
+[gd_scene load_steps=5 format=3]
+[ext_resource type="Script" path="res://scenes/combat/nail/nail_combat.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/combat/default_nail.tres" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/combat/nail/slash_visual.tscn" id="3"]
+[sub_resource type="RectangleShape2D" id="NailShape"]
+resource_local_to_scene = true
+size = Vector2(80, 50)
+[node name="Combat" type="Node2D"]
+process_physics_priority = 10
+script = ExtResource("1")
+tuning = ExtResource("2")
+[node name="Hitbox" type="Area2D" parent="."]
+position = Vector2(48, 28)
+collision_layer = 0
+collision_mask = 12
+monitoring = false
+monitorable = false
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hitbox"]
+shape = SubResource("NailShape")
+[node name="SlashVisual" parent="." instance=ExtResource("3")]

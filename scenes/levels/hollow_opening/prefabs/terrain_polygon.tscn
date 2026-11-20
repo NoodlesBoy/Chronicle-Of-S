@@ -1,0 +1,18 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" uid="uid://b36wqqrkbqens" path="res://scenes/levels/hollow_opening/prefabs/terrain_polygon.gd" id="1"]
+
+[node name="TerrainPolygon" type="StaticBody2D"]
+script = ExtResource("1")
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="."]
+polygon = PackedVector2Array(-120, -40, 120, -40, 120, 40, -120, 40)
+
+[node name="Fill" type="Polygon2D" parent="."]
+color = Color(0.102, 0.1725, 0.2431, 1)
+polygon = PackedVector2Array(-120, -40, 120, -40, 120, 40, -120, 40)
+
+[node name="Border" type="Line2D" parent="."]
+points = PackedVector2Array(-120, -40, 120, -40, 120, 40, -120, 40, -120, -40)
+width = 2.0
+default_color = Color(0.4941, 0.6784, 0.6824, 1)

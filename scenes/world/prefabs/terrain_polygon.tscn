@@ -1,0 +1,28 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scenes/world/prefabs/terrain_polygon.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/environment/lab_tiles/terrain_fill.png" id="2_fill"]
+[ext_resource type="Texture2D" path="res://assets/environment/lab_tiles/floor_trim.png" id="3_trim"]
+
+[node name="TerrainPolygon" type="StaticBody2D"]
+collision_layer = 1
+collision_mask = 2
+script = ExtResource("1")
+fill_texture = ExtResource("2_fill")
+border_texture = ExtResource("3_trim")
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="."]
+polygon = PackedVector2Array(-120, -40, 120, -40, 120, 40, -120, 40)
+
+[node name="Fill" type="Polygon2D" parent="."]
+texture_repeat = 2
+texture = ExtResource("2_fill")
+polygon = PackedVector2Array(-120, -40, 120, -40, 120, 40, -120, 40)
+uv = PackedVector2Array(0, 0, 240, 0, 240, 80, 0, 80)
+
+[node name="Border" type="Line2D" parent="."]
+texture_repeat = 2
+points = PackedVector2Array(-120, -40, 120, -40, 120, 40, -120, 40, -120, -40)
+width = 16.0
+texture = ExtResource("3_trim")
+texture_mode = 1

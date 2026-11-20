@@ -1,0 +1,80 @@
+@tool
+extends Polygon2D
+
+## Vòm Trạm Trang Bị Dash (R02 Tech Alcove) - Tạo vòm công nghệ đẹp mắt bao trọn Trạm Học Kỹ Năng & KCC
+var _pulse: float = 0.0
+
+func _ready() -> void:
+	color = Color(0, 0, 0, 0)
+	z_index = -4
+	queue_redraw()
+
+func _process(dt: float) -> void:
+	_pulse += dt
+	queue_redraw()
+
+func _draw() -> void:
+	var x0: float = 1885.0
+	var x1: float = 2125.0
+	var y0: float = 960.0
+	var y1: float = 1140.0
+	var w: float = x1 - x0
+	var h: float = y1 - y0
+
+	# 1. Khung vòm mở thoáng đãng - KHÔNG vẽ mảng nền che lấp Background R02
+
+	# 2. Dải mạch phát sáng nhẹ
+	var wire_col := Color(0.2, 0.55, 0.72, 0.28)
+	for i in range(4):
+		var ry: float = y0 + 55.0 + float(i) * 28.0
+		draw_line(Vector2(x0 + 16.0, ry), Vector2(x1 - 16.0, ry), wire_col, 1.5)
+
+	# 3. Hai cột vòm chịu lực hai bên (Left & Right Tech Pillars)
+	var pillar_col := Color(0.12, 0.18, 0.26, 0.96)
+	var trim_col := Color(0.35, 0.85, 1.0, 0.85)
+	# Cột trái
+	draw_rect(Rect2(x0 - 8.0, y0 + 18.0, 20.0, h - 18.0), pillar_col, true)
+	draw_rect(Rect2(x0 - 8.0, y0 + 18.0, 20.0, h - 18.0), trim_col, false, 2.0)
+	draw_line(Vector2(x0 + 2.0, y0 + 30.0), Vector2(x0 + 2.0, y1 - 10.0), Color(0.35, 0.95, 1.0, 0.9), 2.0)
+
+	# Cột phải
+	draw_rect(Rect2(x1 - 12.0, y0 + 18.0, 20.0, h - 18.0), pillar_col, true)
+	draw_rect(Rect2(x1 - 12.0, y0 + 18.0, 20.0, h - 18.0), trim_col, false, 2.0)
+	draw_line(Vector2(x1 - 2.0, y0 + 30.0), Vector2(x1 - 2.0, y1 - 10.0), Color(0.35, 0.95, 1.0, 0.9), 2.0)
+
+	# 4. Mái Vòm Thép Công Nghệ (Arched Canopy Roof)
+	var arch_pts := PackedVector2Array()
+	var num_pts := 24
+	for i in range(num_pts + 1):
+		var t := float(i) / float(num_pts)
+		var px := x0 + t * w
+		var py := (y0 + 28.0) - sin(t * PI) * 28.0
+		arch_pts.append(Vector2(px, py))
+	draw_polyline(arch_pts, Color(0.35, 0.92, 1.0, 0.95), 3.5)
+
+	# Khung giàn chịu lực dưới mái vòm
+	var truss_pts := PackedVector2Array()
+	for i in range(num_pts + 1):
+		var t := float(i) / float(num_pts)
+		var px := x0 + t * w
+		var py := (y0 + 40.0) - sin(t * PI) * 22.0
+		truss_pts.append(Vector2(px, py))
+	draw_polyline(truss_pts, Color(0.18, 0.32, 0.44, 0.85), 2.0)
+
+	# Đèn xưởng chiếu sáng (Warm Workshop Spotlights)
+	var glow_alpha := 0.22 + 0.08 * sin(_pulse * 3.5)
+	draw_circle(Vector2(x0 + w * 0.30, y0 + 36.0), 16.0, Color(0.35, 0.95, 1.0, glow_alpha * 2.0))
+	draw_circle(Vector2(x0 + w * 0.70, y0 + 36.0), 16.0, Color(0.98, 0.85, 0.45, glow_alpha * 2.0))
+
+	# 5. Biển hiệu trạm trên vòm
+	var font := ThemeDB.fallback_font
+	if font != null:
+		draw_string(
+			font,
+			Vector2(x0, y0 + 20.0),
+			"TRẠM LƯU DỮ LIỆU",
+			HORIZONTAL_ALIGNMENT_CENTER,
+			w,
+			13,
+			Color(0.4, 0.95, 1.0, 0.95)
+		)

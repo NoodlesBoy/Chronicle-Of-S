@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/environment/upgrades/upgrade_capsule.svg" id="art"]
+[ext_resource type="Texture2D" path="res://assets/environment/upgrades/upgrade_core.svg" id="core"]
+[ext_resource type="Script" path="res://scenes/progression/upgrades/upgrade_station.gd" id="script"]
+
+[sub_resource type="RectangleShape2D" id="trigger"]
+size = Vector2(58, 90)
+
+[node name="UpgradeStation" type="Area2D" unique_id=977587416]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("script")
+
+[node name="Capsule" type="Sprite2D" parent="." unique_id=75783535]
+texture_filter = 1
+position = Vector2(0, -52)
+texture = ExtResource("art")
+
+[node name="Core" type="Sprite2D" parent="." unique_id=942781559]
+texture_filter = 1
+position = Vector2(0, -45)
+texture = ExtResource("core")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=234056486]
+position = Vector2(0, -48)
+shape = SubResource("trigger")
+
+[node name="Caption" type="Label" parent="."]
+visible = false
+offset_left = -155.0
+offset_top = -130.0
+offset_right = 155.0
+offset_bottom = -100.0
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 16
+text = ""

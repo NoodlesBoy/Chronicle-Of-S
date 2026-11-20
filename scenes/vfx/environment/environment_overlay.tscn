@@ -1,0 +1,23 @@
+[gd_scene load_steps=4 format=3]
+[ext_resource type="Script" path="res://scenes/vfx/environment/environment_overlay.gd" id="1"]
+[ext_resource type="Resource" path="res://assets/vfx/world/default_environment_overlay.tres" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/vfx/environment/cyber_led.tscn" id="3"]
+[node name="EnvironmentOverlay" type="Node2D" groups=["environment_overlay_zones"]]
+script = ExtResource("1")
+style = ExtResource("2")
+[node name="LightAccent" parent="." instance=ExtResource("3")]
+thickness = 1.0
+halo_width = 14.0
+surface_light = false
+[node name="CeilingDust" type="GPUParticles2D" parent="."]
+z_index = -1
+emitting = false
+local_coords = true
+[node name="AirDraft" type="GPUParticles2D" parent="."]
+z_index = -1
+emitting = false
+local_coords = true
+[node name="DistantHaze" type="MeshInstance2D" parent="."]
+z_index = -1
+[node name="FloorMist" type="MeshInstance2D" parent="."]
+z_index = -1

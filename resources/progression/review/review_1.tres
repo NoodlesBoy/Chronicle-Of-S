@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="UpgradeQuestion" format=3]
+
+[ext_resource type="Script" path="res://resources/progression/upgrade_question.gd" id="script"]
+
+[resource]
+script = ExtResource("script")
+question = "Phím nào dùng để nhảy?"
+answers = PackedStringArray("Space", "H", "Shift", "C")
+correct_answer = 1
+success_message = "Chính xác! Space dùng để nhảy."

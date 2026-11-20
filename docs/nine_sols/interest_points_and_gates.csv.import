@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://dwpfamtg6gqcp"
+
+[deps]
+
+files=["res://docs/nine_sols/interest_points_and_gates.name.translation", "res://docs/nine_sols/interest_points_and_gates.configType.translation", "res://docs/nine_sols/interest_points_and_gates.worldX.translation", "res://docs/nine_sols/interest_points_and_gates.worldY.translation", "res://docs/nine_sols/interest_points_and_gates.solvedFlag.translation", "res://docs/nine_sols/interest_points_and_gates.saveID.translation"]
+
+source_file="res://docs/nine_sols/interest_points_and_gates.csv"
+dest_files=["res://docs/nine_sols/interest_points_and_gates.name.translation", "res://docs/nine_sols/interest_points_and_gates.configType.translation", "res://docs/nine_sols/interest_points_and_gates.worldX.translation", "res://docs/nine_sols/interest_points_and_gates.worldY.translation", "res://docs/nine_sols/interest_points_and_gates.solvedFlag.translation", "res://docs/nine_sols/interest_points_and_gates.saveID.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

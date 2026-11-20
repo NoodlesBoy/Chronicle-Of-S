@@ -1,0 +1,150 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scenes/levels/danang_coastal/danang_room_controller.gd" id="1"]
+[ext_resource type="Script" path="res://scenes/levels/danang_coastal/danang_panorama_backdrop.gd" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/levels/hollow_opening/prefabs/terrain_polygon.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/world/platform/platform.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/mechanics/danang_items.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/mechanics/dual_switch_plate.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/boss/boss_iphone6.tscn" id="15"]
+[ext_resource type="PackedScene" path="res://scenes/progression/checkpoint/checkpoint.tscn" id="17"]
+[ext_resource type="PackedScene" path="res://scenes/levels/hollow_opening/prefabs/room_portal.tscn" id="19"]
+[ext_resource type="Script" path="res://scenes/levels/danang_coastal/mechanics/danang_r09_coastal_props.gd" id="20"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/mechanics/coastal_crate_platform.tscn" id="21"]
+
+[sub_resource type="RectangleShape2D" id="BoundaryWallShape"]
+size = Vector2(80, 1800)
+
+[node name="Danang_R09" type="Node2D"]
+script = ExtResource("1")
+room_id = "Danang_R09"
+room_title = "ROOM 9 · BÃI TRƯỚC TRẠM ĐÊ (BOSS IPHONE 6)"
+camera_bounds = Rect2(0, -100, 1728, 700)
+per_room_camera_lock = false
+
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="default" type="Marker2D" parent="Spawns"]
+position = Vector2(72, 494)
+
+[node name="from_r08" type="Marker2D" parent="Spawns"]
+position = Vector2(72, 494)
+
+[node name="from_r10" type="Marker2D" parent="Spawns"]
+position = Vector2(1656, 494)
+
+[node name="PanoramaBackdrop" type="Node2D" parent="."]
+z_index = -20
+script = ExtResource("2")
+single_zone_id = "R09"
+zone_offset = Vector2(-4224, 0)
+
+[node name="WorldBoundaries" type="Node2D" parent="."]
+
+[node name="LeftWall" type="StaticBody2D" parent="WorldBoundaries"]
+position = Vector2(-40, 380)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WorldBoundaries/LeftWall"]
+shape = SubResource("BoundaryWallShape")
+
+[node name="RightWall" type="StaticBody2D" parent="WorldBoundaries"]
+position = Vector2(1768, 380)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WorldBoundaries/RightWall"]
+shape = SubResource("BoundaryWallShape")
+
+[node name="Portals" type="Node2D" parent="."]
+
+[node name="Portal_To_R08" parent="Portals" instance=ExtResource("19")]
+position = Vector2(14, 432)
+target_room = "Danang_R08"
+entry_marker = "from_r09"
+size = Vector2(36, 240)
+metadata/use_inspector_size = true
+
+[node name="Portal_To_R10" parent="Portals" instance=ExtResource("19")]
+position = Vector2(1714, 410)
+target_room = "Danang_R10"
+entry_marker = "from_r09"
+size = Vector2(36, 360)
+required_meta_flags = PackedStringArray("boss_iphone6_defeated", "has_warden_chest", "has_shard_s4")
+locked_notice = "🔒 Cửa lên Cầu Rồng (R10) đang bị khóa! Hãy đánh bại Boss iPhone 6, nhặt Rương Báu Kẻ Canh Giữ và Mảnh Ký Ức S4 trước khi đi tiếp!"
+metadata/use_inspector_size = true
+
+[node name="Khu_R09_BaiTruocTramDe" type="Node2D" parent="."]
+position = Vector2(-4224, 0)
+
+[node name="R09_CoastalProps" type="Node2D" parent="Khu_R09_BaiTruocTramDe"]
+z_index = -1
+script = ExtResource("20")
+origin_x = 4224.0
+
+[node name="ArenaFloor" parent="Khu_R09_BaiTruocTramDe" instance=ExtResource("3")]
+polygon = PackedVector2Array(4224, 552, 5952, 552, 5952, 600, 4224, 600)
+fill_color = Color(0.18, 0.2, 0.24, 0)
+border_color = Color(0.45, 0.55, 0.68, 0)
+use_lab_overlay = false
+
+[node name="LeftSwitchPlate" parent="Khu_R09_BaiTruocTramDe" instance=ExtResource("7")]
+position = Vector2(4560, 552)
+
+[node name="RightSwitchPlate" parent="Khu_R09_BaiTruocTramDe" instance=ExtResource("7")]
+position = Vector2(5616, 552)
+
+[node name="Boss_iPhone6" parent="Khu_R09_BaiTruocTramDe" instance=ExtResource("15")]
+position = Vector2(5180, 552)
+arena_x_min = 196.0
+arena_x_max = 1536.0
+left_plate_node = NodePath("../LeftSwitchPlate")
+right_plate_node = NodePath("../RightSwitchPlate")
+
+[node name="WardenChest_R09" parent="Khu_R09_BaiTruocTramDe" instance=ExtResource("5")]
+position = Vector2(5090, 552)
+item_type = 12
+start_hidden_until_revealed = true
+
+[node name="MemoryShard_S4_R09" parent="Khu_R09_BaiTruocTramDe" instance=ExtResource("5")]
+position = Vector2(5710, 552)
+item_type = 11
+start_hidden_until_revealed = true
+
+[node name="Checkpoint_R09_PostBoss_S4" parent="Khu_R09_BaiTruocTramDe" instance=ExtResource("17")]
+position = Vector2(5795, 552)
+checkpoint_id = "DANANG_R09_S4"
+instant_save_on_touch = false
+required_meta_flags = PackedStringArray("boss_iphone6_defeated")
+hide_until_meta_unlocked = true
+question = "Giải mã Mảnh Ký Ức S4 (sau Boss iPhone 6): Cách phá khóa năng lượng ở Giai đoạn 2 của Boss?"
+answers = PackedStringArray("Nhảy lên đầu Boss chém trực diện", "Sam giữ công tắc áp lực phát sáng 2 giây để Neo bắn S Pen phá lõi", "Chờ Boss tự hết pin", "Chạy ra ngoài vòng sáng hải đăng")
+correct_answer = 2
+success_message = "Chính xác! Đã giải mã Mảnh S4 & lưu Checkpoint — Tiến lên Cầu Rồng (Room 10)!"
+
+[node name="Crate_ArenaLeft" parent="Khu_R09_BaiTruocTramDe" instance=ExtResource("21")]
+position = Vector2(4700, 490)
+style = 1
+crate_size = Vector2(68, 38)
+
+[node name="Crate_ArenaMidLeft" parent="Khu_R09_BaiTruocTramDe" instance=ExtResource("21")]
+position = Vector2(4940, 432)
+style = 0
+crate_size = Vector2(72, 38)
+
+[node name="Crate_ArenaMidRight" parent="Khu_R09_BaiTruocTramDe" instance=ExtResource("21")]
+position = Vector2(5340, 432)
+style = 0
+crate_size = Vector2(72, 38)
+
+[node name="Crate_ArenaRight" parent="Khu_R09_BaiTruocTramDe" instance=ExtResource("21")]
+position = Vector2(5500, 490)
+style = 1
+crate_size = Vector2(68, 38)
+
+[node name="Crate_ExitStep1" parent="Khu_R09_BaiTruocTramDe" instance=ExtResource("21")]
+position = Vector2(5820, 468)
+style = 0
+crate_size = Vector2(76, 42)
+
+[node name="Crate_ExitStep2" parent="Khu_R09_BaiTruocTramDe" instance=ExtResource("21")]
+position = Vector2(5890, 384)
+style = 1
+crate_size = Vector2(68, 40)

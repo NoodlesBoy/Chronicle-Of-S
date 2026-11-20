@@ -1,0 +1,40 @@
+{
+  "source": "D:\\Game Sam\\Medusam-20261105T032140Z-1-001\\Medusam\\tools\\vfx\\flow\\source\\slash-lite-01.mp4",
+  "sha256": "b4dac9ac743f16c8a32e81930068e62f889a20a93424d88511fc3236c8ee3981",
+  "model": "Veo 3.1 Lite",
+  "source_frames": [
+    12,
+    16,
+    21,
+    26,
+    32,
+    39,
+    46,
+    53,
+    60,
+    67,
+    74,
+    80,
+    86,
+    90,
+    92,
+    94
+  ],
+  "decode_fps": 24,
+  "crop": [
+    240,
+    -40,
+    1040,
+    760
+  ],
+  "rotation": 150,
+  "cell_size": [
+    512,
+    256
+  ],
+  "grid": [
+    4,
+    4
+  ],
+  "notes": "Fixed pivot, black removed with preserved light; runtime retiming/reveal/dissipation."
+}

@@ -1,0 +1,24 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scenes/world/prefabs/spike_hazard.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/environment/lab_tiles/hazard_spikes.png" id="2_tex"]
+
+[sub_resource type="RectangleShape2D" id="SpikeShape"]
+resource_local_to_scene = true
+size = Vector2(240, 36)
+
+[node name="SpikeHazard" type="Area2D"]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1")
+hazard_texture = ExtResource("2_tex")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("SpikeShape")
+debug_color = Color(0.9, 0.15, 0.2, 0.4)
+
+[node name="Visual" type="Polygon2D" parent="."]
+texture_repeat = 2
+texture = ExtResource("2_tex")
+polygon = PackedVector2Array(-120, -18, 120, -18, 120, 18, -120, 18)
+uv = PackedVector2Array(0, 0, 440, 0, 440, 66, 0, 66)

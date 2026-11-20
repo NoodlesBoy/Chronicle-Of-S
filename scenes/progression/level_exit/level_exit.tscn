@@ -1,0 +1,79 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scenes/progression/level_exit/level_exit.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/environment/level_exit/Exit_0001.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/environment/level_exit/Exit_0002.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/environment/level_exit/Exit_0003.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/environment/level_exit/Exit_0004.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/environment/level_exit/Exit_0005.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/environment/level_exit/Exit_0006.png" id="7"]
+[ext_resource type="Texture2D" path="res://assets/environment/level_exit/Exit_0007.png" id="8"]
+[ext_resource type="Texture2D" path="res://assets/environment/level_exit/Exit_0008.png" id="9"]
+[ext_resource type="Texture2D" path="res://assets/environment/level_exit/Exit_0009.png" id="10"]
+
+[sub_resource type="SpriteFrames" id="ExitFrames"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8")
+}, {
+"duration": 1.0,
+"texture": ExtResource("9")
+}, {
+"duration": 1.0,
+"texture": ExtResource("10")
+}],
+"loop": true,
+"name": &"Idle",
+"speed": 9.0
+}]
+
+[sub_resource type="RectangleShape2D" id="ExitShape"]
+size = Vector2(88, 150)
+
+[node name="LevelExit" type="Area2D"]
+texture_filter = 1
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+z_index = -1
+texture_filter = 1
+position = Vector2(0, -88)
+scale = Vector2(2.2, 2.2)
+sprite_frames = SubResource("ExitFrames")
+animation = &"Idle"
+autoplay = "Idle"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -75)
+shape = SubResource("ExitShape")
+
+[node name="Caption" type="Label" parent="."]
+offset_left = -160.0
+offset_top = -195.0
+offset_right = 160.0
+offset_bottom = -150.0
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.55, 0.96, 0.82, 1)
+theme_override_font_sizes/font_size = 16
+text = "CỔNG HOÀN THÀNH\nChạm để quay về màn đang chơi"

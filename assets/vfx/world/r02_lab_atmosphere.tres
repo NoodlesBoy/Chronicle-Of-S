@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scenes/vfx/environment/lab_atmosphere_style.gd" id="1"]
+
+
+[ext_resource type="Resource" path="res://assets/vfx/environment/balanced_preview/light_shafts.tres" id="preview_shafts"]
+[ext_resource type="Resource" path="res://assets/vfx/environment/balanced_preview/led_glow.tres" id="preview_led"]
+[ext_resource type="Resource" path="res://assets/vfx/environment/balanced_preview/ground_mist.tres" id="preview_mist"]
+
+
+[resource]
+resource_name = "R02 - Readable lab atmosphere"
+script = ExtResource("1")
+haze_tint = Color(0.42, 0.66, 0.71, 1)
+haze_opacity = 0.02
+floor_opacity = 0.055
+shaft_gain = 0.1
+dust_count = 14
+dust_size = 0.075
+dust_gain = 0.38
+led_gain = 0.26
+steam_gain = 0.18
+spill_gain = 0.06
+water_gain = 0.85
+ripple_gain = 0.85
+floor_height_scale = 0.65
+shaft_width = 1.1
+steam_size = 0.9
+steam_rise = 0.65
+spill_size = 1.0
+puddle_width = 170.0
+water_detail_size = 1.9
+approved_shafts_clip = ExtResource("preview_shafts")
+approved_led_clip = ExtResource("preview_led")
+approved_mist_clip = ExtResource("preview_mist")
+steam_period = 9.0

@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+[ext_resource type="Script" path="res://scenes/world/hazard/hazard.gd" id="1"]
+[sub_resource type="RectangleShape2D" id="Shape"]
+size = Vector2(6000, 100)
+[node name="FallHazard" type="Area2D"]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1")
+instant_kill = true
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("Shape")
+[node name="Visual" type="Polygon2D" parent="."]
+color = Color(0.6, 0.12, 0.22, 0.6)
+polygon = PackedVector2Array(-3000, -50, 3000, -50, 3000, 50, -3000, 50)

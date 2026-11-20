@@ -1,0 +1,44 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scenes/world/breakable_gate.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/combat/hurtbox/hurtbox.tscn" id="2"]
+[ext_resource type="Texture2D" path="res://assets/environment/lab_tiles/breakable_gate.png" id="3_gate"]
+
+[sub_resource type="RectangleShape2D" id="BodyShape"]
+resource_local_to_scene = true
+size = Vector2(48, 180)
+
+[node name="BreakableGate" type="StaticBody2D"]
+collision_layer = 1
+collision_mask = 2
+script = ExtResource("1")
+gate_texture = ExtResource("3_gate")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("BodyShape")
+
+[node name="Hurtbox" parent="." node_paths=PackedStringArray("receiver") instance=ExtResource("2")]
+receiver = NodePath("..")
+
+[node name="Visuals" type="Node2D" parent="."]
+
+[node name="Fill" type="Polygon2D" parent="Visuals"]
+texture = ExtResource("3_gate")
+polygon = PackedVector2Array(-24, -90, 24, -90, 24, 90, -24, 90)
+uv = PackedVector2Array(0, 0, 368, 0, 368, 262, 0, 262)
+
+[node name="Border" type="Line2D" parent="Visuals"]
+points = PackedVector2Array(-24, -90, 24, -90, 24, 90, -24, 90, -24, -90)
+width = 2.0
+default_color = Color(0.55, 0.4, 0.28, 1)
+
+[node name="GateLabel" type="Label" parent="."]
+visible = false
+offset_left = -140.0
+offset_top = -126.0
+offset_right = 140.0
+offset_bottom = -98.0
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(1, 0.78, 0.42, 1)
+theme_override_font_sizes/font_size = 16
+text = "CỔNG BOSS · Chém 5/5"

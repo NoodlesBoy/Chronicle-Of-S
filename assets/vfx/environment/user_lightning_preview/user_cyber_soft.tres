@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+[ext_resource type="Script" path="res://scenes/vfx/environment/flow_vfx_clip.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/vfx/environment/user_lightning_preview/user_cyber_soft.png" id="2"]
+[resource]
+resource_name = "User cyber electrical discharge - soft full motion"
+script = ExtResource("1")
+atlas = ExtResource("2")
+content_size = Vector2(384,184)
+columns = 8
+rows = 6
+frame_count = 48
+duration = 1.25
+pivot_y = 0.456522

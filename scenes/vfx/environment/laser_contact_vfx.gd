@@ -1,0 +1,35 @@
+extends RefCounted
+const STYLE := preload("res://assets/vfx/world/polished_world.tres")
+
+static func filaments(size: Vector2, clock: float) -> Array[PackedVector2Array]:
+	var result: Array[PackedVector2Array] = []
+	var axis := Vector2.DOWN if size.y >= size.x else Vector2.RIGHT
+	var cross := axis.orthogonal()
+	var half := maxf(size.x,size.y)*0.5
+	var span := minf(24.0,half*0.32)
+	for direction in [-1.0,1.0]:
+		var inward: Vector2 = -axis*direction
+		var anchor: Vector2 = axis*(half-minf(10.0,half*0.2))*direction
+		for i in 3:
+			var side := -1.0 if i%2 == 0 else 1.0
+			var flicker := 0.8+0.2*sin(clock*13.0+float(i)*2.3+direction)
+			var reach := span*(0.60+float(i)*0.16)*flicker
+			result.append(PackedVector2Array([
+				anchor+inward*1.5,
+				anchor+inward*reach*0.28+cross*side*2.8,
+				anchor+inward*reach*0.63+cross*side*(5.0+float(i)*2.0),
+				anchor+inward*reach+cross*side*(9.0+float(i)*2.0)
+			]))
+	return result
+
+static func draw_contacts(canvas: CanvasItem,size: Vector2,clock: float,tint: Color) -> void:
+	var gain: float = STYLE.laser_contact_gain
+	if gain <= 0.0: return
+	var index := 0
+	for pts in filaments(size,clock):
+		var pulse := 0.75+0.25*sin(clock*19.0+float(index)*1.8)
+		for segment in 3:
+			var fade := (1.0-float(segment)*0.28)*gain*pulse
+			canvas.draw_line(pts[segment],pts[segment+1],Color(tint,fade*0.10),3.2-float(segment)*0.6,true)
+			canvas.draw_line(pts[segment],pts[segment+1],Color(0.79,0.96,1.0,fade*0.85),1.1-float(segment)*0.22,true)
+		index += 1

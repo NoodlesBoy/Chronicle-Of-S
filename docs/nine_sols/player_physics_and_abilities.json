@@ -1,0 +1,153 @@
+{
+  "evidenceSources": [
+    "resources.assets:PlayerStatScriptableObject (CatanaStat, PathID=73953)",
+    "resources.assets:StatData (MaxRun, PathID=62242)",
+    "resources.assets:PlayerMainAbilityCollection (-0_PlayerMainAbilityCollection, PathID=73944)",
+    "StreamingAssets/aa/catalog.json (Developer Milestone Save Presets 01..13)"
+  ],
+  "confidence": "Directly Verified (Đã xác minh trực tiếp)",
+  "worldScale": {
+    "tileSizeUnits": 16,
+    "note": "GameLevelMapData MapMinX/Y/MaxX/Y = IndexMinX/Y/MaxX/Y * 16"
+  },
+  "playerMovementPhysics": {
+    "maxRunSpeedUnitsPerSec": 150.0,
+    "maxRunSpeedTilesPerSec": 9.375,
+    "runAcceleration": 650.0,
+    "runDeceleration": 2000.0,
+    "offInputRunDeceleration": 1200.0,
+    "airRunControlAccel": 2500.0,
+    "airRunControlReduce": 1500.0,
+    "offInputAirRunReduce": 200.0,
+    "startSprintTimeSec": 0.15,
+    "jumpSpeedUnitsPerSec": 255.0,
+    "gravityUnitsPerSec2": 830.0,
+    "variableJumpHoldTimeSec": 0.13333334,
+    "jumpReleaseReduceRatio": 0.5,
+    "jumpReleaseReduceRatioAfterVariablePeriod": 0.6,
+    "coyoteTimeJumpGraceSec": 0.12,
+    "jumpBufferTimeSec": 0.1,
+    "fullJumpApexUnitsApprox": 73.17,
+    "fullJumpApexTilesApprox": 4.57,
+    "airJumpSpeedUnitsPerSec": 350.0,
+    "airJumpAdditionalHeightUnitsApprox": 73.8,
+    "airJumpAdditionalHeightTilesApprox": 4.61,
+    "combinedDoubleJumpHeightTilesApprox": 9.18,
+    "maxFallSpeedUnitsPerSec": -320.0,
+    "fastFallMaxFallSpeedUnitsPerSec": -470.0,
+    "fastFallGravityUnitsPerSec2": 2000.0,
+    "dashSpeedUnitsPerSec": 300.0,
+    "dashMinSpeedUnitsPerSec": 185.0,
+    "dashReduce": 300.0,
+    "dashBufferTimeSec": 0.16,
+    "rollStaminaMaxCount": 2,
+    "rollCooldownSec": 1.0,
+    "taiChiSpinJumpSpeedUnitsPerSec": 750.0,
+    "taiChiSpinFrameCount": 20,
+    "wallSlideFinalSpeedUnitsPerSec": -120.0,
+    "wallSlideGravityUnitsPerSec2": 60.0,
+    "wallRunSpeedUnitsPerSec": 150.0,
+    "wallRunUpLedgeSpeedY": 200.0,
+    "wallRunUpLedgeSpeedX": 120.0,
+    "wallJumpForceTimeSec": 0.1,
+    "wallJumpGraceTimeSec": 0.08,
+    "wallJumpHSpeedBonusMultiplier": 1.25,
+    "wallJumpVSpeedBonusMultiplier": 1.2,
+    "grappleShootSpeedUnitsPerSec": 500.0,
+    "grappleFlyDistanceUnits": 160.0,
+    "grappleFlyDistanceTiles": 10.0,
+    "grappleFlyingSpeedUnitsPerSec": 440.0,
+    "grappleVerticalSpeedYUnitsPerSec": 255.0,
+    "ropeClimbSpeedUnitsPerSec": 120.0,
+    "ropeClimbJumpOutSpeedY": 270.0
+  },
+  "coreProgressionAbilities": [
+    {
+      "pathID": 73915,
+      "assetName": "Ability Parrying 格擋",
+      "saveID": "f9a1cd04f96707340b7ff64d8404f7f5",
+      "roleInGating": "Baseline combat & hazard deflection"
+    },
+    {
+      "pathID": 73923,
+      "assetName": "Roll Dodge 地面閃避能力",
+      "saveID": "bc13d871be2cfad4ca1c0ca2fd7c4fe5",
+      "roleInGating": "Ground dodge through hazards/lasers"
+    },
+    {
+      "pathID": 73927,
+      "assetName": "Air Dodge 空中衝刺能力",
+      "saveID": "738d275f84e184145b79ffda1ffda835",
+      "roleInGating": "Horizontal gap crossing & aerial hazard evasion (Tutorial: AG_Tutorial_Lear_S4_AirDash_空中閃避)"
+    },
+    {
+      "pathID": 73943,
+      "assetName": "WallClimbing 飛簷走壁_爬牆能力",
+      "saveID": "de22be4f99b8848058ff5125ed152df8",
+      "roleInGating": "Green glowing wall-climb/wall-run surfaces (wallRunEnable Tilemap)"
+    },
+    {
+      "pathID": 73930,
+      "assetName": "Grapple 鉤索能力",
+      "saveID": "c37c5ee9a4ab3f849806dc7b3879c0e4",
+      "roleInGating": "160-unit (10-tile) grapple anchor traversal & ZipLine slider access (Tutorial: AG_Tutorial_Lear_S1)"
+    },
+    {
+      "pathID": 73932,
+      "assetName": "HackDrone 駭客能力",
+      "saveID": "81c8ef0fb524249c6984d3b0aa92488e",
+      "roleInGating": "Mystic Nymph remote scouting, HiddenPathTrigger scanning, & HackPoint (可駭入點) mini-game locks"
+    },
+    {
+      "pathID": 73933,
+      "assetName": "JumpKick 識破踢_太極踢",
+      "saveID": "edbf4c6d0c0933349a5d7c496227f76c",
+      "roleInGating": "Tai-Chi Kick (spinJumpSpeed=750) off green hazard orbs/projectiles to gain vertical/horizontal height (Tutorial: AG_Tutorial_Lear_S2)"
+    },
+    {
+      "pathID": 73929,
+      "assetName": "Charge Attack 蓄力攻擊",
+      "saveID": "e378bb2720da9e84bb13dc24bf231796",
+      "roleInGating": "Charged Strike breaks ChargeBreakable (可破壞) walls and one-way barrier tumors (Tutorial: AG_Tutorial_Lear_S3)"
+    },
+    {
+      "pathID": 73928,
+      "assetName": "Parry Counter 報復反擊_無量反擊",
+      "saveID": "35c9c4308dcde3c4b912b587ff0135ae",
+      "roleInGating": "Unbounded Counter breaks red glowing statues/turrets & crimson attacks (Tutorial: AG_Tutorial_Lear_S5)"
+    },
+    {
+      "pathID": 73931,
+      "assetName": "Double Jump 二段跳",
+      "saveID": "ff82b90c64053a548a89ac8a5da5dd0c",
+      "roleInGating": "Sky Runner double jump (+350 velY, +4.61 tiles height) unlocking late-game upper ledges across all sectors"
+    },
+    {
+      "pathID": 73924,
+      "assetName": "Swift Runner 疾行_跑酷大師",
+      "saveID": "5ff229dc93bb24570b379fc3cf4934eb",
+      "roleInGating": "High-speed sprint & parkour traversal"
+    },
+    {
+      "pathID": 73938,
+      "assetName": "Wall Dash 穿牆閃光",
+      "saveID": "bf741b87e883d46d0a3419faef52c91a",
+      "roleInGating": "Mutant barrier / phase traversal"
+    }
+  ],
+  "developerMilestoneProgressionPresets": [
+    "Saves/01烤魚 (A0 Opening)",
+    "Saves/02進桃花村 (A0_S1 Peach Blossom Village)",
+    "Saves/03進軒家 (A0_S2)",
+    "Saves/04祭祀當晚 (A0_S3 Ritual Night)",
+    "Saves/05序章完結進人體處理場 (A1_S1 Apeman Facility Entry)",
+    "Saves/06被殺見李耳 (AG_Tutorial_Lear_S1 First Limitless Realm / Grapple)",
+    "Saves/07大電梯口KO赤虎 (A1_S2 Central Elevator / Red Tiger Baichang Defeated)",
+    "Saves/08四季閣初始化完成 (AG_S2_YiBase Four Seasons Pavilion Hub Initialized)",
+    "Saves/09太極踢GET (AG_Tutorial_Lear_S2 Tai-Chi Kick Unlocked)",
+    "Saves/10打敗英昭回四季閣 (A2_S5 Yingzhao Defeated -> Return to Pavilion)",
+    "Saves/11取得重擊 (AG_Tutorial_Lear_S3 Charged Strike Unlocked)",
+    "Saves/12神農GET (A3 Shennong Rescued)",
+    "Saves/13打敗勾芒回四季閣 (A3_S5 Goumang Defeated -> Return to Pavilion)"
+  ]
+}

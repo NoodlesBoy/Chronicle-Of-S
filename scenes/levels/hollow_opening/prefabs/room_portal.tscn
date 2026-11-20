@@ -1,0 +1,16 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/levels/hollow_opening/opening_portal.gd" id="1"]
+
+[sub_resource type="RectangleShape2D" id="PortalShape"]
+resource_local_to_scene = true
+size = Vector2(120, 220)
+
+[node name="RoomPortal" type="Area2D"]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1")
+metadata/use_inspector_size = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("PortalShape")

@@ -1,0 +1,575 @@
+{
+  "metadata": {
+    "game": "Nine Sols",
+    "developer": "RedCandleGames",
+    "executable": "D:/Games/Nine Sols/NineSols.exe",
+    "dataBundle": "D:/Games/Nine Sols/NineSols_Data/data.unity3d",
+    "engine": "Unity 2022.3.30f1",
+    "architecture": "x86_64 Windows PE32+",
+    "scriptingBackend": "Mono (.NET 4.x CIL)",
+    "primaryAssemblies": [
+      "D:/Games/Nine Sols/NineSols_Data/Managed/Assembly-CSharp.dll",
+      "D:/Games/Nine Sols/NineSols_Data/Managed/rcg.rcgmakercore.Runtime.dll"
+    ],
+    "physicsEnvironment": {
+      "fixedTimestepSec": 0.02,
+      "fixedUpdateRateHz": 50.0,
+      "maximumAllowedTimestepSec": 0.033333335,
+      "defaultTimeScale": 1.0,
+      "defaultResolution": {
+        "width": 1920,
+        "height": 1080,
+        "aspectRatio": "16:9 (1.777778)"
+      },
+      "artPixelsPerWorldUnit": 8.0,
+      "worldUnitsPerArtPixel": 0.125,
+      "standardTileSizeWorldUnits": 16.0,
+      "standardTileSizeArtPixels": 128
+    }
+  },
+  "characterDimensions": {
+    "prefabRoot": {
+      "name": "PPlayer",
+      "sourceFile": "resources.assets",
+      "gameObjectPathID": 13591,
+      "transformPathID": 28145,
+      "playerMonoBehaviourPathID": 83260,
+      "layerIndex": 17,
+      "layerName": "Player",
+      "localPosition": [0.0, 0.0, 0.0],
+      "localScale": [1.0, 1.0, 1.0],
+      "pivotConvention": "Bottom-center at feet (0, 0, 0)"
+    },
+    "transformHierarchy": [
+      { "name": "PPlayer", "goPathID": 13591, "trPathID": 28145, "localPos": [0.0, 0.0, 0.0], "rootRelPos": [0.0, 0.0], "localScale": [1.0, 1.0, 1.0] },
+      { "name": "CenterAnchor", "goPathID": 9247, "trPathID": 29039, "localPos": [0.0, 19.0, 0.0], "rootRelPos": [0.0, 19.0], "localScale": [1.0, 1.0, 1.0] },
+      { "name": "AimAnchor", "goPathID": 17200, "trPathID": 29074, "localPos": [0.0, 23.0, 0.0], "rootRelPos": [0.0, 23.0], "localScale": [1.0, 1.0, 1.0] },
+      { "name": "WallRunAnchor", "goPathID": 9986, "trPathID": 31170, "localPos": [0.0, 5.0, 0.0], "rootRelPos": [0.0, 5.0], "localScale": [1.0, 1.0, 1.0] },
+      { "name": "ButterflyProgressBarAnchor", "goPathID": 12529, "trPathID": 31814, "localPos": [0.0, 42.0008, 0.0], "rootRelPos": [0.0, 42.0008], "localScale": [1.0, 1.0, 1.0] },
+      { "name": "RotateProxy", "goPathID": 17536, "trPathID": 29095, "localPos": [0.0, 14.0, 0.0], "rootRelPos": [0.0, 14.0], "localScale": [1.0, 1.0, 1.0] },
+      { "name": "SpriteHolder", "goPathID": 13594, "trPathID": 28148, "localPos": [0.0, -7.5, 0.0], "rootRelPos": [0.0, 6.5], "localScale": [1.0, 1.0, 1.0] },
+      { "name": "PlayerSprite", "goPathID": 9725, "trPathID": 30487, "localPos": [0.0, -10.0, 0.0], "rootRelPos": [0.0, -3.5], "localScale": [1.0, 1.0, 1.0] },
+      { "name": "GrappleStartPoint", "goPathID": 17642, "trPathID": 30459, "localPos": [20.0, 35.0, 0.0], "rootRelPos": [20.0, 41.5], "localScale": [1.0, 1.0, 1.0] }
+    ],
+    "referenceSpritePose": {
+      "spriteName": "HoHoYee_Standingidle0",
+      "spritePathID": 3686,
+      "spriteAtlasName": "HoHoYee_Standingidle_master_atlas",
+      "spriteAtlasPathID": 61714,
+      "pixelsToUnits": 8.0,
+      "canvasRectPixels": { "width": 512, "height": 512 },
+      "canvasSizeWorldUnits": { "width": 64.0, "height": 64.0 },
+      "pivotNormalized": [0.5, 0.0],
+      "pivotOffsetPixels": [0.0, -256.0],
+      "trimmedMeshVertexCount": 38,
+      "trimmedVisibleSizeWorldUnits": { "width": 27.125, "height": 39.0 },
+      "trimmedVisibleSizeArtPixels": { "width": 217.0, "height": 312.0 },
+      "localMeshBoundsRelativeToPlayerSprite": {
+        "xMin": -14.625,
+        "xMax": 12.5,
+        "yMin": 2.125,
+        "yMax": 41.125
+      },
+      "worldMeshBoundsRelativeToPPlayerRoot": {
+        "xMin": -14.625,
+        "xMax": 12.5,
+        "yMin": -1.375,
+        "yMax": 37.625
+      },
+      "screenProjectedSizeAt1080pFOV72": {
+        "widthPx": 84.0,
+        "heightPx": 120.78,
+        "viewportHeightPercent": 11.18
+      },
+      "screenProjectedSizeAt1080pFOV68": {
+        "widthPx": 90.48,
+        "heightPx": 130.1,
+        "viewportHeightPercent": 12.05
+      }
+    },
+    "otherPoseTrimmedBounds": [
+      { "pose": "Idle (Frame 3)", "sprite": "HoHoYee_Standingidle3", "pathID": 4729, "widthU": 26.75, "heightU": 38.75, "widthArtPx": 214, "heightArtPx": 310, "localYRange": [2.25, 41.0] },
+      { "pose": "Fighting Idle", "sprite": "HoHoYee_FightingIdle0", "pathID": 4866, "widthU": 29.375, "heightU": 32.125, "widthArtPx": 235, "heightArtPx": 257, "localYRange": [2.875, 35.0] },
+      { "pose": "Walk", "sprite": "HoHoYee_walk0", "pathID": 4053, "widthU": 21.25, "heightU": 38.0, "widthArtPx": 170, "heightArtPx": 304, "localYRange": [3.125, 41.125] },
+      { "pose": "Run (LittleRun)", "sprite": "HoHoYee_LittleRun0", "pathID": 4495, "widthU": 33.75, "heightU": 29.125, "widthArtPx": 270, "heightArtPx": 233, "localYRange": [2.875, 32.0] },
+      { "pose": "Sprint (FastRun)", "sprite": "HoHoYee_run0", "pathID": 4483, "widthU": 32.125, "heightU": 29.125, "widthArtPx": 257, "heightArtPx": 233, "localYRange": [4.25, 33.375] },
+      { "pose": "Jump Start", "sprite": "HoHoYee_jump0", "pathID": 5286, "widthU": 29.0, "heightU": 33.375, "widthArtPx": 232, "heightArtPx": 267, "localYRange": [4.5, 37.875] },
+      { "pose": "Dash / Roll", "sprite": "HoHoYee_DashRoll_CatSmoke0", "pathID": 3566, "widthU": 32.875, "heightU": 28.75, "widthArtPx": 263, "heightArtPx": 230, "localYRange": [3.0, 31.75] },
+      { "pose": "Ground Parry", "sprite": "HoHoYee_Parry_Ground0", "pathID": 5444, "widthU": 27.25, "heightU": 32.25, "widthArtPx": 218, "heightArtPx": 258, "localYRange": [2.875, 35.125] },
+      { "pose": "Air Parry", "sprite": "HoHoYee_Parry_Sky0", "pathID": 5662, "widthU": 29.375, "heightU": 36.75, "widthArtPx": 235, "heightArtPx": 294, "localYRange": [-2.75, 34.0] },
+      { "pose": "Attack 1 Active", "sprite": "HoHoYee_AttackABC5", "pathID": 5601, "widthU": 45.875, "heightU": 37.125, "widthArtPx": 367, "heightArtPx": 297, "localYRange": [2.25, 39.375] },
+      { "pose": "Attack 2 Active", "sprite": "HoHoYee_AttackABC12", "pathID": 4206, "widthU": 41.125, "heightU": 34.125, "widthArtPx": 329, "heightArtPx": 273, "localYRange": [2.25, 36.375] },
+      { "pose": "Attack 3 Finisher", "sprite": "HoHoYee_AttackD0", "pathID": 4548, "widthU": 31.75, "heightU": 33.0, "widthArtPx": 254, "heightArtPx": 264, "localYRange": [2.875, 35.875] },
+      { "pose": "Tai-Chi Kick", "sprite": "HoHoYee_JumpKick6", "pathID": 3384, "widthU": 34.875, "heightU": 32.5, "widthArtPx": 279, "heightArtPx": 260, "localYRange": [-0.375, 32.125] },
+      { "pose": "Foo Attach Dash", "sprite": "HoHoYee_FooAttack6", "pathID": 3607, "widthU": 45.375, "heightU": 28.75, "widthArtPx": 363, "heightArtPx": 230, "localYRange": [3.0, 31.75] },
+      { "pose": "Wall Slide", "sprite": "HoHoYee_WallSlideStart0", "pathID": 4116, "widthU": 29.125, "heightU": 31.75, "widthArtPx": 233, "heightArtPx": 254, "localYRange": [0.125, 31.875] },
+      { "pose": "Wall Run", "sprite": "HoHoYee_WallRun0", "pathID": 4746, "widthU": 31.75, "heightU": 34.75, "widthArtPx": 254, "heightArtPx": 278, "localYRange": [2.5, 37.25] }
+    ],
+    "collidersAndHurtboxes": [
+      {
+        "category": "Physics Movement Collider",
+        "gameObject": "PPlayer (myNormalCollider)",
+        "colliderType": "BoxCollider2D",
+        "pathID": 33525,
+        "layer": "17: Player",
+        "isTrigger": false,
+        "sizeWorldUnits": [10.0, 30.0],
+        "sizeArtPixels": [80.0, 240.0],
+        "rootRelCenter": [0.0, 15.0],
+        "xRange": [-5.0, 5.0],
+        "yRange": [0.0, 30.0],
+        "notes": "myDuckingCollider is null (PPtr 0,0); collider does not shrink during crouch/roll."
+      },
+      {
+        "category": "Primary Body Hurtbox",
+        "gameObject": "Health(Don'tKey)",
+        "colliderType": "BoxCollider2D",
+        "pathID": 33556,
+        "layer": "16: EffectReceiver",
+        "isTrigger": true,
+        "sizeWorldUnits": [12.0, 34.0],
+        "sizeArtPixels": [96.0, 272.0],
+        "rootRelCenter": [0.0, 16.0],
+        "xRange": [-6.0, 6.0],
+        "yRange": [-1.0, 33.0],
+        "notes": "Receives monster/projectile attacks and trap damage."
+      },
+      {
+        "category": "Top Trap Detector",
+        "gameObject": "TrapReceiver",
+        "colliderType": "BoxCollider2D",
+        "pathID": 33611,
+        "layer": "26: Detector",
+        "isTrigger": true,
+        "sizeWorldUnits": [37.16, 34.37],
+        "sizeArtPixels": [297.28, 274.96],
+        "rootRelCenter": [0.0, 17.19],
+        "xRange": [-18.58, 18.58],
+        "yRange": [0.0, 34.37]
+      },
+      {
+        "category": "Monster Push-Away Box",
+        "gameObject": "PushAwayCollider",
+        "colliderType": "BoxCollider2D",
+        "pathID": 33649,
+        "layer": "24: MonsterPushAway",
+        "isTrigger": true,
+        "sizeWorldUnits": [16.0, 5.0],
+        "sizeArtPixels": [128.0, 40.0],
+        "rootRelCenter": [0.0, 0.0],
+        "xRange": [-8.0, 8.0],
+        "yRange": [-2.5, 2.5]
+      },
+      {
+        "category": "Interactable Sensor",
+        "gameObject": "InteractableFinder",
+        "colliderType": "BoxCollider2D",
+        "pathID": 33546,
+        "layer": "26: Detector",
+        "isTrigger": true,
+        "sizeWorldUnits": [20.0, 30.0],
+        "sizeArtPixels": [160.0, 240.0],
+        "rootRelCenter": [0.0, 15.0],
+        "xRange": [-10.0, 10.0],
+        "yRange": [0.0, 30.0]
+      },
+      {
+        "category": "PathFind Agent Sensor",
+        "gameObject": "PathFindAgent",
+        "colliderType": "BoxCollider2D",
+        "pathID": 33523,
+        "layer": "26: Detector",
+        "isTrigger": true,
+        "sizeWorldUnits": [10.0, 2.0],
+        "sizeArtPixels": [80.0, 16.0],
+        "rootRelCenter": [0.0, 0.0],
+        "xRange": [-5.0, 5.0],
+        "yRange": [-1.0, 1.0]
+      }
+    ],
+    "combatHitboxes": [
+      {
+        "name": "ParryArea (Ground Deflect)",
+        "colliderType": "BoxCollider2D",
+        "pathID": 33620,
+        "effectDealerPathID": 82576,
+        "layer": "15: EffectDealer",
+        "sizeWorldUnits": [30.0, 40.0],
+        "sizeArtPixels": [240.0, 320.0],
+        "rootRelCenter": [0.0, 23.8],
+        "xRange": [-15.0, 15.0],
+        "yRange": [3.8, 43.8]
+      },
+      {
+        "name": "ParryAreaAir (Omni-Directional Air Deflect)",
+        "colliderType": "BoxCollider2D",
+        "pathID": 33489,
+        "effectDealerPathID": 92069,
+        "layer": "15: EffectDealer",
+        "sizeWorldUnits": [40.0, 60.0],
+        "sizeArtPixels": [320.0, 480.0],
+        "rootRelCenter": [0.0, 16.5],
+        "xRange": [-20.0, 20.0],
+        "yRange": [-13.5, 46.5]
+      },
+      {
+        "name": "AttackFront (Normal Slash 1 & 2, Air Slash 1 & 2)",
+        "colliderType": "BoxCollider2D",
+        "pathID": 33508,
+        "effectDealerPathID": 85315,
+        "layer": "15: EffectDealer",
+        "sizeWorldUnits": [74.73, 35.17],
+        "sizeArtPixels": [597.84, 281.36],
+        "rootRelCenter": [30.24, 21.68],
+        "xRange": [-7.13, 67.6],
+        "yRange": [4.09, 39.26]
+      },
+      {
+        "name": "[Warning]AttackFront (Pre-Hit AI Sensor)",
+        "colliderType": "PolygonCollider2D",
+        "pathID": 33481,
+        "layer": "26: Detector",
+        "sizeWorldUnits": [72.2, 36.4],
+        "xRange": [-4.3, 67.9],
+        "yRange": [2.4, 38.9]
+      },
+      {
+        "name": "Third Attack (Normal Slash 3 & Air Slash 3 Finisher)",
+        "colliderType": "PolygonCollider2D",
+        "pathID": 33469,
+        "effectDealerPathID": 83548,
+        "layer": "15: EffectDealer",
+        "sizeWorldUnits": [72.1, 72.7],
+        "sizeArtPixels": [576.8, 581.6],
+        "xRange": [-8.6, 63.5],
+        "yRange": [2.4, 75.1]
+      },
+      {
+        "name": "ChargedAttackFront (Charged Strike Main Box)",
+        "colliderType": "BoxCollider2D",
+        "pathID": 33612,
+        "layer": "15: EffectDealer",
+        "sizeWorldUnits": [177.23, 30.0],
+        "sizeArtPixels": [1417.84, 240.0],
+        "rootRelCenter": [44.07, 19.56],
+        "xRange": [-44.54, 132.69],
+        "yRange": [4.56, 34.56]
+      },
+      {
+        "name": "ChargedAttackFront/Posture Decrease",
+        "colliderType": "BoxCollider2D",
+        "pathID": 33641,
+        "effectDealerPathID": 82302,
+        "layer": "15: EffectDealer",
+        "sizeWorldUnits": [64.39, 30.0],
+        "rootRelCenter": [8.29, 19.56],
+        "xRange": [-23.9, 40.49],
+        "yRange": [4.56, 34.56]
+      },
+      {
+        "name": "CounterAttack (Unbounded Counter Deflect AoE)",
+        "colliderType": "PolygonCollider2D",
+        "pathID": 33480,
+        "effectDealerPathID": 90902,
+        "layer": "15: EffectDealer",
+        "sizeWorldUnits": [159.2, 44.2],
+        "sizeArtPixels": [1273.6, 353.6],
+        "xRange": [-60.6, 98.6],
+        "yRange": [-2.2, 42.0]
+      },
+      {
+        "name": "JumpSpinKick (Tai-Chi Kick)",
+        "colliderType": "CircleCollider2D",
+        "pathID": 33412,
+        "effectDealerPathID": 92313,
+        "layer": "15: EffectDealer",
+        "radiusWorldUnits": 22.0,
+        "diameterWorldUnits": 44.0,
+        "diameterArtPixels": 352.0,
+        "rootRelCenter": [0.0, 5.0],
+        "xRange": [-22.0, 22.0],
+        "yRange": [-17.0, 27.0]
+      },
+      {
+        "name": "Foo (Talisman Attach Strike)",
+        "colliderType": "PolygonCollider2D",
+        "pathID": 33450,
+        "effectDealerPathID": 85637,
+        "layer": "15: EffectDealer",
+        "sizeWorldUnits": [66.8, 37.7],
+        "sizeArtPixels": [534.4, 301.6],
+        "xRange": [-41.5, 25.2],
+        "yRange": [-2.6, 35.1]
+      },
+      {
+        "name": "FooInit (Talisman Dash Sweep)",
+        "colliderType": "BoxCollider2D",
+        "pathID": 33557,
+        "layer": "15: EffectDealer",
+        "sizeWorldUnits": [100.0, 100.0],
+        "rootRelCenter": [-125.6, 14.5]
+      },
+      {
+        "name": "ShieldBreakEffect_Dealer (Skull Kick Downward Attack)",
+        "colliderType": "PolygonCollider2D",
+        "pathID": 33445,
+        "effectDealerPathID": 93356,
+        "layer": "15: EffectDealer",
+        "sizeWorldUnits": [102.4, 88.1],
+        "xRange": [-49.6, 52.7],
+        "yRange": [-10.1, 78.0]
+      }
+    ]
+  },
+  "cameraSystem": {
+    "hierarchy": "CameraCore (z=-240) -> DockObj (0,0,0) -> OffsetObj (0,0,0) -> ShakeObj (0,0,0) -> SceneCamera (0,0,0)",
+    "projection": "Perspective (m_Orthographic = 0)",
+    "cameraZDistance": -240.0,
+    "gameplayPlaneZ": 0.0,
+    "nearClipPlane": 0.3,
+    "farClipPlane": 1000.0,
+    "baseFOV": {
+      "verticalFOVDeg": 72.0,
+      "visibleHeightWorldUnits": 348.7404,
+      "visibleWidthWorldUnits16x9": 619.983,
+      "visibleHeightTiles16u": 21.8,
+      "visibleWidthTiles16u": 38.75,
+      "screenPixelsPerWorldUnitAt1080p": 3.09686,
+      "screenPixelsPerArtPixelAt1080p": 0.3871
+    },
+    "levelBoundaryFOV": {
+      "verticalFOVDeg": 68.0,
+      "visibleHeightWorldUnits": 323.7641,
+      "visibleWidthWorldUnits16x9": 575.5806,
+      "screenPixelsPerWorldUnitAt1080p": 3.33576
+    },
+    "trackingAndOffsets": {
+      "proCamera2DPathID": 18560,
+      "updateType": "LateUpdate (0)",
+      "targetOffsetWorldUnits": [0.0, 16.0],
+      "centerAnchorOffsetWorldUnits": [0.0, 19.0],
+      "horizontalFollowSmoothnessSec": 0.07,
+      "verticalFollowSmoothnessSec": 0.07,
+      "forwardFocus": {
+        "pathID": 23740,
+        "progressive": true,
+        "speedMultiplier": 1.0,
+        "transitionSmoothnessSec": 0.2,
+        "maintainInfluenceOnStop": true,
+        "leftFocusNormalized": 0.05,
+        "rightFocusNormalized": 0.05,
+        "topFocusNormalized": 0.1,
+        "bottomFocusNormalized": 0.001,
+        "horizontalLookAheadWorldUnitsAtFOV72": 31.0,
+        "topLookAheadWorldUnitsAtFOV72": 34.87
+      },
+      "manualPanController": {
+        "pathID": 90333,
+        "maxOffsetWorldUnits": 96.0
+      },
+      "numericBoundaries": {
+        "pathID": 24389,
+        "useNumericBoundaries": true,
+        "useSoftBoundaries": true,
+        "softness": 0.5,
+        "softAreaSizeNormalized": 0.1
+      }
+    }
+  },
+  "movementMechanics": {
+    "source": "CatanaStat (PathID=73953) & Player (PathID=83260) in resources.assets",
+    "groundMovement": {
+      "maxRunSpeedU": 150.0,
+      "maxSprintSpeedU": 240.0,
+      "runAccelerationU2": 1000.0,
+      "runReduceDecelerationU2": 1000.0,
+      "timeToMaxRunSec": 0.15,
+      "timeToMaxSprintSec": 0.24,
+      "stopDistanceFromRunU": 11.25
+    },
+    "airControlAndGravity": {
+      "airAccelerationFactor": 1.0,
+      "airReduceFactor": 0.65,
+      "effectiveAirAccelerationU2": 1000.0,
+      "effectiveAirDecelerationU2": 650.0,
+      "gravityU2": 900.0,
+      "halfGravityThresholdU": 40.0,
+      "apexEffectiveGravityU2": 450.0,
+      "maxFallSpeedNormalU": 276.0,
+      "maxFallSpeedFastFallU": 276.0,
+      "fallGravityCurve": "Constant 1.0 from t=0 to t=1"
+    },
+    "jumpMechanics": {
+      "jumpSpeedU": 216.0,
+      "jumpHeightMinU": 30.0,
+      "varJumpTimeSec": 0.22,
+      "variableJumpAtLeastSec": 0.0,
+      "jumpHBoostU": 40.0,
+      "airJumpSpeedU": 216.0,
+      "airJumpVarTimeSec": 0.18,
+      "jumpGraceTimeCoyoteSec": 0.1,
+      "jumpBufferTimeSec": 0.13,
+      "fullHoldJumpHeightU": 67.2,
+      "fullHoldTimeToApexSec": 0.453,
+      "tapJumpHeightU": 26.0,
+      "doubleJumpFullHeightU": 58.6
+    },
+    "dashAndRoll": {
+      "rollSpeedBaseU": 400.0,
+      "rollDurationSec": 0.26,
+      "airRollDurationSec": 0.26,
+      "rollCooldownSec": 0.55,
+      "dashBufferTimeSec": 0.15,
+      "rollStaminaMax": 1.0,
+      "rollStaminaRegenDelaySec": 1.2,
+      "rollSpeedCurve": [
+        { "timeNorm": 0.0, "multiplier": 1.3804, "speedU": 552.16 },
+        { "timeNorm": 0.5801, "multiplier": 1.0736, "speedU": 429.44 },
+        { "timeNorm": 0.8705, "multiplier": 0.2512, "speedU": 100.48 },
+        { "timeNorm": 1.0, "multiplier": 0.2512, "speedU": 100.48 }
+      ]
+    },
+    "wallClimbAndGrapple": {
+      "wallMaxFallSpeedU": 60.0,
+      "wallSlideWaitMaxSpeedTimeSec": 0.2,
+      "wallSlideTimeSec": 0.2,
+      "clingTimeSec": 0.125,
+      "wallJumpForceTimeSec": 0.125,
+      "wallJumpHSpeedU": 30.0,
+      "wallJumpCheckDistU": 2,
+      "wallJumpOutSpeedVecU": [180.0, 225.0],
+      "wallRunEnableHeightU": 32.0,
+      "wallRunSpeedU": 180.0,
+      "wallRunJumpTimeSec": 0.22,
+      "climbUpSpeedU": 60.0,
+      "climbDownSpeedU": 60.0,
+      "grappleSpeedU": 900.0,
+      "grapplePullTimeSec": 0.1,
+      "grappleJumpWaitTimeSec": 0.15,
+      "grabHookCooldownSec": 0.5
+    }
+  },
+  "combatTimelinesAt60Hz": [
+    {
+      "action": "Normal Slash 1 (Attack)",
+      "clipPathID": 1903,
+      "totalFrames60Hz": 20,
+      "totalDurationSec": 0.3333,
+      "startupFrames": "0-4 (5f / 0.0833s)",
+      "activeFrames": "5-13 (8f / 0.1333s)",
+      "recoveryFrames": "13-20 (7f / 0.1167s)",
+      "cancelBreakFrame": 10,
+      "allowParryFrame": 10,
+      "baseDamage": 20.0,
+      "qiGain": 0.35
+    },
+    {
+      "action": "Normal Slash 2 (Attack2)",
+      "clipPathID": 1904,
+      "totalFrames60Hz": 20,
+      "totalDurationSec": 0.3333,
+      "startupFrames": "0-4 (5f / 0.0833s)",
+      "activeFrames": "5-12 (7f / 0.1167s)",
+      "recoveryFrames": "12-20 (8f / 0.1333s)",
+      "cancelBreakFrame": 10,
+      "allowParryFrame": 10,
+      "baseDamage": 20.0,
+      "qiGain": 0.35
+    },
+    {
+      "action": "Normal Slash 3 Finisher (Attack3)",
+      "clipPathID": 1906,
+      "totalFrames60Hz": 40,
+      "totalDurationSec": 0.6667,
+      "startupFrames": "0-13 (14f / 0.2333s)",
+      "activeFrames": "14-25 (11f / 0.1833s)",
+      "recoveryFrames": "25-40 (15f / 0.2500s)",
+      "cancelBreakFrame": 20,
+      "allowParryFrame": 20,
+      "baseDamage": 40.0,
+      "qiGain": 0.35,
+      "comboCompleteCooldownSec": 0.35
+    },
+    {
+      "action": "Charged Strike (AttackCharged)",
+      "clipPathID": 1908,
+      "chargeHoldTimeSec": 0.7,
+      "totalFrames60Hz": 40,
+      "totalDurationSec": 0.6667,
+      "startupFrames": "0-9 (10f / 0.1667s)",
+      "activeFrames": "10-22 (12f / 0.2000s)",
+      "recoveryFrames": "22-40 (18f / 0.3000s)",
+      "allowParryFrame": 30,
+      "cancelBreakFrame": 32,
+      "baseDamage": 64.0,
+      "upgradedDamage": 116.0
+    },
+    {
+      "action": "Ground Parry / Deflect (Parry_0 / Parry_1)",
+      "clipPathID": 2012,
+      "totalFrames60Hz": 30,
+      "totalDurationSec": 0.5,
+      "startupFrames": "0 (Instant Frame 0)",
+      "accurateWindowFrames": "0-9 (9f / 0.1500s)",
+      "inaccurateWindowFrames": "9-16 (7f / 0.1167s in clip; up to 0.5s stat cap)",
+      "canMoveCancelFrame": 15,
+      "whiffCooldownSec": 0.2,
+      "accuratePostureDamage": 32.0,
+      "inaccuratePostureDamage": 16.0,
+      "inaccurateInternalDamageTaken": 20.0
+    },
+    {
+      "action": "Air Parry (Parry Air)",
+      "clipPathID": 2004,
+      "totalFrames60Hz": 20,
+      "totalDurationSec": 0.3333,
+      "startupFrames": "0 (Instant Frame 0)",
+      "activeFrames": "0-8 (8f / 0.1333s)",
+      "cancelBreakFrame": 4,
+      "canMoveCancelFrame": 15
+    },
+    {
+      "action": "Tai-Chi Kick (JumpSpinKick)",
+      "clipPathID": 1883,
+      "totalFrames60Hz": 15,
+      "totalDurationSec": 0.25,
+      "startupFrames": "0 (Instant Frame 0)",
+      "activeFrames": "0-11 (11f / 0.1833s)",
+      "cancelBreakFrame": 5,
+      "doneFrame": 12,
+      "internalDamageDealt": 60.0
+    },
+    {
+      "action": "Unbounded Counter Prepare & Deflect (ParryCounterPrepare / ParryCounterDeflectAttack)",
+      "prepareClipPathID": 2008,
+      "deflectClipPathID": 2007,
+      "chargeReadyFrame": "25-75 (0.4167s - 1.2500s)",
+      "releaseDefenseActiveFrames": "0-21 (21f / 0.3500s)",
+      "counterHitboxActiveFrames": "0-12 (12f / 0.2000s)",
+      "canMoveCancelFrame": 10,
+      "counterInternalDamageDealt": 80.0
+    },
+    {
+      "action": "Dash / Roll Dodge (DashRollDodge)",
+      "clipPathID": 1936,
+      "totalFrames60Hz": 16,
+      "totalDurationSec": 0.2667,
+      "cancelBreakFrame": 13,
+      "canMoveCancelFrame": 13,
+      "doneFrame": 15
+    },
+    {
+      "action": "Talisman Attach & Detonate (5_FooAttackInitDash / 5_FooAttackHit / 5_FooExplodeAll)",
+      "dashClipPathID": 1917,
+      "hitClipPathID": 1916,
+      "explodeClipPathID": 1921,
+      "dashActiveFrames": "0-20 (20f / 0.3333s)",
+      "hitStartupFrames": "0-2 (2f / 0.0333s)",
+      "hitBreakFrame": 20,
+      "explodeCommittedFrame": 20,
+      "explodeBreakFrame": 45,
+      "attachDirectDamage": 32.0,
+      "explodeBaseDamage": 56.0
+    }
+  ]
+}

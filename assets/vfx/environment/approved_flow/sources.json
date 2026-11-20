@@ -1,0 +1,137 @@
+[
+  {
+    "effect": "falling_dust",
+    "source": "Animate_falling_dry_dust_animation_3f98d445_1080p.mp4",
+    "sha256": "50fe718e9ef50dd382ed083f47bd9f9996c6a60090b1033f50b43d88f73869b9",
+    "roi_at_960x540": [
+      280,
+      0,
+      680,
+      540
+    ],
+    "frames": 48,
+    "grid": [
+      8,
+      6
+    ],
+    "padding": 2,
+    "content": [
+      256,
+      346
+    ],
+    "duration": 3.84,
+    "atlas_size": [
+      2080,
+      2100
+    ],
+    "bytes": 82481
+  },
+  {
+    "effect": "ground_mist",
+    "source": "Animate_ground_mist_band_f880ae72_1080p.mp4",
+    "sha256": "9472ce8c9f950cf96262a33dd50661e8c835dc684d5994fe38e1a8b9ee8c3398",
+    "roi_at_960x540": [
+      50,
+      180,
+      910,
+      490
+    ],
+    "frames": 48,
+    "grid": [
+      8,
+      6
+    ],
+    "padding": 2,
+    "content": [
+      444,
+      160
+    ],
+    "duration": 3.84,
+    "atlas_size": [
+      3584,
+      984
+    ],
+    "bytes": 1541593
+  },
+  {
+    "effect": "light_shafts",
+    "source": "Animate_light_shafts_dust_grains_477bdcc8_1080p.mp4",
+    "sha256": "9d839c99c494033ee2afca7fddb0f5f08eb72d323256b065e9846ae95725def3",
+    "roi_at_960x540": [
+      250,
+      0,
+      750,
+      540
+    ],
+    "frames": 48,
+    "grid": [
+      8,
+      6
+    ],
+    "padding": 2,
+    "content": [
+      320,
+      346
+    ],
+    "duration": 3.84,
+    "atlas_size": [
+      2592,
+      2100
+    ],
+    "bytes": 3131099
+  },
+  {
+    "effect": "led_glow",
+    "source": "Create_animated_2D_game_VFX_33cf7fec_1080p.mp4",
+    "sha256": "f7682307e71ad1b0824882d55350cc47171fb921c6d7cc4a773cfbc58e2f5019",
+    "roi_at_960x540": [
+      90,
+      70,
+      870,
+      475
+    ],
+    "frames": 48,
+    "grid": [
+      8,
+      6
+    ],
+    "padding": 2,
+    "content": [
+      370,
+      192
+    ],
+    "duration": 3.84,
+    "atlas_size": [
+      2992,
+      1176
+    ],
+    "bytes": 2180032
+  },
+  {
+    "effect": "cyber_arc",
+    "source": "Create_cyber_electrical_discharg…_4c08c683_1080p.mp4",
+    "sha256": "032fc2d4713d7619cef940ffdd81c47cf34d231dbdcd9ab7f3739b0a09cf740a",
+    "roi_at_960x540": [
+      0,
+      70,
+      960,
+      510
+    ],
+    "frames": 48,
+    "grid": [
+      8,
+      6
+    ],
+    "padding": 2,
+    "content": [
+      349,
+      160
+    ],
+    "duration": 3.84,
+    "atlas_size": [
+      2824,
+      984
+    ],
+    "bytes": 805670
+  }
+]

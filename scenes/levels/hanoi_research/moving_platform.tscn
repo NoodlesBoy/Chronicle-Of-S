@@ -1,0 +1,31 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/levels/hanoi_research/moving_platform.gd" id="1"]
+
+[sub_resource type="RectangleShape2D" id="PlatShape"]
+resource_local_to_scene = true
+size = Vector2(180, 24)
+
+[node name="MovingPlatform" type="StaticBody2D"]
+script = ExtResource("1")
+size = Vector2(180, 24)
+drop_through_enabled = true
+fill_color = Color(0.14, 0.28, 0.42, 1)
+edge_color = Color(0.35, 0.92, 1, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("PlatShape")
+one_way_collision = true
+one_way_collision_margin = 8.0
+
+[node name="Visuals" type="Node2D" parent="."]
+
+[node name="Fill" type="Polygon2D" parent="Visuals"]
+color = Color(0.14, 0.28, 0.42, 1)
+polygon = PackedVector2Array(-90, -12, 90, -12, 90, 12, -90, 12)
+
+[node name="TopEdge" type="Line2D" parent="Visuals"]
+points = PackedVector2Array(-90, -12, 90, -12)
+width = 3.0
+default_color = Color(0.35, 0.92, 1, 1)
+

@@ -1,0 +1,131 @@
+extends Node
+## One zone music player, one ambience layer, ten reusable one-shot voices.
+const MIX := preload("res://assets/audio/gameplay/mix.tres")
+const BASE := "res://assets/audio/"
+const CUES := {
+	"jump":"gameplay/jump.wav",
+	"double_jump":"gameplay/double_jump.wav",
+	"dash":"gameplay/dash.wav",
+	"slash_1":"gameplay/slash_1.wav", "slash_2":"gameplay/slash_2.wav", "slash_3":"gameplay/slash_3.wav",
+	"slash":"gameplay/slash_1.wav",
+	"step_1":"gameplay/step_1.wav", "step_2":"gameplay/step_2.wav", "step_3":"gameplay/step_3.wav",
+	"pickup_item":"gameplay/pickup_item.wav",
+	"heal":"gameplay/heal.wav",
+	"door_break":"gameplay/door_break.wav",
+	"elevator_motor":"gameplay/elevator.wav",
+	"elevator_thud":"gameplay/elevator.wav",
+	"monster_step":"gameplay/monster_step.wav",
+	"monster_laser":"gameplay/monster_laser.wav",
+	"monster_small_death":"gameplay/monster_small_death.wav",
+	"monster_death":"gameplay/monster_death.wav",
+}
+@export var mix: Resource = MIX
+var music: AudioStreamPlayer
+var ambience: AudioStreamPlayer
+var voices: Array[AudioStreamPlayer] = []
+var last_played: Dictionary = {}
+var events := 0
+var last_key := ""
+var zone := ""
+var _room_key := ""
+var _gm: Node
+var _cache: Dictionary = {}
+var _rng := RandomNumberGenerator.new()
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_gm = get_parent()
+	music = _gm._bgm_player
+	ambience = AudioStreamPlayer.new(); ambience.name = "ZoneAmbience"; add_child(ambience)
+	for i in 10:
+		var voice := AudioStreamPlayer.new()
+		voice.name = "Cue%d"%i
+		voice.process_mode = Node.PROCESS_MODE_PAUSABLE
+		add_child(voice); voices.append(voice)
+	_rng.randomize()
+
+func _stream(path: String, looped: bool = false) -> AudioStream:
+	if _cache.has(path): return _cache[path]
+	var stream: AudioStream = load(path) if ResourceLoader.exists(path) else null
+	if stream == null and FileAccess.file_exists(path):
+		stream = AudioStreamOggVorbis.load_from_file(ProjectSettings.globalize_path(path)) if path.ends_with(".ogg") else AudioStreamWAV.load_from_file(ProjectSettings.globalize_path(path))
+	if stream is AudioStreamWAV:
+		stream = stream.duplicate()
+		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD if looped else AudioStreamWAV.LOOP_DISABLED
+		if looped: stream.loop_begin = 0; stream.loop_end = roundi(stream.get_length()*float(stream.mix_rate))
+	elif stream is AudioStreamOggVorbis:
+		stream = stream.duplicate()
+		stream.loop = looped
+	_cache[path] = stream
+	return stream
+
+func set_room(id: String, scene_path: String = "") -> void:
+	var key := id+scene_path
+	if key != _room_key: stop_cues(); _room_key = key
+	if id.begins_with("Trial_"): return
+	var next := ""
+	if _gm.is_hanoi_r01_r06_room(id,scene_path): next = "lab"
+	elif id == "Town" or "/city/" in scene_path: next = "city"
+	if next == zone: return
+	zone = next
+	stop_cues()
+	if zone.is_empty():
+		music.stop(); music.stream = null; ambience.stop(); ambience.stream = null
+		_gm._current_bgm_key = ""; return
+	var music_path := "gameplay/music_lab.ogg" if zone == "lab" else "gameplay/music_city.ogg"
+	var amb_path := "gameplay/ambient_lab.ogg" if zone == "lab" else "gameplay/ambient_city.ogg"
+	music.stream = _stream(BASE+music_path,true)
+	ambience.stream = _stream(BASE+amb_path,true)
+	_gm._current_bgm_key = zone
+	music.play(); ambience.play(); _process(0.0)
+
+func play_cue(key: String, variation: float = 0.0, origin: Vector2 = Vector2.INF) -> void:
+	if not _gm.audio_enabled or not CUES.has(key): return
+	var ui := key == "pickup_item"
+	if get_tree().paused and not ui: return
+	var actor := get_tree().get_first_node_in_group("player") as Node2D
+	var distance_gain := 1.0
+	if origin.is_finite() and actor != null:
+		var distance := origin.distance_to(actor.global_position)
+		if distance > 1000.0: return
+		distance_gain = clampf(1.0-distance/1100.0,0.1,1.0)
+	var now := Time.get_ticks_msec()
+	var token := "elevator" if key.begins_with("elevator_") else key
+	var gap := 1800 if token == "elevator" else 100
+	if now-int(last_played.get(token,-10000)) < gap: return
+	var voice: AudioStreamPlayer
+	for candidate in voices:
+		if not candidate.playing: voice = candidate; break
+	if voice == null: return # Never steal important feedback or grow the voice pool.
+	var stream := _stream(BASE+str(CUES[key]))
+	if stream == null: return
+	voice.process_mode = Node.PROCESS_MODE_ALWAYS if ui else Node.PROCESS_MODE_PAUSABLE
+	voice.stream = stream
+	var db: float = mix.sfx_db
+	if key.begins_with("step_"): db = mix.footsteps_db
+	elif key.begins_with("monster_"): db = mix.monster_db
+	voice.volume_db = db+linear_to_db(distance_gain)
+	voice.pitch_scale = 1.0+_rng.randf_range(-minf(absf(variation),0.08),minf(absf(variation),0.08))
+	voice.play()
+	last_played[token] = now; last_key = key; events += 1
+
+func _process(_dt: float) -> void:
+	if not is_instance_valid(music): return
+	var muted: bool = not _gm.audio_enabled
+	var duck: float = mix.menu_duck_db if get_tree().paused else 0.0
+	music.volume_db = mix.music_db+duck
+	ambience.volume_db = mix.ambience_db+duck
+	music.stream_paused = muted; ambience.stream_paused = muted
+	if muted: stop_cues()
+
+func stop_cues() -> void:
+	for voice in voices: voice.stop(); voice.stream = null
+	last_played.clear()
+
+func shutdown() -> void:
+	stop_cues()
+	if is_instance_valid(music): music.stop(); music.stream = null
+	if is_instance_valid(ambience): ambience.stop(); ambience.stream = null
+	_cache.clear(); zone = ""; _room_key = ""
+
+func _exit_tree() -> void: shutdown()

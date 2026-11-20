@@ -1,0 +1,191 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/touch/neon_hud/button_jump.png" id="4_v6wkp"]
+[ext_resource type="Texture2D" path="res://assets/ui/touch/neon_hud/button_attack.png" id="5_d6fcu"]
+[ext_resource type="Texture2D" path="res://assets/ui/touch/neon_hud/button_dash.png" id="6_5ttuw"]
+[ext_resource type="Texture2D" path="res://assets/ui/touch/neon_hud/analog_base.png" id="7_frame"]
+[ext_resource type="Texture2D" path="res://assets/ui/touch/neon_hud/analog_knob.png" id="8_knob"]
+[ext_resource type="Texture2D" path="res://assets/ui/touch/neon_hud/neo_portrait_button.png" id="9_neo"]
+[ext_resource type="Texture2D" path="res://assets/ui/touch/neon_hud/f_portrait_button.png" id="10_f"]
+[ext_resource type="Script" path="res://scenes/ui/touch/touch_analog.gd" id="analog_script"]
+[ext_resource type="Script" path="res://scenes/ui/touch/touch_action_button.gd" id="button_script"]
+[ext_resource type="Script" path="res://scenes/ui/touch/touch_controls.gd" id="script"]
+
+[node name="TouchControls" type="CanvasLayer" unique_id=864740639]
+process_mode = 3
+layer = 10
+
+[node name="Controls" type="Control" parent="." unique_id=1844327196]
+layout_mode = 3
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
+script = ExtResource("script")
+
+[node name="MoveAnalog" type="Control" parent="Controls" unique_id=1686536226]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -128.0
+offset_right = 128.0
+offset_bottom = -24.0
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("analog_script")
+frame_texture = ExtResource("7_frame")
+knob_texture = ExtResource("8_knob")
+glow_color = Color(0.04, 0.38, 1, 1)
+show_direction_marks = true
+
+[node name="CameraAnalog" type="Control" parent="Controls" unique_id=230476733]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -68.0
+offset_top = -156.0
+offset_right = -10.0
+offset_bottom = -98.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("analog_script")
+ring_radius = 25.0
+knob_radius = 11.0
+knob_travel = 14.0
+frame_texture = ExtResource("7_frame")
+knob_texture = ExtResource("8_knob")
+crosshair_size = 14.0
+
+[node name="ActionButtons" type="Control" parent="Controls" unique_id=374673358]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="JumpButton" type="Control" parent="Controls/ActionButtons" unique_id=2129031530]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -161.0
+offset_top = -62.0
+offset_right = -103.0
+offset_bottom = -4.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("button_script")
+action_name = &"jump"
+label_offset = Vector2(0, 27)
+icon_style = 2
+icon_texture = ExtResource("4_v6wkp")
+normal_color = Color(0.28, 0.79, 1, 0.95)
+glow_color = Color(0.08, 0.48, 1, 1)
+glow_opacity = 0.2
+
+[node name="ShootButton" type="Control" parent="Controls/ActionButtons" unique_id=1497143181]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -102.0
+offset_top = -95.0
+offset_right = -9.0
+offset_bottom = -2.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("button_script")
+action_name = &"attack"
+label_offset = Vector2(0, 36)
+icon_style = 1
+icon_texture = ExtResource("5_d6fcu")
+normal_color = Color(1, 0.62, 0.18, 0.95)
+glow_color = Color(1, 0.38, 0.04, 1)
+glow_opacity = 0.22
+
+[node name="DashButton" type="Control" parent="Controls/ActionButtons" unique_id=659534614]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -141.0
+offset_top = -129.0
+offset_right = -83.0
+offset_bottom = -71.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("button_script")
+action_name = &"dash"
+label_offset = Vector2(0, 27)
+icon_style = 3
+icon_texture = ExtResource("6_5ttuw")
+normal_color = Color(0.78, 0.38, 1, 0.95)
+glow_color = Color(0.58, 0.12, 1, 1)
+glow_opacity = 0.2
+
+[node name="Neo" type="Control" parent="Controls/ActionButtons" unique_id=477968330]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -163.0
+offset_top = -360.0
+offset_right = -105.0
+offset_bottom = -302.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("button_script")
+action_name = &"neo_skill"
+label_offset = Vector2(0, 27)
+icon_texture = ExtResource("9_neo")
+icon_texture_tint = Color(1, 1, 1, 1)
+normal_color = Color(0.2, 0.7, 1, 0.95)
+glow_color = Color(0.02, 0.38, 1, 1)
+glow_opacity = 0.2
+
+[node name="F" type="Control" parent="Controls/ActionButtons" unique_id=2139861525]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -250.0
+offset_top = -360.0
+offset_right = -192.0
+offset_bottom = -302.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("button_script")
+action_name = &"f_skill"
+label_offset = Vector2(0, 27)
+icon_texture = ExtResource("10_f")
+icon_texture_tint = Color(1, 1, 1, 1)
+normal_color = Color(1, 0.32, 0.75, 0.95)
+glow_color = Color(1, 0.08, 0.58, 1)
+glow_opacity = 0.2

@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/monster/security_crawler.tscn" id="1"]
+
+[node name="MonsterPlacements" type="Node2D"]
+
+[node name="SecurityCrawler" parent="." instance=ExtResource("1")]
+position = Vector2(2885, 202)

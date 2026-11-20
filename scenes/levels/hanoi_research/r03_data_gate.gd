@@ -1,0 +1,321 @@
+@tool
+extends StaticBody2D
+
+## Cổng Khóa Keycard Viện Nghiên Cứu (R03 Keycard Vault Gate)
+## Hiển thị 3 biểu tượng Pixel Art Keycard (1: Đỏ, 2: Xanh, 3: Vàng).
+## Người chơi nhặt được Keycard nào thì đúng vị trí Keycard đó trên cổng sẽ sáng rực lên!
+
+const TEX_KEYCARD_RED: Texture2D = preload("res://assets/items/keycards/keycard_red.png")
+const TEX_KEYCARD_BLUE: Texture2D = preload("res://assets/items/keycards/keycard_blue.png")
+const TEX_KEYCARD_YELLOW: Texture2D = preload("res://assets/items/keycards/keycard_yellow.png")
+
+@export var size := Vector2(56.0, 240.0):
+	set(value):
+		size = Vector2(maxf(value.x, 16.0), maxf(value.y, 32.0))
+		if is_node_ready():
+			_refresh_collision()
+		queue_redraw()
+
+@export var gate_height := 240.0:
+	set(value):
+		gate_height = maxf(value, 32.0)
+		size = Vector2(size.x, gate_height)
+
+@export var boss_id := "r03_all_terminals"
+@export var gate_title := "CỔNG KHÓA KEYCARD R03"
+
+var opened: bool = false
+var _time: float = 0.0
+var _anim_state: int = 0 # 0: chờ, 1: thẻ từ bay nhập cửa, 2: cửa trượt lên, 3: đã mở xong
+var _slide_offset: float = 0.0
+var _socket_docked: Array[bool] = [false, false, false]
+var _fragments: Array[Dictionary] = []
+var _col_shape: CollisionShape2D = null
+
+static func _get_card_tex(slot_idx: int) -> Texture2D:
+	match slot_idx:
+		0:
+			return TEX_KEYCARD_RED
+		1:
+			return TEX_KEYCARD_BLUE
+		_:
+			return TEX_KEYCARD_YELLOW
+
+static func _get_card_color(slot_idx: int) -> Color:
+	match slot_idx:
+		0:
+			return Color(1.0, 0.28, 0.36, 1.0) # Đỏ (Trạm 1)
+		1:
+			return Color(0.20, 0.76, 1.0, 1.0) # Xanh (Trạm 2)
+		_:
+			return Color(1.0, 0.84, 0.20, 1.0) # Vàng (Trạm 3)
+
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_hide_legacy_boss_gate_nodes()
+	_setup_nodes()
+	_refresh_collision()
+	if Engine.is_editor_hint():
+		queue_redraw()
+		return
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null:
+		_sync_collected_keycards()
+		var already_open: bool = bool(gm.get_meta("r03_data_gate_opened", false))
+		if already_open:
+			_open_instant()
+			return
+	set_process(true)
+
+func _hide_legacy_boss_gate_nodes() -> void:
+	# Ẩn các node mặc định của prefab boss_gate.tscn ("CỔNG BOSS", Visuals) để không đè lên biểu tượng Keycard
+	for child_name in ["GateLabel", "Visuals"]:
+		var node := get_node_or_null(child_name)
+		if node != null and node is CanvasItem:
+			(node as CanvasItem).visible = false
+
+func _setup_nodes() -> void:
+	_col_shape = get_node_or_null("CollisionShape2D")
+	if _col_shape == null:
+		_col_shape = CollisionShape2D.new()
+		_col_shape.name = "CollisionShape2D"
+		var rect := RectangleShape2D.new()
+		rect.size = size
+		_col_shape.shape = rect
+		add_child(_col_shape)
+
+func _refresh_collision() -> void:
+	if _col_shape != null and _col_shape.shape is RectangleShape2D:
+		(_col_shape.shape as RectangleShape2D).size = size
+
+func _sync_collected_keycards() -> void:
+	var gm := get_node_or_null("/root/GameManager")
+	if gm == null:
+		return
+	for i in range(3):
+		_socket_docked[i] = bool(gm.get_meta("r03_term_%d" % (i + 1), false))
+
+func _all_terminals_active() -> bool:
+	var gm := get_node_or_null("/root/GameManager")
+	if gm == null:
+		return false
+	for i in range(1, 4):
+		if not bool(gm.get_meta("r03_term_%d" % i, false)):
+			return false
+	return true
+
+func _count_active_terminals() -> int:
+	var gm := get_node_or_null("/root/GameManager")
+	if gm == null:
+		return 0
+	var count := 0
+	for i in range(1, 4):
+		if bool(gm.get_meta("r03_term_%d" % i, false)):
+			count += 1
+	return count
+
+func _open_instant() -> void:
+	opened = true
+	_anim_state = 3
+	_slide_offset = size.y + 20.0
+	_socket_docked = [true, true, true]
+	if is_instance_valid(_col_shape):
+		_col_shape.set_deferred("disabled", true)
+	set_process(false)
+	queue_redraw()
+
+func _process(dt: float) -> void:
+	_time += dt
+	if Engine.is_editor_hint():
+		return
+
+	if _anim_state == 0:
+		# Cập nhật đúng vị trí từng Keycard đã nhặt (1: Đỏ, 2: Xanh, 3: Vàng)
+		_sync_collected_keycards()
+		# Khi đã nhặt đủ cả 3 Keycard và Sam tới gần cổng thì kích hoạt mở cổng
+		var player := get_tree().get_first_node_in_group("player") as Node2D
+		if is_instance_valid(player) and _all_terminals_active():
+			var dist := global_position.distance_to(player.global_position)
+			if dist <= 240.0:
+				_start_insert_animation(player)
+
+	elif _anim_state == 1:
+		_update_fragments(dt)
+
+	elif _anim_state == 2:
+		# Cửa trượt nâng lên trên với tốc độ mượt mà
+		var target_slide: float = size.y + 24.0
+		_slide_offset = move_toward(_slide_offset, target_slide, dt * 175.0)
+		if _slide_offset >= target_slide:
+			_anim_state = 3
+			opened = true
+			if is_instance_valid(_col_shape):
+				_col_shape.set_deferred("disabled", true)
+			var gm := get_node_or_null("/root/GameManager")
+			if gm != null:
+				gm.set_meta("r03_data_gate_opened", true)
+				if gm.get("defeated_bosses") is Dictionary:
+					gm.get("defeated_bosses")[boss_id] = true
+				if gm.has_signal("notice"):
+					gm.emit_signal("notice", "🔓 CỔNG KHÓA ĐÃ XÁC THỰC ĐỦ 3 KEYCARD! Lối lên R04 đã mở!")
+			set_process(false)
+
+	queue_redraw()
+
+func _start_insert_animation(player: Node2D) -> void:
+	_anim_state = 1
+	_fragments.clear()
+	var sam_local := to_local(player.global_position + Vector2(0.0, -32.0))
+	var socket_ys := [-65.0, 0.0, 65.0]
+
+	for i in range(3):
+		_fragments.append({
+			"start": sam_local,
+			"target": Vector2(0.0, socket_ys[i]),
+			"current": sam_local,
+			"delay": float(i) * 0.35,
+			"timer": 0.0,
+			"duration": 0.65,
+			"docked": false,
+			"index": i,
+			"color": _get_card_color(i),
+			"tex": _get_card_tex(i)
+		})
+
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null and gm.has_signal("notice"):
+		gm.emit_signal("notice", "✨ ĐÃ XÁC THỰC 3 KEYCARD (ĐỎ · XANH · VÀNG) TRÊN CỔNG KHÓA!")
+
+func _update_fragments(dt: float) -> void:
+	var all_docked: bool = true
+	var gm := get_node_or_null("/root/GameManager")
+
+	for frag in _fragments:
+		if frag["docked"]:
+			continue
+		frag["timer"] += dt
+		if frag["timer"] < frag["delay"]:
+			all_docked = false
+			continue
+		var t: float = clampf((frag["timer"] - frag["delay"]) / frag["duration"], 0.0, 1.0)
+		var s: Vector2 = frag["start"]
+		var e: Vector2 = frag["target"]
+		var mid := (s + e) * 0.5 + Vector2(-40.0, -70.0)
+		var p := (1.0 - t) * (1.0 - t) * s + 2.0 * (1.0 - t) * t * mid + t * t * e
+		frag["current"] = p
+
+		if t >= 1.0:
+			frag["docked"] = true
+			var idx: int = frag["index"]
+			_socket_docked[idx] = true
+			if gm != null and gm.has_method("play_sfx"):
+				gm.call("play_sfx", "terminal_activate", 0.04)
+				gm.call("play_sfx", "data_tick", 0.05)
+		else:
+			all_docked = false
+
+	if all_docked:
+		_anim_state = 2
+		load("res://scenes/vfx/event_vfx.gd").spawn(get_parent(),global_position,"door",size)
+		if gm != null and gm.has_method("play_sfx"):
+			gm.call("play_sfx", "gate_open", 0.04)
+
+func _draw() -> void:
+	var half := size * 0.5
+	var pulse: float = 0.65 + 0.35 * sin(_time * 4.5)
+	var cyan := Color(0.28, 0.92, 1.0, 0.95)
+	var emerald := Color(0.35, 1.0, 0.72, 0.95)
+
+	# 1. Khung cơ khí cố định hai bên (Fixed Left & Right Heavy Pillar Guides)
+	var guide_w: float = 8.0
+	var frame_h: float = size.y + 16.0
+	draw_rect(Rect2(-half.x - guide_w, -half.y - 8.0, guide_w, frame_h), Color(0.08, 0.12, 0.18, 0.98), true)
+	draw_rect(Rect2(-half.x - guide_w, -half.y - 8.0, guide_w, frame_h), cyan, false, 1.5)
+	draw_rect(Rect2(half.x, -half.y - 8.0, guide_w, frame_h), Color(0.08, 0.12, 0.18, 0.98), true)
+	draw_rect(Rect2(half.x, -half.y - 8.0, guide_w, frame_h), cyan, false, 1.5)
+
+	# Đỉnh trượt thủy lực (Top Hydraulic Box)
+	draw_rect(Rect2(-half.x - guide_w - 4.0, -half.y - 24.0, size.x + guide_w * 2.0 + 8.0, 18.0), Color(0.12, 0.18, 0.28, 0.98), true)
+	draw_rect(Rect2(-half.x - guide_w - 4.0, -half.y - 24.0, size.x + guide_w * 2.0 + 8.0, 18.0), cyan, false, 2.0)
+
+	# 2. Cánh Cửa Thật Bọc Giáp (Sliding Heavy Armored Vault Door)
+	var door_y: float = -half.y - _slide_offset
+	var door_rect := Rect2(-half.x, door_y, size.x, size.y)
+
+	draw_rect(door_rect, Color(0.07, 0.13, 0.22, 0.98), true)
+	draw_rect(door_rect, Color(0.20, 0.42, 0.60, 0.95), false, 2.0)
+
+	# Các nan thép gia cường ngang
+	for i in range(5):
+		var rib_y: float = door_y + 20.0 + float(i) * 44.0
+		draw_line(Vector2(-half.x + 3.0, rib_y), Vector2(half.x - 3.0, rib_y), Color(0.18, 0.30, 0.44, 0.85), 2.0)
+
+	# Dải mạch nối dọc 3 khe Keycard
+	draw_line(Vector2(0.0, door_y + 16.0), Vector2(0.0, door_y + size.y - 16.0), Color(0.25, 0.88, 1.0, 0.38 * pulse), 2.5)
+
+	# 3. Ba Khe Cắm Biểu Tượng Pixel Art Keycard (0: Đỏ, 1: Xanh, 2: Vàng)
+	var socket_local_ys := [size.y * 0.22, size.y * 0.50, size.y * 0.78]
+	var card_w: float = 36.0
+	var card_h: float = 24.0
+	var slot_w: float = 42.0
+	var slot_h: float = 30.0
+
+	for i in range(3):
+		var sy: float = door_y + socket_local_ys[i]
+		var is_lit: bool = _socket_docked[i]
+		var card_col := _get_card_color(i)
+		var card_tex := _get_card_tex(i)
+		var slot_rect := Rect2(-slot_w * 0.5, sy - slot_h * 0.5, slot_w, slot_h)
+		var card_rect := Rect2(-card_w * 0.5, sy - card_h * 0.5, card_w, card_h)
+
+		# Hốc cắm thẻ trên thân cửa
+		draw_rect(slot_rect, Color(0.03, 0.06, 0.11, 0.98), true)
+
+		if is_lit:
+			# Vị trí Keycard đã nhặt: SÁNG RỰC RỠ!
+			draw_circle(Vector2(0.0, sy), 24.0 + pulse * 3.0, Color(card_col.r, card_col.g, card_col.b, 0.28 * pulse))
+			draw_rect(slot_rect.grow(2.0), Color(card_col.r, card_col.g, card_col.b, 0.45 * pulse), false, 2.0)
+			draw_rect(slot_rect, card_col, false, 2.0)
+			if card_tex != null:
+				draw_texture_rect(card_tex, card_rect, false, Color(1.0, 1.0, 1.0, 1.0))
+			# Hai đèn LED báo hiệu bên cạnh khe thẻ đang sáng
+			draw_circle(Vector2(-slot_w * 0.5 - 4.0, sy), 2.5, card_col)
+			draw_circle(Vector2(slot_w * 0.5 + 4.0, sy), 2.5, card_col)
+		else:
+			# Vị trí Keycard chưa nhặt: Tối mờ (Silhouette chờ kích hoạt)
+			var dim_border := Color(card_col.r * 0.55, card_col.g * 0.55, card_col.b * 0.55, 0.48)
+			draw_rect(slot_rect, dim_border, false, 1.5)
+			if card_tex != null:
+				draw_texture_rect(card_tex, card_rect, false, Color(0.22, 0.26, 0.34, 0.45))
+
+	# 4. Vẽ hiệu ứng Keycard bay vào ổ khóa khi Sam tới gần cửa với đủ 3 thẻ
+	if _anim_state == 1:
+		for frag in _fragments:
+			if frag["docked"]:
+				continue
+			if frag["timer"] < frag["delay"]:
+				continue
+			var cur: Vector2 = frag["current"]
+			var col: Color = frag["color"]
+			var ftex: Texture2D = frag["tex"]
+			draw_circle(cur, 20.0, Color(col.r, col.g, col.b, 0.35))
+			if ftex != null:
+				draw_texture_rect(ftex, Rect2(cur.x - 18.0, cur.y - 12.0, 36.0, 24.0), false)
+
+	# 5. Biển hiệu Hologram phía trên cửa
+	var font := ThemeDB.fallback_font
+	if font != null and _anim_state < 3:
+		var act_count := _count_active_terminals()
+		var sign_txt: String = "CỔNG KHÓA (%d/3 KEYCARD)" % act_count
+		if act_count >= 3:
+			sign_txt = "ĐÃ ĐỦ 3/3 KEYCARD"
+		var sign_col := emerald if act_count >= 3 else Color(0.4, 0.95, 1.0, 0.92)
+		draw_string(
+			font,
+			Vector2(-100.0, -half.y - 32.0),
+			sign_txt,
+			HORIZONTAL_ALIGNMENT_CENTER,
+			200.0,
+			11,
+			sign_col
+		)

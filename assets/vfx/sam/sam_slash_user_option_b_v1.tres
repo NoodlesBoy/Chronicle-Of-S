@@ -1,0 +1,74 @@
+[gd_resource type="SpriteFrames" load_steps=18 format=3]
+[ext_resource type="Texture2D" path="res://assets/vfx/sam/sam_slash_user_option_b_v1.png" id="1"]
+[sub_resource type="AtlasTexture" id="Frame_00"]
+atlas = ExtResource("1")
+region = Rect2(0, 0, 512, 256)
+[sub_resource type="AtlasTexture" id="Frame_01"]
+atlas = ExtResource("1")
+region = Rect2(512, 0, 512, 256)
+[sub_resource type="AtlasTexture" id="Frame_02"]
+atlas = ExtResource("1")
+region = Rect2(1024, 0, 512, 256)
+[sub_resource type="AtlasTexture" id="Frame_03"]
+atlas = ExtResource("1")
+region = Rect2(1536, 0, 512, 256)
+[sub_resource type="AtlasTexture" id="Frame_04"]
+atlas = ExtResource("1")
+region = Rect2(0, 256, 512, 256)
+[sub_resource type="AtlasTexture" id="Frame_05"]
+atlas = ExtResource("1")
+region = Rect2(512, 256, 512, 256)
+[sub_resource type="AtlasTexture" id="Frame_06"]
+atlas = ExtResource("1")
+region = Rect2(1024, 256, 512, 256)
+[sub_resource type="AtlasTexture" id="Frame_07"]
+atlas = ExtResource("1")
+region = Rect2(1536, 256, 512, 256)
+[sub_resource type="AtlasTexture" id="Frame_08"]
+atlas = ExtResource("1")
+region = Rect2(0, 512, 512, 256)
+[sub_resource type="AtlasTexture" id="Frame_09"]
+atlas = ExtResource("1")
+region = Rect2(512, 512, 512, 256)
+[sub_resource type="AtlasTexture" id="Frame_10"]
+atlas = ExtResource("1")
+region = Rect2(1024, 512, 512, 256)
+[sub_resource type="AtlasTexture" id="Frame_11"]
+atlas = ExtResource("1")
+region = Rect2(1536, 512, 512, 256)
+[sub_resource type="AtlasTexture" id="Frame_12"]
+atlas = ExtResource("1")
+region = Rect2(0, 768, 512, 256)
+[sub_resource type="AtlasTexture" id="Frame_13"]
+atlas = ExtResource("1")
+region = Rect2(512, 768, 512, 256)
+[sub_resource type="AtlasTexture" id="Frame_14"]
+atlas = ExtResource("1")
+region = Rect2(1024, 768, 512, 256)
+[sub_resource type="AtlasTexture" id="Frame_15"]
+atlas = ExtResource("1")
+region = Rect2(1536, 768, 512, 256)
+[resource]
+animations = [{
+"frames": [
+{"duration": 1.0, "texture": SubResource("Frame_00")},
+{"duration": 1.0, "texture": SubResource("Frame_01")},
+{"duration": 1.0, "texture": SubResource("Frame_02")},
+{"duration": 1.0, "texture": SubResource("Frame_03")},
+{"duration": 1.0, "texture": SubResource("Frame_04")},
+{"duration": 1.0, "texture": SubResource("Frame_05")},
+{"duration": 1.0, "texture": SubResource("Frame_06")},
+{"duration": 1.0, "texture": SubResource("Frame_07")},
+{"duration": 1.0, "texture": SubResource("Frame_08")},
+{"duration": 1.0, "texture": SubResource("Frame_09")},
+{"duration": 1.0, "texture": SubResource("Frame_10")},
+{"duration": 1.0, "texture": SubResource("Frame_11")},
+{"duration": 1.0, "texture": SubResource("Frame_12")},
+{"duration": 1.0, "texture": SubResource("Frame_13")},
+{"duration": 1.0, "texture": SubResource("Frame_14")},
+{"duration": 1.0, "texture": SubResource("Frame_15")}
+],
+"loop": false,
+"name": &"slash",
+"speed": 60.0
+}]

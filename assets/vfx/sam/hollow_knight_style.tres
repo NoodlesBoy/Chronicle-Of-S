@@ -1,0 +1,40 @@
+[gd_resource type="Resource" format=3 uid="uid://do1neu57no2dm"]
+
+[ext_resource type="Script" path="res://scenes/combat/nail/slash_vfx_style.gd" id="1_style"]
+
+[resource]
+resource_name = "Sam - Tutorial Slash"
+script = ExtResource("1_style")
+clean_first_enabled = true
+clean_size = Vector2(145.0, 120.0)
+clean_belly = 0.32
+clean_offset = Vector2(8.0, -12.0)
+clean_glow = 0.18
+clean_glow_width = 4.0
+clean_draw_end = 0.24
+clean_erase_start = 0.40
+clean_erase_end = 0.94
+clean_combo_enabled = true
+second_size = Vector2(150.0, 122.0)
+third_size = Vector2(174.0, 140.0)
+charged_size = Vector2(208.0, 144.0)
+counter_size = Vector2(192.0, 146.0)
+air_size = Vector2(130.0, 112.0)
+heavy_belly = 0.34
+heavy_glow = 0.25
+afterglow = 0.065
+ray_thickness = 0.90
+ray_lifetime = 0.22
+ray_glow = 0.85
+aura_radius = 132.0
+aura_gain = 0.65
+spark_reach = 40.0
+electric_gain = 0.20
+electric_max_size = 76.0
+
+normal_lifetime = 0.16
+normal_thickness = 0.85
+brush_body = 0.55
+draw_end = 0.28
+erase_start = 0.32
+erase_end = 0.88

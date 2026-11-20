@@ -1,0 +1,2 @@
+# VFX presentation
+Read `docs/VFX_REGISTRY.md` at the repository root for the current effects and controls. Keep accepted gameplay events authoritative; VFX observes them without changing movement, damage, rewards or timers. Preserve existing resource paths and quiet profiles. User-requested visual edits are allowed; validate the affected native visual and lifecycle checks before reporting completion.

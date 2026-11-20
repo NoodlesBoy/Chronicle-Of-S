@@ -1,0 +1,33 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scenes/levels/danang_coastal/enemies/enemy_climbing_snail.gd" id="1"]
+[ext_resource type="Script" path="res://scenes/levels/danang_coastal/mechanics/damageable_hurtbox.gd" id="2"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_col"]
+radius = 16.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_touch"]
+radius = 20.0
+
+[node name="EnemyClimbingSnail" type="CharacterBody2D"]
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("1")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_col")
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 4
+collision_mask = 8
+script = ExtResource("2")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+shape = SubResource("CircleShape2D_touch")
+
+[node name="TouchHazard" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TouchHazard"]
+shape = SubResource("CircleShape2D_touch")

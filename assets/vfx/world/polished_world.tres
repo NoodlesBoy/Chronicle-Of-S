@@ -1,0 +1,36 @@
+[gd_resource type="Resource" format=3]
+[ext_resource type="Script" path="res://scenes/vfx/world_vfx_style.gd" id="1"]
+[resource]
+resource_name = "Chronicles - World VFX"
+script = ExtResource("1")
+mote_scale = Vector2(0.13, 0.25)
+mote_drift = Vector2(3.0, 8.0)
+dust_tint = Color(0.56, 0.64, 0.69, 0.28)
+dash_gain = 0.62
+ghost_count = 7
+ghost_lifetime = 0.28
+ghost_interval = 0.035
+smoke_gain = 0.85
+smoke_tint = Color(0.64, 0.76, 0.82, 0.23)
+pickup_gain = 0.65
+pickup_size = 1.0
+pickup_duration = 0.8
+laser_contact_gain = 0.65
+foreground_enabled = true
+foreground_count = 6
+foreground_opacity = 0.16
+foreground_size = 1.0
+foreground_speed = 1.0
+foreground_parallax = 0.18
+cryo_cold_gain = 0.1
+condensation_gain = 0.08
+podium_pulse_gain = 0.18
+server_activity_gain = 0.1
+background_arc_gain = 0.08
+background_arc_period = 22.0
+jump_gain = 0.6
+air_jump_gain = 0.65
+jump_size = 1.0
+run_dust_enabled = true
+run_dust_gain = 0.55
+run_dust_distance = 72.0

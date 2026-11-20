@@ -1,0 +1,72 @@
+[gd_scene load_steps=10 format=3]
+[ext_resource type="Script" path="res://scenes/main/world_controller.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/actors/sam/sam.tscn" id="2"]
+[ext_resource type="Script" path="res://scenes/vfx/particles/movement_particles.gd" id="particle_prototype"]
+[ext_resource type="PackedScene" path="res://scenes/camera/follow_camera.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud/hud.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/ui/touch/touch_controls.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/ui/settings/settings_menu.tscn" id="6"]
+[ext_resource type="Script" path="res://scenes/ui/hud/text_overlay.gd" id="text_overlay"]
+[ext_resource type="Script" path="res://scenes/ui/world_map.gd" id="world_map"]
+[node name="Game" type="Node"]
+script = ExtResource("1")
+[node name="RoomContainer" type="Node2D" parent="."]
+[node name="Actors" type="Node2D" parent="."]
+[node name="Sam" parent="Actors" instance=ExtResource("2")]
+position = Vector2(1418.4, 3384)
+[node name="ParticlePrototype" type="Node" parent="."]
+script = ExtResource("particle_prototype")
+[node name="CameraRig" type="Node2D" parent="."]
+[node name="FollowCamera" parent="CameraRig" node_paths=PackedStringArray("target", "target_anchor") instance=ExtResource("3")]
+target = NodePath("../../Actors/Sam")
+target_anchor = NodePath("../../Actors/Sam/CameraAnchor")
+[node name="UI" type="Node" parent="."]
+[node name="HUD" parent="UI" node_paths=PackedStringArray("player", "camera") instance=ExtResource("4")]
+player = NodePath("../../Actors/Sam")
+camera = NodePath("../../CameraRig/FollowCamera")
+[node name="TouchControls" parent="." instance=ExtResource("5")]
+[node name="WorldMap" type="CanvasLayer" parent="UI"]
+process_mode = 3
+layer = 24
+visible = false
+script = ExtResource("world_map")
+[node name="SettingsMenu" parent="." instance=ExtResource("6")]
+[node name="RoomNavigation" type="CanvasLayer" parent="."]
+visible = false
+script = ExtResource("text_overlay")
+layer = 22
+[node name="Buttons" type="HBoxContainer" parent="RoomNavigation"]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -460.0
+offset_top = 16.0
+offset_right = 460.0
+offset_bottom = 52.0
+grow_horizontal = 2
+alignment = 1
+theme_override_constants/separation = 8
+[node name="TownBtn" type="Button" parent="RoomNavigation/Buttons"]
+layout_mode = 2
+custom_minimum_size = Vector2(120, 36)
+text = "2: City"
+
+[node name="TrialGroupBtn" type="MenuButton" parent="RoomNavigation/Buttons"]
+layout_mode = 2
+custom_minimum_size = Vector2(130, 36)
+flat = false
+text = "Trial ▾"
+
+[node name="HanoiGroupBtn" type="MenuButton" parent="RoomNavigation/Buttons"]
+layout_mode = 2
+custom_minimum_size = Vector2(150, 36)
+flat = false
+text = "Ha Noi RND ▾"
+
+[node name="DanangGroupBtn" type="MenuButton" parent="RoomNavigation/Buttons"]
+layout_mode = 2
+custom_minimum_size = Vector2(140, 36)
+flat = false
+text = "Da Nang ▾"
+
+[connection signal="pressed" from="RoomNavigation/Buttons/TownBtn" to="." method="load_room" binds=["Town"]]

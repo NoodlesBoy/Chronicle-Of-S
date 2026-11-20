@@ -1,0 +1,67 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scenes/actors/sam/character_breathing.gd" id="1_script"]
+[ext_resource type="Shader" path="res://scenes/actors/sam/breathing_body.gdshader" id="2_body_shader"]
+[ext_resource type="Texture2D" path="res://assets/characters/sam/breathing/character_right_arm_sword.png" id="3_arm_tex"]
+[ext_resource type="Texture2D" path="res://assets/characters/sam/breathing/character_body.png" id="4_body_tex"]
+[ext_resource type="Shader" path="res://scenes/actors/sam/sword_glow.gdshader" id="5_sword_shader"]
+
+[sub_resource type="Gradient" id="Gradient_shadow"]
+offsets = PackedFloat32Array(0, 0.65, 1)
+colors = PackedColorArray(0, 0, 0, 0.7, 0, 0, 0, 0.25, 0, 0, 0, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_shadow"]
+gradient = SubResource("Gradient_shadow")
+width = 240
+height = 54
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sword"]
+resource_local_to_scene = true
+shader = ExtResource("5_sword_shader")
+shader_parameter/glow_phase = 0.0
+shader_parameter/glow_strength = 0.14
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_body"]
+resource_local_to_scene = true
+shader = ExtResource("2_body_shader")
+shader_parameter/chest_breath = 0.0
+shader_parameter/belly_breath = 0.0
+shader_parameter/head_breath = 0.0
+shader_parameter/chest_center_uv = Vector2(0.628, 0.42)
+shader_parameter/chest_radius_uv = Vector2(0.062, 0.025)
+shader_parameter/chest_dir = Vector2(-0.55, -0.45)
+shader_parameter/belly_center_uv = Vector2(0.635, 0.467)
+shader_parameter/belly_radius_uv = Vector2(0.047, 0.026)
+shader_parameter/belly_dir = Vector2(-0.45, 0.12)
+shader_parameter/pin_bottom_uv = 0.542
+shader_parameter/lift_top_uv = 0.425
+shader_parameter/head_split_uv = 0.383
+shader_parameter/chest_swell = 0.0025
+shader_parameter/belly_swell = 0.0021
+shader_parameter/body_lift = 0.002
+shader_parameter/head_bob = 0.0007
+shader_parameter/volume_highlight = 0.025
+
+[node name="CharacterBreathing" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="FloorShadow" type="Sprite2D" parent="."]
+modulate = Color(1, 1, 1, 0.42)
+position = Vector2(0, -6)
+texture = SubResource("GradientTexture2D_shadow")
+
+[node name="RightArmPivot" type="Node2D" parent="."]
+position = Vector2(-22, -337)
+
+[node name="RightArmSword" type="Sprite2D" parent="RightArmPivot"]
+material = SubResource("ShaderMaterial_sword")
+position = Vector2(-59, 72)
+texture = ExtResource("3_arm_tex")
+
+[node name="Body" type="Sprite2D" parent="."]
+material = SubResource("ShaderMaterial_body")
+position = Vector2(-81, -265)
+texture = ExtResource("4_body_tex")

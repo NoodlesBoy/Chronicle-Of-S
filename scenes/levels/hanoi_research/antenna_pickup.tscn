@@ -1,0 +1,44 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/levels/hanoi_research/antenna_pickup.gd" id="1"]
+
+[sub_resource type="CircleShape2D" id="AntennaShape"]
+radius = 40.0
+
+[node name="AntennaPickup" type="Area2D"]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("AntennaShape")
+
+[node name="Visual" type="Node2D" parent="."]
+
+[node name="Glow" type="Polygon2D" parent="Visual"]
+visible = false
+color = Color(0.2, 0.95, 1, 0.22)
+polygon = PackedVector2Array(-26, -18, -18, -2, 0, 6, 18, -2, 26, -18, 0, -8)
+
+[node name="Diamond" type="Polygon2D" parent="Visual"]
+visible = false
+color = Color(0.16, 0.24, 0.34, 1)
+polygon = PackedVector2Array(-16, 11, 16, 11, 21, 26, -21, 26)
+
+[node name="AntennaRod" type="Line2D" parent="Visual"]
+visible = false
+points = PackedVector2Array(0, 11, 0, -40)
+width = 3.0
+default_color = Color(0.45, 0.98, 1, 1)
+
+[node name="Label" type="Label" parent="."]
+offset_left = -160.0
+offset_top = -76.0
+offset_right = 160.0
+offset_bottom = -50.0
+theme_override_colors/font_color = Color(1, 0.9, 0.28, 0.98)
+theme_override_colors/font_outline_color = Color(0.02, 0.06, 0.12, 0.95)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 14
+text = "📱 GALAXY S1 · MỞ MÀU THẾ GIỚI"
+horizontal_alignment = 1

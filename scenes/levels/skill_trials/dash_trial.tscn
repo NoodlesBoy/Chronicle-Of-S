@@ -1,0 +1,235 @@
+[gd_scene format=3 uid="uid://mnt37548g3pn"]
+
+[ext_resource type="Script" uid="uid://do4o4j36w0wgf" path="res://scenes/levels/skill_trials/skill_trial_room.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/world/background/lab_background.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/world/platform/platform.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/world/prefabs/spike_hazard.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/world/prefabs/breakable_gate.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/progression/level_exit/level_exit.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/actors/npc_kien/npc_kien.tscn" id="8"]
+
+[sub_resource type="RectangleShape2D" id="BoundaryShape"]
+size = Vector2(40, 1400)
+
+[node name="DashTrial" type="Node2D" unique_id=191518021]
+script = ExtResource("1")
+room_id = "Trial_dash"
+room_title = "THỬ THÁCH KỸ NĂNG · DASH"
+camera_bounds = Rect2(0, 0, 5200, 1000)
+
+[node name="Background" parent="." unique_id=1277780514 instance=ExtResource("2")]
+bounds = Rect2(0, 0, 5200, 1000)
+
+[node name="Geometry" type="Node2D" parent="." unique_id=1355731776]
+
+[node name="StartFloor" parent="Geometry" unique_id=1380817716 instance=ExtResource("3")]
+position = Vector2(270, 850)
+size = Vector2(540, 300)
+
+[node name="Ceiling_C1" parent="Geometry" unique_id=487732197 instance=ExtResource("3")]
+position = Vector2(640, 305)
+size = Vector2(260, 610)
+
+[node name="PitFloor_C1" parent="Geometry" unique_id=520687560 instance=ExtResource("3")]
+position = Vector2(640, 910)
+size = Vector2(200, 180)
+
+[node name="Floor_AfterC1" parent="Geometry" unique_id=335259836 instance=ExtResource("3")]
+position = Vector2(950, 850)
+size = Vector2(420, 300)
+
+[node name="Ceiling_C2" parent="Geometry" unique_id=1305130025 instance=ExtResource("3")]
+position = Vector2(1540, 305)
+size = Vector2(800, 610)
+
+[node name="PitFloor_C2" parent="Geometry" unique_id=838942729 instance=ExtResource("3")]
+position = Vector2(1540, 910)
+size = Vector2(760, 180)
+
+[node name="MidPad_C2" parent="Geometry" unique_id=1706915798 instance=ExtResource("3")]
+position = Vector2(1540, 850)
+size = Vector2(360, 300)
+
+[node name="Floor_AfterC2" parent="Geometry" unique_id=1629673401 instance=ExtResource("3")]
+position = Vector2(2120, 850)
+size = Vector2(400, 300)
+
+[node name="Step_C3" parent="Geometry" unique_id=746974610 instance=ExtResource("3")]
+position = Vector2(2420, 620)
+size = Vector2(240, 28)
+
+[node name="Ceiling_C3" parent="Geometry" unique_id=746974611 instance=ExtResource("3")]
+position = Vector2(2640, 258)
+size = Vector2(380, 516)
+
+[node name="PitFloor_C3" parent="Geometry" unique_id=836845925 instance=ExtResource("3")]
+position = Vector2(2640, 910)
+size = Vector2(280, 180)
+
+[node name="Landing_C3" parent="Geometry" unique_id=2068100961 instance=ExtResource("3")]
+position = Vector2(2890, 620)
+size = Vector2(300, 28)
+
+[node name="Floor_UnderC3" parent="Geometry" unique_id=519048786 instance=ExtResource("3")]
+position = Vector2(2960, 850)
+size = Vector2(360, 300)
+
+[node name="Ceiling_C4" parent="Geometry" unique_id=1751485053 instance=ExtResource("3")]
+position = Vector2(3530, 305)
+size = Vector2(820, 610)
+
+[node name="PitFloor_C4" parent="Geometry" unique_id=1367360514 instance=ExtResource("3")]
+position = Vector2(3530, 910)
+size = Vector2(780, 180)
+
+[node name="DashPad_C4_1" parent="Geometry" unique_id=378877087 instance=ExtResource("3")]
+position = Vector2(3390, 712)
+size = Vector2(120, 24)
+
+[node name="DashPad_C4_2" parent="Geometry" unique_id=1823150570 instance=ExtResource("3")]
+position = Vector2(3690, 712)
+size = Vector2(120, 24)
+
+[node name="Floor_AfterC4" parent="Geometry" unique_id=1455904134 instance=ExtResource("3")]
+position = Vector2(4170, 850)
+size = Vector2(500, 300)
+
+[node name="PitFloor_C5" parent="Geometry" unique_id=1226436156 instance=ExtResource("3")]
+position = Vector2(4520, 910)
+size = Vector2(200, 180)
+
+[node name="Ceiling_C5" parent="Geometry" unique_id=1194610969 instance=ExtResource("3")]
+position = Vector2(4520, 305)
+size = Vector2(240, 610)
+
+[node name="ExitFloor" parent="Geometry" unique_id=1629711971 instance=ExtResource("3")]
+position = Vector2(4910, 850)
+size = Vector2(580, 300)
+
+[node name="Hazards" type="Node2D" parent="." unique_id=1502954988]
+
+[node name="Spikes_C1" parent="Hazards" unique_id=1988254594 instance=ExtResource("4")]
+position = Vector2(640, 804)
+size = Vector2(180, 32)
+
+[node name="Spikes_C2_A" parent="Hazards" unique_id=2124270992 instance=ExtResource("4")]
+position = Vector2(1260, 804)
+size = Vector2(180, 32)
+
+[node name="Spikes_C2_B" parent="Hazards" unique_id=1253203729 instance=ExtResource("4")]
+position = Vector2(1820, 804)
+size = Vector2(180, 32)
+
+[node name="Gate_C3" parent="Hazards" unique_id=374165906 instance=ExtResource("5")]
+position = Vector2(2500, 561)
+size = Vector2(36, 90)
+hits_required = 2
+gate_title = "CỬA THỬ THÁCH"
+
+[node name="Spikes_C3" parent="Hazards" unique_id=366892082 instance=ExtResource("4")]
+position = Vector2(2640, 804)
+size = Vector2(240, 32)
+
+[node name="Spikes_C4" parent="Hazards" unique_id=1656464709 instance=ExtResource("4")]
+position = Vector2(3530, 804)
+size = Vector2(760, 32)
+
+[node name="Spikes_C5" parent="Hazards" unique_id=1551999454 instance=ExtResource("4")]
+position = Vector2(4520, 804)
+size = Vector2(180, 32)
+
+[node name="CombatTargets" type="Node2D" parent="." unique_id=1189260711]
+
+[node name="Spawns" type="Node2D" parent="." unique_id=983018703]
+
+[node name="default" type="Marker2D" parent="Spawns" unique_id=1021678151]
+position = Vector2(180, 640)
+
+[node name="Waypoints" type="Node2D" parent="." unique_id=1987463834]
+
+[node name="WP1" type="Marker2D" parent="Waypoints" unique_id=1487679241]
+position = Vector2(180, 640)
+
+[node name="WP2" type="Marker2D" parent="Waypoints" unique_id=1861400559]
+position = Vector2(960, 640)
+
+[node name="WP3" type="Marker2D" parent="Waypoints" unique_id=1227644858]
+position = Vector2(2060, 640)
+
+[node name="WP4" type="Marker2D" parent="Waypoints" unique_id=904949005]
+position = Vector2(3040, 640)
+
+[node name="WP5" type="Marker2D" parent="Waypoints" unique_id=2079951053]
+position = Vector2(4000, 640)
+
+[node name="Portals" type="Node2D" parent="." unique_id=1959156757]
+
+[node name="LevelExit" parent="Portals" unique_id=1581849316 instance=ExtResource("7")]
+position = Vector2(5000, 700)
+
+[node name="NPCKien" parent="." unique_id=2076339918 instance=ExtResource("8")]
+position = Vector2(250, 700)
+npc_name = "Kiên Cún Con"
+skill_type = "dash"
+first_meet_lines = PackedStringArray("Xin chào Sam ! Chúc mừng cậu đã đến với không gian nâng cấp, tại đây cậu sẽ được trải nghiệm các kĩ năng vừa được nâng cấp.", "Tớ Kiên Cún Con sẽ hướng dẫn cậu.")
+custom_guide_lines = PackedStringArray()
+dash_guide_lines = PackedStringArray("Kỹ năng cậu vừa nhận được là DASH (Lướt ngang)! Hãy bấm phím Shift (hoặc X) để lướt nhanh qua các hố gai và gầm trần thấp.", "Ở phía trước có 5 thử thách luyện nhịp lướt và phá cửa chắn. Vượt qua hết và bước vào Cổng Hoàn Thành ở cuối đường để quay về màn chơi nhé!")
+double_jump_guide_lines = PackedStringArray("Kỹ năng cậu vừa nhận được là DOUBLE JUMP (Nhảy Đôi)! Khi đang ở trên không, hãy bấm Space (hoặc Z) thêm lần nữa để bật nhảy cao hơn.", "Hãy dùng Nhảy Đôi để chinh phục 5 thử thách leo vách cao và vượt vực gai phía trước, sau đó bước vào Cổng Hoàn Thành ở cuối đường nhé!")
+air_dash_guide_lines = PackedStringArray("Kỹ năng cậu vừa nhận được là AIR DASH (Lướt Trên Không)! Khi đang ở trên không, bấm Shift (hoặc X) để lướt ngang mà không bị rơi độ cao.", "Mẹo nhỏ: Chém xuống (S + J/C) vào quả cầu Pogo xanh sẽ hồi lại Double Jump và Air Dash. Hãy kết hợp Pogo + Double Jump + Air Dash để vượt qua vực rộng phía trước nhé!")
+
+[node name="Signs" type="Node2D" parent="." unique_id=1102559793]
+
+[node name="Sign1" type="Label" parent="Signs" unique_id=1900988138]
+offset_left = 80.0
+offset_top = 310.0
+theme_override_colors/font_color = Color(0.64, 0.87, 0.9, 1)
+theme_override_font_sizes/font_size = 20
+text = "THỬ THÁCH 01 / LƯỚT QUA HẦM THẤP
+Đứng sát mép và bấm Shift (hoặc X)
+để lướt ngang qua hố gai dưới trần thấp →"
+
+[node name="Sign2" type="Label" parent="Signs" unique_id=1551246373]
+offset_left = 880.0
+offset_top = 310.0
+theme_override_colors/font_color = Color(0.64, 0.87, 0.9, 1)
+theme_override_font_sizes/font_size = 20
+text = "THỬ THÁCH 02 / NHỊP HỒI CHIÊU DASH
+Lướt qua hố 1 → dừng nhịp ở bệ giữa
+rồi lướt tiếp qua hố 2 →"
+
+[node name="Sign3" type="Label" parent="Signs" unique_id=78311217]
+offset_left = 1980.0
+offset_top = 310.0
+theme_override_colors/font_color = Color(0.64, 0.87, 0.9, 1)
+theme_override_font_sizes/font_size = 20
+text = "THỬ THÁCH 03 / PHÁ CỬA & LƯỚT
+Nhảy lên bệ cao, chém vỡ cửa chắn (J/C)
+rồi bấm Shift lướt sang bệ đối diện →"
+
+[node name="Sign4" type="Label" parent="Signs" unique_id=32961006]
+offset_left = 2900.0
+offset_top = 260.0
+theme_override_colors/font_color = Color(0.64, 0.87, 0.9, 1)
+theme_override_font_sizes/font_size = 20
+text = "THỬ THÁCH 04 / CHUỖI BỆ LƯỚT LIÊN HOÀN
+Canh mép từng bệ nhỏ và bấm Shift
+để lướt nối tiếp qua 3 khoảng trống →"
+
+[node name="Sign5" type="Label" parent="Signs" unique_id=134405920]
+offset_left = 3980.0
+offset_top = 310.0
+theme_override_colors/font_color = Color(0.64, 0.87, 0.9, 1)
+theme_override_font_sizes/font_size = 20
+text = "THỬ THÁCH 05 / THỰC CHIẾN & VỀ ĐÍCH
+Vượt qua Robot canh gác, lướt qua bẫy cuối
+và bước vào Cổng Hoàn Thành →"
+
+[node name="RoomBoundary" type="StaticBody2D" parent="." unique_id=8706324]
+
+[node name="Left" type="CollisionShape2D" parent="RoomBoundary" unique_id=1849803214]
+position = Vector2(-20, 500)
+shape = SubResource("BoundaryShape")
+
+[node name="Right" type="CollisionShape2D" parent="RoomBoundary" unique_id=1721733274]
+position = Vector2(5220, 500)
+shape = SubResource("BoundaryShape")

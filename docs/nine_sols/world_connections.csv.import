@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://dkpyno16eogii"
+
+[deps]
+
+files=["res://docs/nine_sols/world_connections.sourceLevel.translation", "res://docs/nine_sols/world_connections.sourceScene.translation", "res://docs/nine_sols/world_connections.goName.translation", "res://docs/nine_sols/world_connections.worldX.translation", "res://docs/nine_sols/world_connections.worldY.translation", "res://docs/nine_sols/world_connections.mode.translation", "res://docs/nine_sols/world_connections.direction.translation", "res://docs/nine_sols/world_connections.walkIn.translation", "res://docs/nine_sols/world_connections.findMode.translation", "res://docs/nine_sols/world_connections.connectionID.translation", "res://docs/nine_sols/world_connections.targetScene.translation", "res://docs/nine_sols/world_connections.targetGuid.translation", "res://docs/nine_sols/world_connections.elevatorPathID.translation", "res://docs/nine_sols/world_connections.doorPathID.translation", "res://docs/nine_sols/world_connections.hasUnlockButton.translation", "res://docs/nine_sols/world_connections.isPrefabDefaultOrUnused.translation"]
+
+source_file="res://docs/nine_sols/world_connections.csv"
+dest_files=["res://docs/nine_sols/world_connections.sourceLevel.translation", "res://docs/nine_sols/world_connections.sourceScene.translation", "res://docs/nine_sols/world_connections.goName.translation", "res://docs/nine_sols/world_connections.worldX.translation", "res://docs/nine_sols/world_connections.worldY.translation", "res://docs/nine_sols/world_connections.mode.translation", "res://docs/nine_sols/world_connections.direction.translation", "res://docs/nine_sols/world_connections.walkIn.translation", "res://docs/nine_sols/world_connections.findMode.translation", "res://docs/nine_sols/world_connections.connectionID.translation", "res://docs/nine_sols/world_connections.targetScene.translation", "res://docs/nine_sols/world_connections.targetGuid.translation", "res://docs/nine_sols/world_connections.elevatorPathID.translation", "res://docs/nine_sols/world_connections.doorPathID.translation", "res://docs/nine_sols/world_connections.hasUnlockButton.translation", "res://docs/nine_sols/world_connections.isPrefabDefaultOrUnused.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

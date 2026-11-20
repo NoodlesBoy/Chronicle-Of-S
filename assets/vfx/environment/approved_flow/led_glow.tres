@@ -1,0 +1,11 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/vfx/environment/flow_vfx_clip.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/vfx/environment/approved_flow/led_glow.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+atlas = ExtResource("2")
+content_size = Vector2(370,192)
+duration = 3.84
+pivot_y = 0.493827

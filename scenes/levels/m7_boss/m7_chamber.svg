@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<defs>
+  <linearGradient id="wall" x2="0" y2="1">
+    <stop stop-color="#090f21"/><stop offset=".57" stop-color="#263953"/><stop offset="1" stop-color="#111827"/>
+  </linearGradient>
+  <linearGradient id="floor" x2="0" y2="1">
+    <stop stop-color="#293348"/><stop offset=".15" stop-color="#141e30"/><stop offset="1" stop-color="#080d17"/>
+  </linearGradient>
+  <radialGradient id="core">
+    <stop stop-color="#7b9ecc" stop-opacity=".51"/><stop offset="1" stop-color="#587aa6" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="beam" x2="0" y2="1">
+    <stop stop-color="#c6dfff" stop-opacity=".25"/><stop offset="1" stop-color="#91b8fb" stop-opacity="0"/>
+  </linearGradient>
+  <pattern id="vents" width="12" height="24" patternUnits="userSpaceOnUse">
+    <path d="M3 5v14h4V5z" fill="#53627b" opacity=".36"/>
+  </pattern>
+  <pattern id="panels" width="84" height="52" patternUnits="userSpaceOnUse">
+    <path d="M0 0h84v52H0z" fill="none" stroke="#647a9e" stroke-opacity=".11"/>
+    <path d="M8 9h13m-13 5h7" stroke="#647a9e" stroke-opacity=".22"/>
+  </pattern>
+</defs>
+<path fill="url(#wall)" d="M0 0h1280v720H0z"/>
+<path fill="url(#panels)" d="M0 62h1280v528H0z"/>
+<ellipse cx="680" cy="340" rx="420" ry="282" fill="url(#core)"/>
+<path d="M212 587V237L330 98h700l118 139v350h-38V254l-99-108H349l-99 108v333z" fill="#101a2d" stroke="#40526d" stroke-width="2"/>
+<path d="M346 585V282l73-73h522l73 73v303" fill="none" stroke="#475a7b" stroke-width="3"/>
+<path d="M377 585V300l58-58h490l58 58v285" fill="none" stroke="#161f35" stroke-width="13"/>
+<path d="M571 167h218l196 421H375z" fill="url(#beam)"/>
+<ellipse cx="680" cy="150" rx="236" ry="59" fill="#131a2d" stroke="#60799b" stroke-width="4"/>
+<ellipse cx="680" cy="151" rx="210" ry="44" fill="none" stroke="#fa6257" stroke-width="5" stroke-dasharray="163 38 86 24"/>
+<ellipse cx="680" cy="156" rx="109" ry="24" fill="#384967" stroke="#a4cbff" stroke-width="3"/>
+<ellipse cx="680" cy="160" rx="76" ry="12" fill="#b8d8ff"/>
+<path d="M54 588V231l34-66h68l38 74v349zm1032 0V239l38-74h68l34 66v357z" fill="#141b2a" stroke="#4d5e79" stroke-width="2"/>
+<path d="M76 571V247l26-53h41l31 58v319zm1030 0V252l31-58h41l26 53v324z" fill="#212b40"/>
+<path d="M96 271h57v260H96zm1031 0h57v260h-57z" fill="url(#vents)"/>
+<path d="M154 251v244m972-244v244" stroke="#fa615a" stroke-opacity=".65" stroke-width="3" stroke-dasharray="46 13 10 16"/>
+<path d="M0 587h1280v133H0z" fill="url(#floor)"/>
+<path d="M0 590h1280" stroke="#9aabc4" stroke-width="2"/>
+<path d="M36 596h224m54 0h144m388 0h144m54 0h200" stroke="#f24e51" stroke-width="3"/>
+<ellipse cx="680" cy="609" rx="267" ry="26" fill="none" stroke="#fa5e52" stroke-opacity=".43" stroke-width="2"/>
+<ellipse cx="680" cy="609" rx="221" ry="18" fill="none" stroke="#f69877" stroke-opacity=".4" stroke-width="1.5" stroke-dasharray="85 12"/>
+<path d="M0 638h1280v7H0zm0 62h1280v20H0z" fill="url(#vents)"/>
+<path d="M0 0h36v590H0zm1244 0h36v590h-36z" fill="#0a1020"/>
+<path d="M35 0v590m1210-590v590" stroke="#465876" stroke-width="2"/>
+</svg>

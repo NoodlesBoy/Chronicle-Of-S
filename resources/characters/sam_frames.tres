@@ -1,0 +1,276 @@
+[gd_resource type="SpriteFrames" format=3 uid="uid://djqj0s6snyjv5"]
+
+[ext_resource type="Texture2D" uid="uid://dv12vrgde1ngh" path="res://assets/characters/sam/runtime/attack.png" id="Attack"]
+[ext_resource type="Texture2D" uid="uid://c8in4t6uw15nl" path="res://assets/characters/sam/runtime/dash.png" id="Dash"]
+[ext_resource type="Texture2D" uid="uid://vgam431n26l2" path="res://assets/characters/sam/runtime/death.png" id="Death"]
+[ext_resource type="Texture2D" uid="uid://dygwktabu1bh0" path="res://assets/characters/sam/runtime/fall.png" id="Fall"]
+[ext_resource type="Texture2D" uid="uid://27nhhcabaq0t" path="res://assets/characters/sam/runtime/idle.png" id="Idle"]
+[ext_resource type="Texture2D" uid="uid://dcoqilchu3if" path="res://assets/characters/sam/runtime/jump.png" id="Jump"]
+[ext_resource type="Texture2D" uid="uid://bla3u7spwkevn" path="res://assets/characters/sam/runtime/jump_attack.png" id="Jump_Attack"]
+[ext_resource type="Texture2D" uid="uid://bsigl70y1w4ck" path="res://assets/characters/sam/runtime/run.png" id="Run"]
+[ext_resource type="Texture2D" uid="uid://pxk5dx3ksj40" path="res://assets/characters/sam/runtime/run_attack.png" id="Run_Attack"]
+
+[sub_resource type="AtlasTexture" id="New_Attack_0"]
+atlas = ExtResource("Attack")
+region = Rect2(0, 0, 128, 128)
+
+[sub_resource type="AtlasTexture" id="New_Attack_1"]
+atlas = ExtResource("Attack")
+region = Rect2(128, 0, 128, 128)
+
+[sub_resource type="AtlasTexture" id="New_Attack_2"]
+atlas = ExtResource("Attack")
+region = Rect2(256, 0, 128, 128)
+
+[sub_resource type="AtlasTexture" id="New_Attack_3"]
+atlas = ExtResource("Attack")
+region = Rect2(384, 0, 128, 128)
+
+[sub_resource type="AtlasTexture" id="New_Dash_0"]
+atlas = ExtResource("Dash")
+region = Rect2(0, 0, 128, 128)
+
+[sub_resource type="AtlasTexture" id="New_Dash_1"]
+atlas = ExtResource("Dash")
+region = Rect2(128, 0, 128, 128)
+
+[sub_resource type="AtlasTexture" id="New_Dash_2"]
+atlas = ExtResource("Dash")
+region = Rect2(256, 0, 128, 128)
+
+[sub_resource type="AtlasTexture" id="New_Death_0"]
+atlas = ExtResource("Death")
+region = Rect2(0, 0, 128, 128)
+
+[sub_resource type="AtlasTexture" id="New_Death_1"]
+atlas = ExtResource("Death")
+region = Rect2(128, 0, 128, 128)
+
+[sub_resource type="AtlasTexture" id="New_Death_2"]
+atlas = ExtResource("Death")
+region = Rect2(256, 0, 128, 128)
+
+[sub_resource type="AtlasTexture" id="New_Death_3"]
+atlas = ExtResource("Death")
+region = Rect2(384, 0, 128, 128)
+
+[sub_resource type="AtlasTexture" id="New_Fall_0"]
+atlas = ExtResource("Fall")
+region = Rect2(0, 0, 128, 128)
+
+[sub_resource type="AtlasTexture" id="New_Fall_1"]
+atlas = ExtResource("Fall")
+region = Rect2(128, 0, 128, 128)
+
+[sub_resource type="AtlasTexture" id="New_Fall_2"]
+atlas = ExtResource("Fall")
+region = Rect2(256, 0, 128, 128)
+
+[sub_resource type="AtlasTexture" id="New_Idle_0"]
+atlas = ExtResource("Idle")
+region = Rect2(0, 0, 128, 128)
+
+[sub_resource type="AtlasTexture" id="New_Idle_1"]
+atlas = ExtResource("Idle")
+region = Rect2(128, 0, 128, 128)
+
+[sub_resource type="AtlasTexture" id="New_Idle_2"]
+atlas = ExtResource("Idle")
+region = Rect2(256, 0, 128, 128)
+
+[sub_resource type="AtlasTexture" id="New_Idle_3"]
+atlas = ExtResource("Idle")
+region = Rect2(384, 0, 128, 128)
+
+[sub_resource type="AtlasTexture" id="New_Jump_0"]
+atlas = ExtResource("Jump")
+region = Rect2(0, 0, 128, 128)
+
+[sub_resource type="AtlasTexture" id="New_Jump_1"]
+atlas = ExtResource("Jump")
+region = Rect2(128, 0, 128, 128)
+
+[sub_resource type="AtlasTexture" id="New_Jump_2"]
+atlas = ExtResource("Jump")
+region = Rect2(256, 0, 128, 128)
+
+[sub_resource type="AtlasTexture" id="New_Jump_Attack_0"]
+atlas = ExtResource("Jump_Attack")
+region = Rect2(0, 0, 128, 128)
+
+[sub_resource type="AtlasTexture" id="New_Jump_Attack_1"]
+atlas = ExtResource("Jump_Attack")
+region = Rect2(128, 0, 128, 128)
+
+[sub_resource type="AtlasTexture" id="New_Jump_Attack_2"]
+atlas = ExtResource("Jump_Attack")
+region = Rect2(256, 0, 128, 128)
+
+[sub_resource type="AtlasTexture" id="Frame_181"]
+atlas = ExtResource("Run")
+region = Rect2(0, 0, 128, 128)
+
+[sub_resource type="AtlasTexture" id="Frame_182"]
+atlas = ExtResource("Run")
+region = Rect2(128, 0, 128, 128)
+
+[sub_resource type="AtlasTexture" id="Frame_183"]
+atlas = ExtResource("Run")
+region = Rect2(256, 0, 128, 128)
+
+[sub_resource type="AtlasTexture" id="Frame_184"]
+atlas = ExtResource("Run")
+region = Rect2(384, 0, 128, 128)
+
+[sub_resource type="AtlasTexture" id="New_Run_Attack_0"]
+atlas = ExtResource("Run_Attack")
+region = Rect2(0, 0, 128, 128)
+
+[sub_resource type="AtlasTexture" id="New_Run_Attack_1"]
+atlas = ExtResource("Run_Attack")
+region = Rect2(128, 0, 128, 128)
+
+[sub_resource type="AtlasTexture" id="New_Run_Attack_2"]
+atlas = ExtResource("Run_Attack")
+region = Rect2(256, 0, 128, 128)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("New_Attack_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("New_Attack_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("New_Attack_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("New_Attack_3")
+}],
+"loop": 0,
+"name": &"Attack",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("New_Dash_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("New_Dash_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("New_Dash_2")
+}],
+"loop": 0,
+"name": &"Dash",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("New_Death_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("New_Death_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("New_Death_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("New_Death_3")
+}],
+"loop": 0,
+"name": &"Death",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("New_Fall_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("New_Fall_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("New_Fall_2")
+}],
+"loop": 0,
+"name": &"Fall",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("New_Idle_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("New_Idle_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("New_Idle_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("New_Idle_3")
+}],
+"loop": 1,
+"name": &"Idle",
+"speed": 4.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("New_Jump_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("New_Jump_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("New_Jump_2")
+}],
+"loop": 0,
+"name": &"Jump",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("New_Jump_Attack_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("New_Jump_Attack_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("New_Jump_Attack_2")
+}],
+"loop": 1,
+"name": &"Jump_Attack",
+"speed": 9.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Frame_181")
+}, {
+"duration": 1.0,
+"texture": SubResource("Frame_182")
+}, {
+"duration": 1.0,
+"texture": SubResource("Frame_183")
+}, {
+"duration": 1.0,
+"texture": SubResource("Frame_184")
+}],
+"loop": 1,
+"name": &"Run",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("New_Run_Attack_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("New_Run_Attack_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("New_Run_Attack_2")
+}],
+"loop": 1,
+"name": &"Run_Attack",
+"speed": 10.0
+}]

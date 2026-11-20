@@ -1,0 +1,153 @@
+[gd_scene format=3 uid="uid://cyuw47svhkqp5"]
+
+[ext_resource type="Script" uid="uid://beog5rq6olsjw" path="res://scenes/ui/hud/hud.gd" id="1"]
+[ext_resource type="Script" path="res://scenes/ui/minimap/minimap.gd" id="minimap_script"]
+[ext_resource type="Script" path="res://scenes/ui/hud/boss_bar.gd" id="boss_bar_script"]
+[ext_resource type="Texture2D" uid="uid://backmjc2ndscn" path="res://assets/ui/branding/gold_chip.svg" id="3_gold"]
+
+[sub_resource type="StyleBoxFlat" id="EnergyBackground"]
+bg_color = Color(0.02, 0.05, 0.13, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.3, 0.65, 0.9, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="EnergyFill"]
+bg_color = Color(0.04, 0.42, 1, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[node name="HUD" type="CanvasLayer" unique_id=1571002918]
+visible = false
+script = ExtResource("1")
+
+[node name="StatusBar" type="CanvasLayer" parent="." unique_id=1071959166]
+layer = 20
+scale = Vector2(1.35, 1.35)
+transform = Transform2D(1.35, 0, 0, 1.35, 0, 0)
+
+[node name="MarginContainer" type="MarginContainer" parent="StatusBar" unique_id=1795375614]
+offset_left = 62.0
+offset_top = 10.0
+offset_right = 246.0
+offset_bottom = 64.0
+mouse_filter = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="StatusBar/MarginContainer" unique_id=1346842770]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Hearts" type="HBoxContainer" parent="StatusBar/MarginContainer/VBoxContainer" unique_id=356051999]
+texture_filter = 1
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="EnergyBar" type="ProgressBar" parent="StatusBar/MarginContainer/VBoxContainer" unique_id=238838854]
+custom_minimum_size = Vector2(184, 10)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("EnergyBackground")
+theme_override_styles/fill = SubResource("EnergyFill")
+max_value = 5.0
+show_percentage = false
+
+[node name="GoldRow" type="HBoxContainer" parent="StatusBar/MarginContainer/VBoxContainer" unique_id=650984943]
+texture_filter = 1
+layout_mode = 2
+tooltip_text = "GOLD"
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="GoldIcon" type="TextureRect" parent="StatusBar/MarginContainer/VBoxContainer/GoldRow" unique_id=2025675925]
+texture_filter = 1
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("3_gold")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="GoldCount" type="Label" parent="StatusBar/MarginContainer/VBoxContainer/GoldRow" unique_id=1381859083]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.945, 0.63, 1)
+theme_override_colors/font_outline_color = Color(0.13, 0.1, 0.16, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 18
+text = "0"
+
+[node name="Margin" type="MarginContainer" parent="." unique_id=1625583352]
+offset_left = 28.0
+offset_top = 192.0
+mouse_filter = 2
+
+[node name="Rows" type="VBoxContainer" parent="Margin" unique_id=1056400843]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="Title" type="Label" parent="Margin/Rows" unique_id=1894401058]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7725, 0.8314, 0.8902, 1)
+theme_override_font_sizes/font_size = 16
+text = "NINE SOLS SAM  /  SAM · ABILITY TEST"
+
+[node name="Controls" type="Label" parent="Margin/Rows" unique_id=411747227]
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "A/D: đi · Space: nhảy · Shift: dash · J/C: chém & dùng · W/S: hướng đánh
+F: hồi máu khi đầy mana · F1: debug · F2: reset lượt test · F4: ẩn chữ"
+
+[node name="Measurements" type="Label" parent="Margin/Rows" unique_id=172382405]
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+
+[node name="Progression" type="Label" parent="Margin/Rows" unique_id=1356057957]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.93, 0.78, 1)
+theme_override_font_sizes/font_size = 16
+text = "Dash: KHÓA · Double Jump: KHÓA · Air Dash: KHÓA"
+
+[node name="Notice" type="Label" parent="Margin/Rows" unique_id=353604872]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_font_sizes/font_size = 18
+
+[node name="MiniMapLayer" type="CanvasLayer" parent="."]
+layer = 20
+
+[node name="MiniMap" type="Control" parent="MiniMapLayer"]
+layout_mode = 3
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -260.0
+offset_top = 14.0
+offset_right = -14.0
+offset_bottom = 126.0
+grow_horizontal = 0
+mouse_filter = 2
+script = ExtResource("minimap_script")
+
+[node name="BossBarLayer" type="CanvasLayer" parent="."]
+layer = 21
+
+[node name="BossBar" type="Control" parent="BossBarLayer"]
+layout_mode = 3
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 10.0
+offset_bottom = 62.0
+grow_horizontal = 2
+mouse_filter = 2
+script = ExtResource("boss_bar_script")

@@ -1,0 +1,114 @@
+[gd_scene format=3 uid="uid://oucbak6hvexk"]
+
+[ext_resource type="Script" path="res://scenes/levels/hanoi_research/hanoi_room_controller.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://m3op2cfmiu6" path="res://assets/Background/R01/R01_Background_FAR.png" id="2_tmnd8"]
+[ext_resource type="PackedScene" path="res://scenes/world/prefabs/terrain_polygon.tscn" id="4"]
+[ext_resource type="Script" path="res://scenes/levels/hanoi_research/zone_backdrop_art.gd" id="43_zbg"]
+[ext_resource type="PackedScene" path="res://scenes/world/prefabs/room_portal.tscn" id="portal_prefab"]
+[ext_resource type="Script" path="res://scenes/levels/hanoi_research/neo_encounter.gd" id="neo_enc"]
+[ext_resource type="Script" path="res://scenes/levels/hanoi_research/neo_hornet_boss.gd" id="neo_boss"]
+
+[sub_resource type="RectangleShape2D" id="BoundaryWallShape"]
+resource_local_to_scene = true
+size = Vector2(80, 1400)
+
+[node name="Hanoi_R05" type="Node2D"]
+script = ExtResource("1")
+room_id = "Hanoi_R05"
+room_title = "R05 — SẢNH THOÁT"
+camera_bounds = Rect2(-680, -1520, 2960, 720)
+
+[node name="Boundaries" type="Node2D" parent="."]
+
+[node name="Khu_R05_SanhThoat" type="Node2D" parent="."]
+
+[node name="R05_CustomBackdrop" type="Node2D" parent="Khu_R05_SanhThoat"]
+z_index = -15
+script = ExtResource("43_zbg")
+zone_type = "R05"
+zone_rect = Rect2(-620, -1920, 2840, 980)
+
+[node name="R05_SkylineFar" type="Sprite2D" parent="Khu_R05_SanhThoat"]
+visible = false
+modulate = Color(0.45, 0.85, 1, 0.55)
+z_index = -14
+position = Vector2(800, -1440)
+scale = Vector2(1.3, 1.8)
+texture = ExtResource("2_tmnd8")
+
+[node name="R05_Title" type="Label" parent="Khu_R05_SanhThoat"]
+visible = false
+offset_left = -580.0
+offset_top = -1895.0
+offset_right = 1620.0
+offset_bottom = -1835.0
+theme_override_colors/font_color = Color(0.35, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 24
+text = "R05 — SẢNH THOÁT"
+
+[node name="R05_Floor" parent="Khu_R05_SanhThoat" instance=ExtResource("4")]
+polygon = PackedVector2Array(-620, -1000, 2220, -1000, 2220, -880, -620, -880)
+fill_color = Color(0.08, 0.13, 0.2, 1)
+border_color = Color(0.28, 0.76, 0.96, 1)
+
+[node name="R05_Ceiling" parent="Khu_R05_SanhThoat" instance=ExtResource("4")]
+polygon = PackedVector2Array(-680, -1520, 2280, -1520, 2280, -1460, -680, -1460)
+fill_color = Color(0.08, 0.13, 0.2, 1)
+border_color = Color(0.28, 0.76, 0.96, 1)
+
+[node name="R05_LeftWall_Upper" parent="Khu_R05_SanhThoat" instance=ExtResource("4")]
+polygon = PackedVector2Array(-680, -1460, -620, -1460, -620, -1220, -680, -1220)
+fill_color = Color(0.08, 0.13, 0.2, 1)
+border_color = Color(0.28, 0.76, 0.96, 1)
+
+[node name="R05_LeftWall_Lower" parent="Khu_R05_SanhThoat" instance=ExtResource("4")]
+polygon = PackedVector2Array(-680, -1000, -620, -1000, -620, -880, -680, -880)
+fill_color = Color(0.08, 0.13, 0.2, 1)
+border_color = Color(0.28, 0.76, 0.96, 1)
+
+[node name="R05_RightWall_Upper" parent="Khu_R05_SanhThoat" instance=ExtResource("4")]
+polygon = PackedVector2Array(2220, -1460, 2280, -1460, 2280, -1190, 2220, -1190)
+fill_color = Color(0.08, 0.13, 0.2, 1)
+border_color = Color(0.28, 0.76, 0.96, 1)
+
+[node name="R05_RightWall_Lower" parent="Khu_R05_SanhThoat" instance=ExtResource("4")]
+polygon = PackedVector2Array(2220, -1000, 2280, -1000, 2280, -880, 2220, -880)
+fill_color = Color(0.08, 0.13, 0.2, 1)
+border_color = Color(0.28, 0.76, 0.96, 1)
+
+[node name="NeoHornetBoss" type="CharacterBody2D" parent="Khu_R05_SanhThoat"]
+z_index = 2
+position = Vector2(800, -1000)
+script = ExtResource("neo_boss")
+
+[node name="NeoEncounter" type="Node" parent="Khu_R05_SanhThoat"]
+script = ExtResource("neo_enc")
+neo_boss_path = NodePath("../NeoHornetBoss")
+
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="default" type="Marker2D" parent="Spawns"]
+position = Vector2(2040, -1056)
+
+[node name="from_r03" type="Marker2D" parent="Spawns"]
+position = Vector2(2040, -1056)
+
+[node name="from_r04" type="Marker2D" parent="Spawns"]
+position = Vector2(2040, -1056)
+
+[node name="from_city" type="Marker2D" parent="Spawns"]
+position = Vector2(-500, -1056)
+
+[node name="Portals" type="Node2D" parent="."]
+
+[node name="Portal_To_City" parent="Portals" instance=ExtResource("portal_prefab")]
+position = Vector2(-600, -1110)
+size = Vector2(80, 220)
+target_room = "Town"
+entry_marker = "left1"
+
+[node name="Portal_To_R03" parent="Portals" instance=ExtResource("portal_prefab")]
+position = Vector2(2180, -1090)
+size = Vector2(80, 200)
+target_room = "Hanoi_R03"
+entry_marker = "from_r05"

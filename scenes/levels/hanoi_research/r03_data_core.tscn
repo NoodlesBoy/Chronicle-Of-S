@@ -1,0 +1,239 @@
+[gd_scene format=3 uid="uid://ep10j8s4762x"]
+
+[ext_resource type="Script" uid="uid://bjlbjpwbr47tq" path="res://scenes/levels/hanoi_research/hanoi_room_controller.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/world/platform/platform.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/world/prefabs/terrain_polygon.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/world/prefabs/boss_gate.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://scenes/progression/checkpoint/checkpoint.tscn" id="12"]
+[ext_resource type="PackedScene" path="res://scenes/monster/placements/r03_data_core_monsters.tscn" id="18"]
+[ext_resource type="PackedScene" path="res://scenes/levels/hanoi_research/climb_ladder.tscn" id="35_lad"]
+[ext_resource type="PackedScene" path="res://scenes/levels/hanoi_research/data_terminal.tscn" id="39_term"]
+[ext_resource type="Script" path="res://scenes/levels/hanoi_research/r03_parallax.gd" id="43_zbg"]
+[ext_resource type="Script" uid="uid://doo7c5ivvvf7r" path="res://scenes/levels/hanoi_research/r03_hidden_zone.gd" id="46_r03hz"]
+[ext_resource type="Script" uid="uid://hu8eb3awcbxh" path="res://scenes/levels/hanoi_research/r03_elevator_reception.gd" id="53_elevrec"]
+[ext_resource type="Script" uid="uid://dwxddmcfwdu3y" path="res://scenes/levels/hanoi_research/r03_data_gate.gd" id="55_datagate"]
+[ext_resource type="PackedScene" path="res://scenes/world/prefabs/room_portal.tscn" id="portal_prefab"]
+
+[node name="Hanoi_R03" type="Node2D" unique_id=2009659892]
+script = ExtResource("1")
+kcc_dialogue_lines = PackedStringArray()
+room_id = "Hanoi_R03"
+room_title = "R03 — TRUNG TÂM DỮ LIỆU"
+camera_bounds = Rect2(40, -820, 3560, 1180)
+
+[node name="Boundaries" type="Node2D" parent="." unique_id=729784056]
+
+[node name="Khu_R03_TrungTamDuLieu" type="Node2D" parent="." unique_id=2057252956]
+
+[node name="R03_HiddenZone" type="Node2D" parent="Khu_R03_TrungTamDuLieu" unique_id=201910311]
+script = ExtResource("46_r03hz")
+
+[node name="R03_CustomBackdrop" type="Node2D" parent="Khu_R03_TrungTamDuLieu" unique_id=1698642180]
+texture_filter = 1
+z_index = -15
+script = ExtResource("43_zbg")
+zone_type = "R03"
+zone_rect = Rect2(40, -820, 3560, 1100)
+
+[node name="R03_Title" type="Label" parent="Khu_R03_TrungTamDuLieu" unique_id=914275622]
+visible = false
+offset_left = 820.0
+offset_top = -795.0
+offset_right = 2620.0
+offset_bottom = -735.0
+theme_override_colors/font_color = Color(0.35, 0.95, 0.65, 1)
+theme_override_font_sizes/font_size = 24
+text = "R03 — TRUNG TÂM DỮ LIỆU"
+
+[node name="R03_FloorLeft" parent="Khu_R03_TrungTamDuLieu" unique_id=1391611675 instance=ExtResource("4")]
+polygon = PackedVector2Array(40, 220, 1280, 220, 1280, 320, 40, 320)
+fill_color = Color(0.06, 0.14, 0.22, 1)
+border_color = Color(0.28, 0.88, 0.68, 1)
+
+[node name="R03_UpperFloorLeft_ToR05" parent="Khu_R03_TrungTamDuLieu" unique_id=1391611676 instance=ExtResource("4")]
+polygon = PackedVector2Array(40, -350, 880, -350, 880, -300, 40, -300)
+fill_color = Color(0.06, 0.14, 0.22, 1)
+border_color = Color(0.28, 0.88, 0.68, 1)
+
+[node name="R03_LeftWall_Upper" parent="Khu_R03_TrungTamDuLieu" unique_id=1391611677 instance=ExtResource("4")]
+polygon = PackedVector2Array(-20, -820, 40, -820, 40, -540, -20, -540)
+fill_color = Color(0.06, 0.14, 0.22, 1)
+border_color = Color(0.28, 0.88, 0.68, 1)
+
+[node name="R03_LeftWall_Lower" parent="Khu_R03_TrungTamDuLieu" unique_id=1391611678 instance=ExtResource("4")]
+polygon = PackedVector2Array(-20, -350, 40, -350, 40, 320, -20, 320)
+fill_color = Color(0.06, 0.14, 0.22, 1)
+border_color = Color(0.28, 0.88, 0.68, 1)
+
+[node name="R03_CeilingLeft" parent="Khu_R03_TrungTamDuLieu" unique_id=1391611679 instance=ExtResource("4")]
+polygon = PackedVector2Array(-20, -820, 3400, -820, 3400, -760, -20, -760)
+fill_color = Color(0.06, 0.14, 0.22, 1)
+border_color = Color(0.28, 0.88, 0.68, 1)
+
+[node name="R03_CeilingRight" parent="Khu_R03_TrungTamDuLieu" unique_id=1391611680 instance=ExtResource("4")]
+polygon = PackedVector2Array(3560, -820, 3620, -820, 3620, -760, 3560, -760)
+fill_color = Color(0.06, 0.14, 0.22, 1)
+border_color = Color(0.28, 0.88, 0.68, 1)
+
+[node name="R03_RightWall_Upper" parent="Khu_R03_TrungTamDuLieu" unique_id=1391611681 instance=ExtResource("4")]
+polygon = PackedVector2Array(3560, -760, 3620, -760, 3620, 30, 3560, 30)
+fill_color = Color(0.06, 0.14, 0.22, 1)
+border_color = Color(0.28, 0.88, 0.68, 1)
+
+[node name="R03_RightWall_Lower" parent="Khu_R03_TrungTamDuLieu" unique_id=1391611682 instance=ExtResource("4")]
+polygon = PackedVector2Array(3560, 220, 3620, 220, 3620, 320, 3560, 320)
+fill_color = Color(0.06, 0.14, 0.22, 1)
+border_color = Color(0.28, 0.88, 0.68, 1)
+
+[node name="R03_FloorRight" parent="Khu_R03_TrungTamDuLieu" unique_id=836795531 instance=ExtResource("4")]
+polygon = PackedVector2Array(1440, 220, 3560, 220, 3560, 320, 1440, 320)
+fill_color = Color(0.06, 0.14, 0.22, 1)
+border_color = Color(0.28, 0.88, 0.68, 1)
+
+[node name="R03_ElevatorReception" type="Node2D" parent="Khu_R03_TrungTamDuLieu" unique_id=177764694]
+z_index = -2
+position = Vector2(1360, 220)
+script = ExtResource("53_elevrec")
+
+[node name="R03_StepLeft_1" parent="Khu_R03_TrungTamDuLieu" unique_id=647347594 instance=ExtResource("3")]
+position = Vector2(1520, 135)
+size = Vector2(220, 24)
+fill_color = Color(0.14, 0.24, 0.36, 1)
+
+[node name="R03_StepLeft_2" parent="Khu_R03_TrungTamDuLieu" unique_id=1239026023 instance=ExtResource("3")]
+position = Vector2(1320, 50)
+size = Vector2(220, 24)
+fill_color = Color(0.14, 0.24, 0.36, 1)
+
+[node name="R03_StepLeft_3" parent="Khu_R03_TrungTamDuLieu" unique_id=1622812217 instance=ExtResource("3")]
+position = Vector2(1500, -35)
+size = Vector2(220, 24)
+fill_color = Color(0.14, 0.24, 0.36, 1)
+
+[node name="R03_Platform_Term1_HighLeft" parent="Khu_R03_TrungTamDuLieu" unique_id=1070055896 instance=ExtResource("3")]
+position = Vector2(1140, -120)
+size = Vector2(380, 28)
+fill_color = Color(0.16, 0.28, 0.42, 1)
+
+[node name="R03_EnergyChamber_Roof" parent="Khu_R03_TrungTamDuLieu" unique_id=1756057725 instance=ExtResource("3")]
+position = Vector2(2040, -30)
+size = Vector2(316, 26)
+drop_through_enabled = false
+fill_color = Color(0.12, 0.28, 0.38, 1)
+
+[node name="R03_StepRight_Low" parent="Khu_R03_TrungTamDuLieu" unique_id=659139625 instance=ExtResource("3")]
+position = Vector2(2360, 135)
+size = Vector2(220, 24)
+fill_color = Color(0.14, 0.24, 0.36, 1)
+
+[node name="R03_StepRight_1" parent="Khu_R03_TrungTamDuLieu" unique_id=379308468 instance=ExtResource("3")]
+position = Vector2(2697, 80)
+size = Vector2(220, 24)
+fill_color = Color(0.14, 0.24, 0.36, 1)
+
+[node name="R03_StepRight_2" parent="Khu_R03_TrungTamDuLieu" unique_id=171046296 instance=ExtResource("3")]
+position = Vector2(2888, -18)
+size = Vector2(220, 24)
+fill_color = Color(0.14, 0.24, 0.36, 1)
+
+[node name="R03_Platform_Term3_HighRight" parent="Khu_R03_TrungTamDuLieu" unique_id=1608276938 instance=ExtResource("3")]
+position = Vector2(2580, -120)
+size = Vector2(420, 28)
+fill_color = Color(0.16, 0.28, 0.42, 1)
+
+[node name="R03_Platform_GateToR04" parent="Khu_R03_TrungTamDuLieu" unique_id=790152257 instance=ExtResource("3")]
+position = Vector2(3240, -120)
+size = Vector2(620, 28)
+fill_color = Color(0.18, 0.32, 0.48, 1)
+
+[node name="R03_Checkpoint_FirstSave" parent="Khu_R03_TrungTamDuLieu" unique_id=1275893889 instance=ExtResource("12")]
+position = Vector2(980, 220)
+checkpoint_id = "R03_TRAM_LUU_DAU_TIEN"
+answers = PackedStringArray("Samsung", "Nokia", "Sony", "LG")
+
+[node name="R03_DataTerminal_1" parent="Khu_R03_TrungTamDuLieu" unique_id=1374626422 instance=ExtResource("39_term")]
+position = Vector2(1140, -156)
+custom_pickup_lines = PackedStringArray()
+
+[node name="R03_DataTerminal_2" parent="Khu_R03_TrungTamDuLieu" unique_id=401068469 instance=ExtResource("39_term")]
+position = Vector2(260, -56)
+terminal_index = 2
+custom_pickup_lines = PackedStringArray()
+
+[node name="R03_DataTerminal_3" parent="Khu_R03_TrungTamDuLieu" unique_id=748523970 instance=ExtResource("39_term")]
+position = Vector2(2580, -156)
+terminal_index = 3
+custom_pickup_lines = PackedStringArray()
+
+[node name="R03_HTC_DoorLabel" type="Label" parent="Khu_R03_TrungTamDuLieu" unique_id=960613327]
+offset_left = 3180.0
+offset_top = 24.0
+offset_right = 3490.0
+offset_bottom = 52.0
+theme_override_colors/font_color = Color(1, 0.45, 0.5, 0.92)
+theme_override_font_sizes/font_size = 12
+text = "VÀO PHÒNG LƯU TRỮ HTC ONE M7 →"
+horizontal_alignment = 2
+
+[node name="R03_LockedGate_ToR04" parent="Khu_R03_TrungTamDuLieu" unique_id=1961669610 instance=ExtResource("6")]
+texture_filter = 1
+position = Vector2(3040, -250)
+script = ExtResource("55_datagate")
+size = Vector2(56, 240)
+gate_height = 240.0
+boss_id = "r03_all_terminals"
+gate_title = "CỔNG KHÓA KEYCARD R03"
+
+[node name="R03_Ladder_ToR04" parent="Khu_R03_TrungTamDuLieu" unique_id=34428231 instance=ExtResource("35_lad")]
+position = Vector2(3480, -460)
+height = 650.0
+ladder_height = 650.0
+
+[node name="R03_StepLeft_4" parent="Khu_R03_TrungTamDuLieu" unique_id=109920285 instance=ExtResource("3")]
+position = Vector2(1354, 245)
+fill_color = Color(0.14, 0.24, 0.36, 1)
+
+[node name="MonsterPlacements" parent="." unique_id=1926164799 instance=ExtResource("18")]
+
+[node name="Spawns" type="Node2D" parent="." unique_id=2126224310]
+
+[node name="default" type="Marker2D" parent="Spawns" unique_id=24746644]
+position = Vector2(1500, 164)
+
+[node name="from_r02" type="Marker2D" parent="Spawns" unique_id=602793690]
+position = Vector2(1500, 164)
+
+[node name="from_r04" type="Marker2D" parent="Spawns" unique_id=510556805]
+position = Vector2(3480, -170)
+
+[node name="from_htc" type="Marker2D" parent="Spawns" unique_id=709788197]
+position = Vector2(3360, 164)
+
+[node name="from_r05" type="Marker2D" parent="Spawns" unique_id=709788198]
+position = Vector2(160, -406)
+
+[node name="Portals" type="Node2D" parent="." unique_id=1110287260]
+
+[node name="Portal_To_R02" parent="Portals" unique_id=848525872 instance=ExtResource("portal_prefab")]
+position = Vector2(1360, 280)
+target_room = "Hanoi_R02"
+entry_marker = "from_r03"
+size = Vector2(160, 60)
+
+[node name="Portal_To_R04" parent="Portals" unique_id=940445875 instance=ExtResource("portal_prefab")]
+position = Vector2(3480, -600)
+target_room = "Hanoi_R04"
+entry_marker = "from_r03"
+size = Vector2(160, 60)
+
+[node name="Portal_To_HTC_Boss" parent="Portals" unique_id=1908761801 instance=ExtResource("portal_prefab")]
+position = Vector2(3641, 127)
+target_room = "Hanoi_R03_HTC"
+entry_marker = "from_r03"
+size = Vector2(80, 200)
+
+[node name="Portal_To_R05" parent="Portals" unique_id=1908761802 instance=ExtResource("portal_prefab")]
+position = Vector2(60, -450)
+target_room = "Hanoi_R05"
+entry_marker = "from_r03"
+size = Vector2(80, 200)

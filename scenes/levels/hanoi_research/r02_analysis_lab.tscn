@@ -1,0 +1,189 @@
+[gd_scene format=3 uid="uid://6m6ecpyu352v"]
+
+[ext_resource type="Script" uid="uid://bjlbjpwbr47tq" path="res://scenes/levels/hanoi_research/hanoi_room_controller.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/world/platform/platform.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/world/prefabs/terrain_polygon.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/world/prefabs/spike_hazard.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/progression/checkpoint/checkpoint.tscn" id="12"]
+[ext_resource type="PackedScene" path="res://scenes/monster/placements/r02_analysis_lab_monsters.tscn" id="19"]
+[ext_resource type="PackedScene" path="res://scenes/levels/hanoi_research/research_data.tscn" id="34_data"]
+[ext_resource type="PackedScene" path="res://scenes/levels/hanoi_research/climb_ladder.tscn" id="35_lad"]
+[ext_resource type="PackedScene" path="res://scenes/levels/hanoi_research/moving_platform.tscn" id="36_mplat"]
+[ext_resource type="PackedScene" path="res://scenes/levels/hanoi_research/timed_laser.tscn" id="37_laser"]
+[ext_resource type="Script" uid="uid://t2vw31ejcfiw" path="res://scenes/levels/hanoi_research/zone_backdrop_art.gd" id="43_zbg"]
+[ext_resource type="Script" uid="uid://cgx0vyakdn4bs" path="res://scenes/levels/hanoi_research/r02_secret_well.gd" id="51_well"]
+[ext_resource type="Script" uid="uid://y7isyumpvn6x" path="res://scenes/levels/hanoi_research/r02_checkpoint_intro.gd" id="52_cp_intro"]
+[ext_resource type="PackedScene" path="res://scenes/world/prefabs/room_portal.tscn" id="portal_prefab"]
+
+[node name="Hanoi_R02" type="Node2D" unique_id=1937268584]
+script = ExtResource("1")
+kcc_dialogue_lines = PackedStringArray()
+room_id = "Hanoi_R02"
+room_title = "R02 — HÀNH LANG PHÂN TÍCH"
+camera_bounds = Rect2(960, 320, 2580, 1100)
+
+[node name="Boundaries" type="Node2D" parent="." unique_id=167987837]
+
+[node name="Khu_R02_HanhLangPhanTich" type="Node2D" parent="." unique_id=1256844024]
+
+[node name="R02_CustomBackdrop" type="Node2D" parent="Khu_R02_HanhLangPhanTich" unique_id=1920342082]
+z_index = -15
+script = ExtResource("43_zbg")
+zone_type = "R02"
+zone_rect = Rect2(1180, 360, 2320, 940)
+
+[node name="R02_Title" type="Label" parent="Khu_R02_HanhLangPhanTich" unique_id=1468348384]
+visible = false
+offset_left = 1220.0
+offset_top = 385.0
+offset_right = 2780.0
+offset_bottom = 445.0
+theme_override_colors/font_color = Color(0.35, 0.95, 0.82, 1)
+theme_override_font_sizes/font_size = 24
+text = "R02 — HÀNH LANG PHÂN TÍCH"
+
+[node name="R02_FloorRight" parent="Khu_R02_HanhLangPhanTich" unique_id=507612292 instance=ExtResource("4")]
+polygon = PackedVector2Array(3120, 1140, 3500, 1140, 3500, 1340, 3120, 1340)
+fill_color = Color(0.06, 0.14, 0.16, 1)
+border_color = Color(0.28, 0.9, 0.78, 1)
+
+[node name="R02_SpikePitBottom" parent="Khu_R02_HanhLangPhanTich" unique_id=995313286 instance=ExtResource("4")]
+polygon = PackedVector2Array(2860, 1210, 3120, 1210, 3120, 1340, 2860, 1340)
+fill_color = Color(0.14, 0.06, 0.08, 1)
+border_color = Color(0.95, 0.28, 0.32, 1)
+
+[node name="R02_SpikePit" parent="Khu_R02_HanhLangPhanTich" unique_id=1122603190 instance=ExtResource("7")]
+position = Vector2(2990, 1192)
+size = Vector2(250, 28)
+
+[node name="R02_FloorMid" parent="Khu_R02_HanhLangPhanTich" unique_id=1012542444 instance=ExtResource("4")]
+polygon = PackedVector2Array(1840, 1140, 2860, 1140, 2860, 1420, 1840, 1420)
+fill_color = Color(0.06, 0.14, 0.16, 1)
+border_color = Color(0.28, 0.9, 0.78, 1)
+
+[node name="R02_FloorLeft_LadderBase" parent="Khu_R02_HanhLangPhanTich" unique_id=1443726519 instance=ExtResource("4")]
+position = Vector2(-10, 93)
+polygon = PackedVector2Array(960, 1140, 1580, 1140, 1580, 1205, 960, 1205)
+fill_color = Color(0.06, 0.14, 0.16, 1)
+border_color = Color(0.28, 0.9, 0.78, 1)
+
+[node name="R02_LeftWall" parent="Khu_R02_HanhLangPhanTich" unique_id=1952555792 instance=ExtResource("4")]
+polygon = PackedVector2Array(1140, 340, 1200, 340, 1200, 1300, 1140, 1300)
+fill_color = Color(0.05, 0.11, 0.13, 1)
+border_color = Color(0.22, 0.72, 0.65, 1)
+
+[node name="R02_CeilingLeft" parent="Khu_R02_HanhLangPhanTich" unique_id=1952555793 instance=ExtResource("4")]
+polygon = PackedVector2Array(1140, 340, 1280, 340, 1280, 400, 1140, 400)
+fill_color = Color(0.05, 0.11, 0.13, 1)
+border_color = Color(0.22, 0.72, 0.65, 1)
+
+[node name="R02_CeilingRight" parent="Khu_R02_HanhLangPhanTich" unique_id=1952555795 instance=ExtResource("4")]
+polygon = PackedVector2Array(1440, 340, 3560, 340, 3560, 400, 1440, 400)
+fill_color = Color(0.05, 0.11, 0.13, 1)
+border_color = Color(0.22, 0.72, 0.65, 1)
+
+[node name="R02_RightWall_Upper" parent="Khu_R02_HanhLangPhanTich" unique_id=1952555796 instance=ExtResource("4")]
+polygon = PackedVector2Array(3500, 400, 3560, 400, 3560, 970, 3500, 970)
+fill_color = Color(0.05, 0.11, 0.13, 1)
+border_color = Color(0.22, 0.72, 0.65, 1)
+
+[node name="R02_RightWall_Lower" parent="Khu_R02_HanhLangPhanTich" unique_id=1952555797 instance=ExtResource("4")]
+polygon = PackedVector2Array(3500, 1140, 3560, 1140, 3560, 1340, 3500, 1340)
+fill_color = Color(0.05, 0.11, 0.13, 1)
+border_color = Color(0.22, 0.72, 0.65, 1)
+
+[node name="R02_MovingPlatform_Horiz" parent="Khu_R02_HanhLangPhanTich" unique_id=476259116 instance=ExtResource("36_mplat")]
+position = Vector2(3080, 1025)
+move_offset = Vector2(-210, 0)
+cycle_duration = 3.0
+platform_size = Vector2(180, 24)
+
+[node name="R02_StepToArcher" parent="Khu_R02_HanhLangPhanTich" unique_id=597081340 instance=ExtResource("3")]
+position = Vector2(2760, 1075)
+size = Vector2(140, 22)
+fill_color = Color(0.12, 0.28, 0.3, 1)
+
+[node name="R02_UpperPlatform_Archer" parent="Khu_R02_HanhLangPhanTich" unique_id=1928090483 instance=ExtResource("3")]
+position = Vector2(2350, 1020)
+size = Vector2(360, 24)
+fill_color = Color(0.12, 0.28, 0.3, 1)
+
+[node name="R02_LaserIntermittent" parent="Khu_R02_HanhLangPhanTich" unique_id=1765583066 instance=ExtResource("37_laser")]
+position = Vector2(2660, 995)
+size = Vector2(24, 290)
+beam_length = 290.0
+on_duration = 1.8
+off_duration = 2.2
+instant_kill = true
+
+[node name="R02_Checkpoint_HanhLang" parent="Khu_R02_HanhLangPhanTich" unique_id=1187982633 instance=ExtResource("12")]
+position = Vector2(2350, 1008)
+checkpoint_id = "R02_CHECKPOINT_HANH_LANG"
+question = "Thương hiệu Samsung có nguồn gốc từ quốc gia nào?"
+answers = PackedStringArray("Hàn Quốc", "Nhật Bản", "Mỹ", "Anh")
+success_message = "Chính xác! Đã lưu tiến trình tại Hành Lang R02 và phục hồi thể lực!"
+
+[node name="R02_Ladder_ToR03" parent="Khu_R02_HanhLangPhanTich" unique_id=1831072692 instance=ExtResource("35_lad")]
+position = Vector2(1362, 750)
+
+[node name="R02_Well_SpikeBase" parent="Khu_R02_HanhLangPhanTich" unique_id=271163820 instance=ExtResource("4")]
+polygon = PackedVector2Array(1580, 1225, 1710, 1225, 1710, 1380, 1580, 1380)
+fill_color = Color(0.14, 0.06, 0.08, 1)
+border_color = Color(0.95, 0.28, 0.32, 1)
+
+[node name="R02_Well_Spikes" parent="Khu_R02_HanhLangPhanTich" unique_id=1508688968 instance=ExtResource("7")]
+position = Vector2(1645, 1215)
+size = Vector2(120, 24)
+
+[node name="R02_SecretWell" type="Node2D" parent="Khu_R02_HanhLangPhanTich" unique_id=831755518]
+z_index = 2
+script = ExtResource("51_well")
+
+[node name="R02_LaserIntermittent2" parent="Khu_R02_HanhLangPhanTich" unique_id=1105101575 instance=ExtResource("37_laser")]
+position = Vector2(2040, 995)
+size = Vector2(24, 290)
+beam_length = 290.0
+on_duration = 1.8
+off_duration = 2.2
+instant_kill = true
+
+[node name="MonsterPlacements" parent="." unique_id=1930623996 instance=ExtResource("19")]
+
+[node name="R02_CheckpointIntro" type="Node" parent="." unique_id=881927364 node_paths=PackedStringArray("checkpoint_node")]
+script = ExtResource("52_cp_intro")
+checkpoint_node = NodePath("../Khu_R02_HanhLangPhanTich/R02_Checkpoint_HanhLang")
+dialogue_lines = PackedStringArray("Phù..Thấy cậu an toàn vượt qua lũ Robot tôi mừng quá. Chiến đấu với lũ robot đó chắc hẳn cậu cũng mệt rồi đúng không? Hãy ghé vào checkpoint trước mặt để lưu lại tiến trình và nghỉ ngơi nhé!", "Ah quên mất, để đảm bảo không có kẻ xấu nào lợi dụng được checkpoint, tôi đã thêm vào hệ thống bảo mật, cậu phải trả lời 1 câu hỏi trắc nghiệm nhỏ trước khi dùng checkpoint đó!")
+
+[node name="Spawns" type="Node2D" parent="." unique_id=703470035]
+
+[node name="default" type="Marker2D" parent="Spawns" unique_id=1565301156]
+position = Vector2(3440, 1084)
+
+[node name="from_r01" type="Marker2D" parent="Spawns" unique_id=294731861]
+position = Vector2(3440, 1084)
+
+[node name="from_r03" type="Marker2D" parent="Spawns" unique_id=1141036060]
+position = Vector2(1360, 480)
+
+[node name="from_secret" type="Marker2D" parent="Spawns" unique_id=2133520574]
+position = Vector2(1890, 1084)
+
+[node name="Portals" type="Node2D" parent="." unique_id=743908737]
+
+[node name="Portal_To_R01" parent="Portals" unique_id=665811019 instance=ExtResource("portal_prefab")]
+position = Vector2(3520, 1070)
+target_room = "Hanoi_MiniBoss1"
+entry_marker = "from_r02"
+size = Vector2(60, 200)
+
+[node name="Portal_To_R03" parent="Portals" unique_id=1456956090 instance=ExtResource("portal_prefab")]
+position = Vector2(1360, 300)
+target_room = "Hanoi_R03"
+entry_marker = "from_r02"
+size = Vector2(160, 80)
+
+[node name="Portal_To_Secret" parent="Portals" unique_id=1048302289 instance=ExtResource("portal_prefab")]
+position = Vector2(1775, 1250)
+target_room = "Hanoi_R02_Secret"
+entry_marker = "from_r02"
+size = Vector2(120, 60)

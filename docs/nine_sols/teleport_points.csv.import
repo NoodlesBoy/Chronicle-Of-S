@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://c86klkdm6ttva"
+
+[deps]
+
+files=["res://docs/nine_sols/teleport_points.name.translation", "res://docs/nine_sols/teleport_points.saveID.translation", "res://docs/nine_sols/teleport_points.unlockedByDefault.translation", "res://docs/nine_sols/teleport_points.titleTerm.translation", "res://docs/nine_sols/teleport_points.actNum.translation", "res://docs/nine_sols/teleport_points.sceneName.translation", "res://docs/nine_sols/teleport_points.sceneGuid.translation", "res://docs/nine_sols/teleport_points.posX.translation", "res://docs/nine_sols/teleport_points.posY.translation", "res://docs/nine_sols/teleport_points.mapDataPathID.translation", "res://docs/nine_sols/teleport_points.mapDataName.translation"]
+
+source_file="res://docs/nine_sols/teleport_points.csv"
+dest_files=["res://docs/nine_sols/teleport_points.name.translation", "res://docs/nine_sols/teleport_points.saveID.translation", "res://docs/nine_sols/teleport_points.unlockedByDefault.translation", "res://docs/nine_sols/teleport_points.titleTerm.translation", "res://docs/nine_sols/teleport_points.actNum.translation", "res://docs/nine_sols/teleport_points.sceneName.translation", "res://docs/nine_sols/teleport_points.sceneGuid.translation", "res://docs/nine_sols/teleport_points.posX.translation", "res://docs/nine_sols/teleport_points.posY.translation", "res://docs/nine_sols/teleport_points.mapDataPathID.translation", "res://docs/nine_sols/teleport_points.mapDataName.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true
