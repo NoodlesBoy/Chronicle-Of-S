@@ -15,20 +15,30 @@ func _ready() -> void:
 		_waypoints = $MocLoTrinh.get_children()
 	var gm := get_node_or_null("/root/GameManager")
 	if gm != null and not required_skill.is_empty():
-		gm.unlocked_skills.clear()
+		var temp_skills: Dictionary = {}
 		match required_skill:
 			"dash":
-				gm.unlocked_skills["dash"] = true
+				temp_skills["dash"] = true
 			"double_jump":
-				gm.unlocked_skills["dash"] = true
-				gm.unlocked_skills["double_jump"] = true
+				temp_skills["dash"] = true
+				temp_skills["double_jump"] = true
 			"air_dash":
-				gm.unlocked_skills["dash"] = true
-				gm.unlocked_skills["double_jump"] = true
-				gm.unlocked_skills["air_dash"] = true
+				temp_skills["dash"] = true
+				temp_skills["double_jump"] = true
+				temp_skills["air_dash"] = true
 			_:
-				gm.unlocked_skills[required_skill] = true
-		gm.skills_changed.emit()
+				temp_skills[required_skill] = true
+		if gm.has_method("set_trial_temp_skills"):
+			gm.set_trial_temp_skills(temp_skills)
+
+func _exit_tree() -> void:
+	if Engine.is_editor_hint():
+		return
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null:
+		if gm.has_method("clear_trial_temp_skills"):
+			gm.clear_trial_temp_skills()
+		gm.in_skill_trial = false
 
 func _physics_process(_dt: float) -> void:
 	if Engine.is_editor_hint():
