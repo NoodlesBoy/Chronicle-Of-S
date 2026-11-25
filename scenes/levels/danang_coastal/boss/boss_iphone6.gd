@@ -97,6 +97,7 @@ func _ready() -> void:
 	if hitbox:
 		hitbox.body_entered.connect(_on_hitbox_body_entered)
 	_update_hud()
+	preload("res://scenes/vfx/boss_feedback.gd").attach(self)
 
 	var intro_done := gm != null and bool(gm.get_meta("boss_iphone6_intro_done", false))
 	if not intro_done:

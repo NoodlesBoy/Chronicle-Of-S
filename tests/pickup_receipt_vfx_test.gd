@@ -7,9 +7,31 @@ func run() -> void:
 	var path := "res://scenes/vfx/environment/pickup_receipt.gd"
 	if not ResourceLoader.exists(path):
 		push_error("Need finite clean receipt replacing the old expanding aura"); quit(1); return
+	var probe = load(path).new()
+	if not probe.has_method("fragment_progress"):
+		probe.free()
+		push_error("Pickup fragments need staggered arrival instead of all reaching Sam together")
+		quit(1); return
+	check(probe.fragment_progress(0,0.65) == 1.0 and probe.fragment_progress(6,0.65) < 1.0,"First fragment arrives while the last is still travelling")
+	check(probe.fragment_progress(6,0.95) == 1.0,"All fragments settle before the receipt expires")
+	check(probe.fragment_progress(6,0.0) == 0.0,"Delayed fragments stay at their source until launch")
+	if not probe.has_method("fragment_tip_points"):
+		probe.free(); push_error("Pickup tips must skip collapsed and subpixel travel")
+		quit(1); return
+	check(probe.fragment_tip_points(Vector2(14.8601904,-17),Vector2(14.8601904,-17),1.0).is_empty(),"Coincident eased head/tail cannot produce a shard polygon")
+	check(probe.fragment_tip_points(Vector2(0.000001,0),Vector2.ZERO,1.0).is_empty(),"Subpixel travel stays silent instead of normalizing an unstable direction")
+	check(probe.fragment_tip_points(Vector2(5,0),Vector2.ZERO,1.0).size() == 4,"Visible moving fragments still have a four-point tip")
+	probe.free()
 	var gm = root.get_node("GameManager")
 	var world := Node2D.new(); root.add_child(world); current_scene = world
 	var actor := Node2D.new(); actor.add_to_group("player"); actor.position = Vector2(120,40); world.add_child(actor)
+	# Eased launch may still round to the exact source at this positive phase.
+	var original_position := actor.position
+	actor.position = Vector2(20,0)
+	var edge_cue = load(path).new(); actor.add_child(edge_cue)
+	edge_cue.set_process(false); edge_cue.age = 0.036008; edge_cue.queue_redraw()
+	await process_frame; await process_frame
+	edge_cue.free(); actor.position = original_position
 	var original_gold: int = gm.gold
 	var pickups: Array[Node] = []
 	for kind in ["research_data", "experimental_gloves", "ultimate_core", "gold_chest"]:

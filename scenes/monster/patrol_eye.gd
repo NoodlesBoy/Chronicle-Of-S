@@ -31,6 +31,7 @@ var _player: CharacterBody2D
 
 
 func _ready() -> void:
+	preload("res://scenes/vfx/combat_actor_vfx.gd").attach(self, "patrol_eye")
 	_origin = global_position
 
 
@@ -123,6 +124,7 @@ func receive_hit(damage: int, _direction: Vector2, _point: Vector2) -> bool:
 		return false
 
 	_hits_remaining -= 1
+	get_node("CombatVFX").accepted_hit(_direction, _point, _hits_remaining == 0)
 	if _hits_remaining == 0:
 		get_node("/root/GameManager").play_sfx("monster_small_death",0.025,global_position)
 		set_physics_process(false)

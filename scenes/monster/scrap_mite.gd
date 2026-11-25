@@ -20,6 +20,7 @@ var _hits_remaining := 9
 
 
 func _ready() -> void:
+	preload("res://scenes/vfx/combat_actor_vfx.gd").attach(self, "scrap_mite")
 	_hits_remaining = max_health
 	_spawn_x = global_position.x
 	if starts_facing_left:
@@ -48,6 +49,7 @@ func receive_hit(damage: int, _direction: Vector2, _point: Vector2) -> bool:
 		return false
 
 	_hits_remaining = maxi(0, _hits_remaining - damage)
+	get_node("CombatVFX").accepted_hit(_direction, _point, _hits_remaining == 0)
 	if _hits_remaining == 0:
 		get_node("/root/GameManager").play_sfx("monster_small_death",0.025,global_position)
 		set_physics_process(false)

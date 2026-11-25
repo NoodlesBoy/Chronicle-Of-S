@@ -217,16 +217,19 @@ static func dust_burst() -> GPUParticles2D:
 	return fx
 
 static func run_dust() -> GPUParticles2D:
-	var fx := _base_node("RunFootDust",2,0.28,false,true)
+	var fx := _base_node("RunFootDust",2,0.32,false,true)
 	fx.texture = wisp_texture()
 	fx.material = _wisp_material(true)
 	var pm := _build_process_material(Color(1,1,1,0.8))
 	pm.direction = Vector3(-1,-0.15,0)
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(3.0,0.5,0)
+	pm.emission_shape_offset = Vector3(0,-3.0,0)
 	pm.spread = 12.0
 	pm.initial_velocity_min = 25.0; pm.initial_velocity_max = 45.0
 	pm.damping_min = 65.0; pm.damping_max = 95.0
 	pm.gravity = Vector3(0,18,0)
-	pm.scale_min = 0.17; pm.scale_max = 0.27
+	pm.scale_min = 0.28; pm.scale_max = 0.38
 	pm.scale_3d_min = Vector3(1.5,0.45,1); pm.scale_3d_max = Vector3(2.1,0.6,1)
 	pm.scale_curve = _curve([Vector2(0,0.55),Vector2(0.5,1.0),Vector2(1,1.3)])
 	fx.process_material = pm

@@ -12,6 +12,7 @@ extends Resource
 @export_group("Feet and Dash")
 @export_range(0.0, 2.0, 0.05) var dust_gain := 0.9
 @export var dust_tint := Color(0.56, 0.64, 0.69, 0.28)
+@export_range(0.5, 1.6, 0.05) var dust_size := 1.0
 @export_range(0.0, 1.0, 0.05) var dash_gain := 0.62
 @export var dash_ghosts := true
 @export_range(3, 10, 1) var ghost_count := 7
@@ -23,6 +24,7 @@ extends Resource
 @export_range(0.0, 1.0, 0.05) var jump_gain := 0.6
 @export_range(0.0, 1.0, 0.05) var air_jump_gain := 0.65
 @export_range(0.5, 1.8, 0.05) var jump_size := 1.0
+@export_range(0.65, 1.4, 0.05) var jump_stroke_width := 1.0
 @export var run_dust_enabled := true
 @export_range(0.0, 1.0, 0.05) var run_dust_gain := 0.55
 @export_range(40.0, 140.0, 2.0) var run_dust_distance := 72.0
@@ -66,7 +68,19 @@ extends Resource
 @export_group("Door Unlock")
 @export_range(0.0, 1.0, 0.05) var door_gain := 0.5
 
+@export_group("Small Enemy Feedback")
+@export_range(0.0, 1.0, 0.05) var enemy_hit_gain := 0.65
+@export_range(0.0, 1.0, 0.05) var enemy_defeat_gain := 0.6
+@export_range(0.0, 1.0, 0.05) var enemy_attack_gain := 0.55
+@export_range(0.6, 1.4, 0.05) var enemy_vfx_size := 1.0
+
+@export_group("Boss Contact Detail")
+@export_range(0.65, 1.4, 0.05) var boss_contact_size := 1.0
+@export_range(0.0, 1.0, 0.05) var boss_armor_gain := 0.65
+@export_range(0.18, 0.38, 0.01) var boss_contact_duration := 0.30
+
 @export_group("Boss Feedback")
+@export_range(0.0, 1.0, 0.05) var boss_attack_gain := 0.5
 @export_range(0.0, 1.0, 0.05) var boss_hit_gain := 0.3
 @export_range(0.0, 1.0, 0.05) var boss_phase_gain := 0.45
 @export_range(0.0, 1.0, 0.05) var boss_defeat_gain := 0.5
@@ -80,6 +94,11 @@ extends Resource
 @export_range(0.0, 1.0, 0.05) var pickup_gain := 0.65
 @export_range(0.5, 1.5, 0.05) var pickup_size := 1.0
 @export_range(0.4, 1.2, 0.05) var pickup_duration := 0.8
+@export_range(12.0, 56.0, 1.0) var pickup_arc_height := 32.0
+
+@export_group("Laser Beam")
+@export_range(0.35, 1.2, 0.05) var laser_beam_gain := 0.85
+@export_range(0.65, 1.25, 0.05) var laser_beam_width := 1.0
 
 @export_group("Laser Contact")
 @export_range(0.0, 1.0, 0.05) var laser_contact_gain := 0.65

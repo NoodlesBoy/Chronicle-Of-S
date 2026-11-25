@@ -28,8 +28,12 @@ static func draw_contacts(canvas: CanvasItem,size: Vector2,clock: float,tint: Co
 	var index := 0
 	for pts in filaments(size,clock):
 		var pulse := 0.75+0.25*sin(clock*19.0+float(index)*1.8)
-		for segment in 3:
-			var fade := (1.0-float(segment)*0.28)*gain*pulse
-			canvas.draw_line(pts[segment],pts[segment+1],Color(tint,fade*0.10),3.2-float(segment)*0.6,true)
-			canvas.draw_line(pts[segment],pts[segment+1],Color(0.79,0.96,1.0,fade*0.85),1.1-float(segment)*0.22,true)
+		var previous: Vector2 = pts[0]
+		for segment in range(1,9):
+			var t := float(segment)/8.0
+			var point: Vector2 = pts[0].bezier_interpolate(pts[1],pts[2],pts[3],t)
+			var fade := (1.0-t*0.78)*gain*pulse
+			canvas.draw_line(previous,point,Color(tint,fade*0.07),lerpf(3.2,1.4,t),true)
+			canvas.draw_line(previous,point,Color(0.79,0.96,1.0,fade*0.8),lerpf(1.0,0.25,t),true)
+			previous = point
 		index += 1

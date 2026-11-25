@@ -705,8 +705,10 @@ func query_hits() -> void:
 		if hit_ids.has(id):
 			continue
 		hit_ids[id] = true
+		var boss_contact: Dictionary = preload("res://scenes/vfx/boss_feedback.gd").capture_contact(receiver)
 		if not receiver.receive_hit(dmg, direction, hitbox.global_position):
 			continue
+		preload("res://scenes/vfx/boss_feedback.gd").confirm_contact(boss_contact,receiver,direction,hitbox.global_position,current_state_name)
 		var parent_enemy := receiver.get_parent()
 		if state == CombatState.CHARGED_ATTACK and parent_enemy != null and parent_enemy.has_method("add_internal_injury"):
 			parent_enemy.call("add_internal_injury", 8.0)

@@ -88,6 +88,7 @@ func _ready() -> void:
 
 	_build_nodes()
 	_enter_state(State.IDLE_RECOVER)
+	preload("res://scenes/vfx/boss_feedback.gd").attach(self)
 
 func _build_nodes() -> void:
 	if not has_node("BodyShape"):

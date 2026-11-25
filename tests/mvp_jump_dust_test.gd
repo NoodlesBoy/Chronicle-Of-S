@@ -54,6 +54,38 @@ func run() -> void:
 	paused = false
 	p.respawn_position = p.get_parent().to_local(p.global_position); p.respawn(false)
 	check(jump.events.is_empty() and movement._run_distance == 0.0,"Respawn clears launch cues and stride history")
+	# A Local profile must recolor both sides of the next pooled foot puff.
+	var custom = movement.style.duplicate()
+	custom.dust_tint = Color(0.24,0.55,0.68,0.34)
+	movement.style = custom
+	movement._spawn_pooled_dust(p.global_position+Vector2(0,55.625),0.8)
+	var puff = movement._dust_pool[(movement._dust_cursor-1)%movement._dust_pool.size()]
+	for layer in [puff,puff.get_child(0)]:
+		check(is_equal_approx(layer.self_modulate.r,custom.dust_tint.r) and is_equal_approx(layer.self_modulate.g,custom.dust_tint.g),"A custom profile recolors both pooled dust sides immediately")
+		check(is_equal_approx(layer.self_modulate.a,custom.dust_tint.a*0.8),"Dust opacity follows the current profile and impact strength")
+	check("dust_size" in custom,"Dust size must be editable independently of the impact strength")
+	if "dust_size" in custom:
+		custom.dust_size = 1.0
+		movement._spawn_run_dust(p.global_position+Vector2(0,55.625))
+		var base_run: float = movement._run_dust_pool[(movement._run_cursor-1)%movement._run_dust_pool.size()].process_material.scale_min
+		movement._spawn_pooled_dust(p.global_position+Vector2(0,55.625),0.8)
+		var base_land: float = movement._dust_pool[(movement._dust_cursor-1)%movement._dust_pool.size()].process_material.scale_min
+		custom.dust_size = 1.4
+		movement._spawn_run_dust(p.global_position+Vector2(0,55.625))
+		movement._spawn_pooled_dust(p.global_position+Vector2(0,55.625),0.8)
+		var larger_run = movement._run_dust_pool[(movement._run_cursor-1)%movement._run_dust_pool.size()]
+		var larger_land = movement._dust_pool[(movement._dust_cursor-1)%movement._dust_pool.size()]
+		check(is_equal_approx(larger_run.process_material.scale_min,base_run*1.4),"The next running puff reads a live Local dust size change")
+		for layer in [larger_land,larger_land.get_child(0)]:
+			check(is_equal_approx(layer.process_material.scale_min,base_land*1.4),"Both landing dust sides read the same size without changing physics")
+		custom.dust_size = 1.0
+	var replacement_slot: int = movement._dust_cursor%movement._dust_pool.size()
+	movement._dust_pool[replacement_slot].free()
+	movement._spawn_pooled_dust(p.global_position+Vector2(0,55.625),0.9)
+	var replacement = movement._dust_pool[replacement_slot]
+	var shared = load("res://scenes/vfx/particles/particle_factory.gd").dust_burst()
+	check(replacement.process_material != shared.process_material and replacement.get_child(0).process_material != shared.get_child(0).process_material,"Replacing a freed dust slot keeps both particle materials private")
+	shared.free()
 	game.queue_free(); await process_frame; await process_frame
 	if failures == 0: print("PASS: actual jump/double/rejected air input, last-floor takeoff, landing, running/idle, finite pools, pause and respawn")
 	await preload("res://tests/vfx_test_cleanup.gd").finish(self,1 if failures else 0)

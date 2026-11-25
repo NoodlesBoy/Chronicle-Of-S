@@ -15,6 +15,16 @@ func run() -> void:
 	b.mouse_entered.emit()
 	check(panel.selected_answer_index == 1 and b.has_focus(),"Mouse hover, visible focus and keyboard confirm identify the same answer")
 	var feedback = panel.get_node("QuizVFX")
+	if not feedback.has_method("focused_answer"):
+		push_error("Quiz decoration must follow the actual enabled keyboard focus")
+		panel.can_close = true; panel.close()
+		game_cleanup(world); return
+	check(feedback.focused_answer() == b,"Hovered answer owns its focus decoration")
+	panel.close_button.disabled = false; panel.close_button.grab_focus()
+	check(feedback.focused_answer() == null,"Moving to Close removes the answer focus decoration")
+	b.grab_focus(); b.disabled = true
+	check(feedback.focused_answer() == null,"Disabled answers cannot retain focus decoration")
+	b.disabled = false; b.grab_focus()
 	var wrong := 0 if q.correct_answer != 1 else 1
 	var before: int = gm.gold
 	panel.submit(wrong)
@@ -32,3 +42,8 @@ func run() -> void:
 	world.queue_free(); await process_frame; await process_frame
 	if failures == 0: print("PASS: unified mouse/keyboard selection, persistent correct/wrong symbols, retry/reward invariants and close cleanup")
 	await preload("res://tests/vfx_test_cleanup.gd").finish(self,1 if failures else 0)
+
+func game_cleanup(world: Node) -> void:
+	world.queue_free()
+	await process_frame
+	await preload("res://tests/vfx_test_cleanup.gd").finish(self,1)
