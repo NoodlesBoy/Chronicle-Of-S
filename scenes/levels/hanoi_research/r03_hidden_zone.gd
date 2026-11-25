@@ -17,7 +17,7 @@ const CHECKPOINT_ID := "R03_TRAM_LUU_DAU_TIEN"
 const GATE_POS := Vector2(860.0, 135.0)
 const GATE_SIZE := Vector2(36.0, 170.0)
 const PASSAGE_RECT := Rect2(840.0, 50.0, 40.0, 170.0)
-const CHAMBER_RECT := Rect2(40.0, -200.0, 800.0, 520.0)
+const CHAMBER_RECT := Rect2(-660.0, -280.0, 1500.0, 600.0)
 
 var stage: int = 0
 var _passage: Node2D
@@ -145,8 +145,8 @@ func _enemy(scene: PackedScene, pos: Vector2, props: Dictionary = {}) -> Node2D:
 func _build_passage() -> void:
 	var fill := Color(0.05, 0.1, 0.18, 1.0)
 	var border := Color(0.3, 0.85, 1.0, 1.0)
-	# Tường ngăn phía trên cửa phụ (nối liền với đáy sàn R03_UpperFloorLeft_ToR05 tại y = -300)
-	_terrain(_passage, PackedVector2Array([Vector2(840, -300), Vector2(880, -300), Vector2(880, 50), Vector2(840, 50)]), fill, border)
+	# Tường ngăn phía trên cửa phụ (nối liền với đáy sàn R03_UpperFloorLeft_ToR05 tại y = -340)
+	_terrain(_passage, PackedVector2Array([Vector2(840, -340), Vector2(880, -340), Vector2(880, 50), Vector2(840, 50)]), fill, border)
 
 	# Cửa Phụ Khu Ẩn (Side Door at x = 860, y = 135)
 	_gate = StaticBody2D.new()
@@ -157,24 +157,38 @@ func _build_passage() -> void:
 	_passage.add_child(_gate)
 
 func _build_chamber() -> void:
-	# Các bậc nhảy platform bên trong khu ẩn (hạ thấp độ cao hợp lý, đủ khoảng không cho Sam đứng)
-	_platform(_chamber, Vector2(680, 140), Vector2(160, 22))
-	_platform(_chamber, Vector2(480, 60), Vector2(160, 22))
-	_platform(_chamber, Vector2(260, -20), Vector2(200, 24))
+	# Các bậc nhảy platform bên trong khu ẩn mở rộng, căn khoảng cách ~190-210px ngang, ~95-105px cao (1 cú nhảy chuẩn của Sam)
+	_platform(_chamber, Vector2(640, 125), Vector2(160, 22))
+	_platform(_chamber, Vector2(280, 30), Vector2(160, 22))
+	_platform(_chamber, Vector2(-90, -75), Vector2(160, 22))
+	_platform(_chamber, Vector2(-460, -180), Vector2(200, 24))
 
-	# Bẫy canh giữ: hố gai tinh thể + tia laser
-	var spike := SPIKE.instantiate() as Node2D
-	spike.position = Vector2(580, 206)
-	spike.set("size", Vector2(160, 28))
-	_chamber.add_child(spike)
+	# Bẫy canh giữ: 2 dải gai tinh thể + 2 tia laser ngắt quãng
+	var spike1 := SPIKE.instantiate() as Node2D
+	spike1.position = Vector2(460, 206)
+	spike1.set("size", Vector2(280, 28))
+	_chamber.add_child(spike1)
 
-	var laser := LASER.instantiate() as Node2D
-	laser.position = Vector2(380, 65)
-	laser.set("size", Vector2(24, 150))
-	laser.set("beam_length", 150.0)
-	laser.set("on_duration", 1.5)
-	laser.set("off_duration", 2.0)
-	_chamber.add_child(laser)
+	var spike2 := SPIKE.instantiate() as Node2D
+	spike2.position = Vector2(-140, 206)
+	spike2.set("size", Vector2(420, 28))
+	_chamber.add_child(spike2)
+
+	var laser1 := LASER.instantiate() as Node2D
+	laser1.position = Vector2(100, -10)
+	laser1.set("size", Vector2(24, 180))
+	laser1.set("beam_length", 180.0)
+	laser1.set("on_duration", 1.5)
+	laser1.set("off_duration", 1.8)
+	_chamber.add_child(laser1)
+
+	var laser2 := LASER.instantiate() as Node2D
+	laser2.position = Vector2(-265, -110)
+	laser2.set("size", Vector2(24, 180))
+	laser2.set("beam_length", 180.0)
+	laser2.set("on_duration", 1.5)
+	laser2.set("off_duration", 1.8)
+	_chamber.add_child(laser2)
 
 func _adopt_scene_terminals() -> void:
 	var parent := get_parent()

@@ -10,6 +10,7 @@ var _layers: Array[ColorRect] = []
 var _last_bounds := Rect2()
 
 func _ready() -> void:
+ process_priority = 20
  _build_layers()
 
 func _build_layers() -> void:
@@ -48,8 +49,8 @@ func _process(_delta: float) -> void:
   offset = to_local(camera.get_screen_center_position()) - zone_rect.get_center()
  for i in range(_layers.size()):
   _layers[i].visible = use_new_concept_bg
-  # Horizontal parallax keeps ceiling and floor trim aligned to room geometry.
-  var shift := Vector2(roundf(-offset.x * (1.0 - SPEEDS[i])) / maxf(zone_rect.size.x, 1.0), 0.0)
+  # Horizontal parallax keeps ceiling and floor trim aligned to room geometry without quantized judder.
+  var shift := Vector2((-offset.x * (1.0 - SPEEDS[i])) / maxf(zone_rect.size.x, 1.0), 0.0)
   (_layers[i].material as ShaderMaterial).set_shader_parameter("camera_shift", shift)
 
 func _draw() -> void:

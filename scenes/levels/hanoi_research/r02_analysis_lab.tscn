@@ -5,7 +5,8 @@
 [ext_resource type="PackedScene" path="res://scenes/world/prefabs/terrain_polygon.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/world/prefabs/spike_hazard.tscn" id="7"]
 [ext_resource type="PackedScene" path="res://scenes/progression/checkpoint/checkpoint.tscn" id="12"]
-[ext_resource type="PackedScene" path="res://scenes/monster/placements/r02_analysis_lab_monsters.tscn" id="19"]
+[ext_resource type="PackedScene" path="res://scenes/monster/patrol_eye.tscn" id="19_eye"]
+[ext_resource type="PackedScene" path="res://scenes/monster/security_crawler.tscn" id="20_crawler"]
 [ext_resource type="PackedScene" path="res://scenes/levels/hanoi_research/climb_ladder.tscn" id="35_lad"]
 [ext_resource type="PackedScene" path="res://scenes/levels/hanoi_research/moving_platform.tscn" id="36_mplat"]
 [ext_resource type="PackedScene" path="res://scenes/levels/hanoi_research/timed_laser.tscn" id="37_laser"]
@@ -240,7 +241,50 @@ pickup_meta_key = "hanoi_r02_upper_chip_collected"
 dialogue_title = "Chip Dữ Liệu R02"
 dialogue_lines = PackedStringArray("Đã thu thập Chip Dữ Liệu ẩn trên tầng trên Hành Lang R02!")
 
-[node name="MonsterPlacements" parent="." unique_id=1930623996 instance=ExtResource("19")]
+[node name="MonsterPlacements" type="Node2D" parent="." unique_id=1930623996]
+
+[node name="PatrolEye" parent="MonsterPlacements" instance=ExtResource("19_eye")]
+position = Vector2(1792, 887)
+scale = Vector2(1.3, 1.3)
+patrol_distance = 510.0
+detection_range = 258.0
+dash_distance = 300.0
+
+[node name="PatrolEye2" parent="MonsterPlacements" instance=ExtResource("19_eye")]
+position = Vector2(2334, 867)
+scale = Vector2(1.3, 1.3)
+patrol_distance = 510.0
+detection_range = 258.0
+dash_distance = 300.0
+
+[node name="PatrolEye3" parent="MonsterPlacements" instance=ExtResource("19_eye")]
+position = Vector2(3055, 924)
+scale = Vector2(1.3, 1.3)
+patrol_distance = 510.0
+detection_range = 258.0
+dash_distance = 300.0
+
+[node name="SecurityCrawler_WestMid" parent="MonsterPlacements" instance=ExtResource("20_crawler")]
+position = Vector2(360, 725)
+patrol_distance = 80.0
+
+[node name="PatrolEye_WestFar" parent="MonsterPlacements" instance=ExtResource("19_eye")]
+position = Vector2(-60, 620)
+scale = Vector2(1.3, 1.3)
+patrol_distance = 180.0
+detection_range = 250.0
+dash_distance = 260.0
+
+[node name="PatrolEye_UpperEast" parent="MonsterPlacements" instance=ExtResource("19_eye")]
+position = Vector2(1260, 240)
+scale = Vector2(1.3, 1.3)
+patrol_distance = 220.0
+detection_range = 260.0
+dash_distance = 280.0
+
+[node name="SecurityCrawler_UpperExit" parent="MonsterPlacements" instance=ExtResource("20_crawler")]
+position = Vector2(-140, 125)
+patrol_distance = 140.0
 
 [node name="R02_CheckpointIntro" type="Node" parent="." unique_id=881927364 node_paths=PackedStringArray("checkpoint_node")]
 script = ExtResource("52_cp_intro")
