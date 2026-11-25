@@ -1,179 +1,319 @@
 [gd_scene format=3 uid="uid://bi5k4ixp0st6s"]
 
-[ext_resource type="Script" uid="uid://b6avt8ydnim37" path="res://scenes/levels/danang_coastal/danang_room_controller.gd" id="1"]
-[ext_resource type="Script" uid="uid://boa4gxcj7v00b" path="res://scenes/levels/danang_coastal/danang_panorama_backdrop.gd" id="2"]
+[ext_resource type="Script" path="res://scenes/levels/hollow_opening/opening_room.gd" id="1"]
+[ext_resource type="Script" path="res://scenes/levels/danang_coastal/r06_tropical_beach_backdrop.gd" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/levels/hollow_opening/prefabs/terrain_polygon.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/world/platform/platform.tscn" id="4"]
-[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/mechanics/danang_items.tscn" id="5"]
-[ext_resource type="PackedScene" path="res://scenes/levels/hollow_opening/prefabs/room_portal.tscn" id="19"]
-[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/mechanics/npc_pirate.tscn" id="24"]
-[ext_resource type="Script" uid="uid://cyo0yhnph3n5o" path="res://scenes/levels/danang_coastal/mechanics/wave_ambush_trigger.gd" id="25"]
-[ext_resource type="Script" uid="uid://c6wd3gjxyj6wq" path="res://scenes/levels/danang_coastal/mechanics/danang_r06_coastal_props.gd" id="32"]
-[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/enemies/enemy_crab_claw.tscn" id="crab"]
-[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/enemies/enemy_cannon_snail.tscn" id="snail"]
-[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/enemies/enemy_drone_jellyfish.tscn" id="jelly"]
+[ext_resource type="PackedScene" path="res://scenes/levels/hollow_opening/prefabs/room_portal.tscn" id="5"]
+[ext_resource type="Script" path="res://scenes/levels/danang_coastal/r06_tropical_beach_props.gd" id="6"]
+[ext_resource type="Script" path="res://scenes/levels/danang_coastal/r06_beach_gauntlet.gd" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/mechanics/water_hazard_zone.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/mechanics/coastal_crate_platform.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/enemies/enemy_crab_claw.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/enemies/enemy_cannon_snail.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/enemies/enemy_drone_jellyfish.tscn" id="12"]
+[ext_resource type="PackedScene" path="res://scenes/levels/danang_coastal/enemies/enemy_fish_leaper.tscn" id="13"]
+[ext_resource type="Script" path="res://scenes/levels/danang_coastal/r06_tiki_gate.gd" id="14"]
 
 [sub_resource type="RectangleShape2D" id="BoundaryWallShape"]
 size = Vector2(80, 1800)
 
-[sub_resource type="RectangleShape2D" id="AmbushDeckShape"]
-size = Vector2(220, 140)
+[sub_resource type="RectangleShape2D" id="GauntletTriggerShape"]
+size = Vector2(1100, 600)
 
-[node name="Danang_R06" type="Node2D" unique_id=1604364993]
+[node name="Danang_R06" type="Node2D"]
 script = ExtResource("1")
-wait_for_intro_dialogue = true
 room_id = "Danang_R06"
-room_title = "ROOM 6 · VEN BIỂN & TÀU ĐẮM (S3 · PHẦN 1)"
-camera_bounds = Rect2(0, -100, 1800, 855)
+room_title = "R06 · BÃI BIỂN NHIỆT ĐỚI ĐẦY NẮNG"
+camera_bounds = Rect2(0, -260, 8400, 1080)
 
-[node name="Spawns" type="Node2D" parent="." unique_id=2058896886]
+[node name="Spawns" type="Node2D" parent="."]
 
-[node name="default" type="Marker2D" parent="Spawns" unique_id=1272130543]
-position = Vector2(96, 560)
+[node name="default" type="Marker2D" parent="Spawns"]
+position = Vector2(110, 560)
 
-[node name="from_r07" type="Marker2D" parent="Spawns" unique_id=55751469]
-position = Vector2(1716, 412)
+[node name="from_r07" type="Marker2D" parent="Spawns"]
+position = Vector2(8240, 160)
 
-[node name="PanoramaBackdrop" type="Node2D" parent="." unique_id=230936203]
-z_index = -20
+[node name="TropicalBackdrop" type="Node2D" parent="."]
 script = ExtResource("2")
-single_zone_id = "R06"
+level_width = 8400.0
+sky_top_y = -300.0
+horizon_y = 460.0
+bottom_y = 840.0
 
-[node name="WorldBoundaries" type="Node2D" parent="." unique_id=1211101574]
+[node name="WorldBoundaries" type="Node2D" parent="."]
 
-[node name="LeftWall" type="StaticBody2D" parent="WorldBoundaries" unique_id=1820681506]
-position = Vector2(-40, 380)
+[node name="LeftWall" type="StaticBody2D" parent="WorldBoundaries"]
+position = Vector2(-40, 300)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="WorldBoundaries/LeftWall" unique_id=595429608]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WorldBoundaries/LeftWall"]
 shape = SubResource("BoundaryWallShape")
 
-[node name="RightWall" type="StaticBody2D" parent="WorldBoundaries" unique_id=2019809673]
-position = Vector2(1840, 380)
+[node name="RightWall" type="StaticBody2D" parent="WorldBoundaries"]
+position = Vector2(8440, 300)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="WorldBoundaries/RightWall" unique_id=1452888112]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WorldBoundaries/RightWall"]
 shape = SubResource("BoundaryWallShape")
 
-[node name="Portals" type="Node2D" parent="." unique_id=2124266322]
+[node name="Portals" type="Node2D" parent="."]
 
-[node name="Portal_To_R07" parent="Portals" unique_id=1219413361 instance=ExtResource("19")]
-position = Vector2(1790, 388)
+[node name="Portal_To_R07" parent="Portals" instance=ExtResource("5")]
+position = Vector2(8360, 120)
 target_room = "Danang_R07"
 entry_marker = "from_r06"
-size = Vector2(28, 160)
-required_meta_flags = PackedStringArray()
+size = Vector2(44, 160)
 
-[node name="Khu_R06_VenBienTauDam" type="Node2D" parent="." unique_id=791279482]
+[node name="TropicalProps" type="Node2D" parent="."]
+z_index = -5
+script = ExtResource("6")
 
-[node name="BeachFloor" parent="Khu_R06_VenBienTauDam" unique_id=525557056 instance=ExtResource("3")]
-polygon = PackedVector2Array(0, 600, 1800, 600, 1800, 755, 0, 755)
-fill_color = Color(0.68, 0.56, 0.36, 1)
-border_color = Color(0.95, 0.86, 0.62, 1)
+[node name="LevelGeometry" type="Node2D" parent="."]
+
+[node name="BeachFloor_Start" parent="LevelGeometry" instance=ExtResource("3")]
+polygon = PackedVector2Array(0, 600, 1150, 600, 1150, 800, 0, 800)
+fill_color = Color(0.84, 0.72, 0.44, 1)
+border_color = Color(0.99, 0.92, 0.68, 1)
 use_lab_overlay = false
 
-[node name="R06_CoastalProps" type="Node2D" parent="Khu_R06_VenBienTauDam" unique_id=1467147003]
-script = ExtResource("32")
-
-[node name="Platform_Large1_Left" parent="Khu_R06_VenBienTauDam" unique_id=1019125898 instance=ExtResource("4")]
-position = Vector2(340, 460)
-size = Vector2(340, 20)
-fill_color = Color(0.38, 0.25, 0.14, 1)
-edge_color = Color(0.85, 0.68, 0.42, 1)
-use_lab_overlay = false
+[node name="Pier_Z1_A" parent="LevelGeometry" instance=ExtResource("4")]
+position = Vector2(1340, 520)
+size = Vector2(180, 22)
+fill_color = Color(0.42, 0.27, 0.14, 1)
+edge_color = Color(0.88, 0.70, 0.42, 1)
 is_wood_plank = true
-
-[node name="Platform_Large2_Right" parent="Khu_R06_VenBienTauDam" unique_id=2017223874 instance=ExtResource("4")]
-position = Vector2(1180, 460)
-size = Vector2(340, 20)
-fill_color = Color(0.38, 0.25, 0.14, 1)
-edge_color = Color(0.85, 0.68, 0.42, 1)
 use_lab_overlay = false
+
+[node name="Crate_Z1_A" parent="LevelGeometry" instance=ExtResource("9")]
+position = Vector2(1630, 415)
+style = 2
+crate_size = Vector2(84, 36)
+
+[node name="Sandbar_Mid1" parent="LevelGeometry" instance=ExtResource("3")]
+polygon = PackedVector2Array(2000, 560, 2650, 560, 2650, 800, 2000, 800)
+fill_color = Color(0.84, 0.72, 0.44, 1)
+border_color = Color(0.99, 0.92, 0.68, 1)
+use_lab_overlay = false
+
+[node name="Pier_Z2_1" parent="LevelGeometry" instance=ExtResource("4")]
+position = Vector2(2880, 500)
+size = Vector2(180, 22)
+fill_color = Color(0.42, 0.27, 0.14, 1)
+edge_color = Color(0.88, 0.70, 0.42, 1)
 is_wood_plank = true
-
-[node name="Platform_Large3_Mid" parent="Khu_R06_VenBienTauDam" instance=ExtResource("4")]
-position = Vector2(760, 310)
-size = Vector2(380, 20)
-fill_color = Color(0.38, 0.25, 0.14, 1)
-edge_color = Color(0.85, 0.68, 0.42, 1)
 use_lab_overlay = false
+
+[node name="Crate_Z2_1" parent="LevelGeometry" instance=ExtResource("9")]
+position = Vector2(3200, 430)
+style = 2
+crate_size = Vector2(84, 36)
+
+[node name="Pier_Z2_High1" parent="LevelGeometry" instance=ExtResource("4")]
+position = Vector2(3200, 270)
+size = Vector2(160, 20)
+fill_color = Color(0.42, 0.27, 0.14, 1)
+edge_color = Color(0.88, 0.70, 0.42, 1)
 is_wood_plank = true
-
-[node name="Platform_Large4_Top" parent="Khu_R06_VenBienTauDam" instance=ExtResource("4")]
-position = Vector2(760, 160)
-size = Vector2(340, 20)
-fill_color = Color(0.38, 0.25, 0.14, 1)
-edge_color = Color(0.85, 0.68, 0.42, 1)
 use_lab_overlay = false
+
+[node name="Pier_Z2_2" parent="LevelGeometry" instance=ExtResource("4")]
+position = Vector2(3520, 510)
+size = Vector2(190, 22)
+fill_color = Color(0.42, 0.27, 0.14, 1)
+edge_color = Color(0.88, 0.70, 0.42, 1)
 is_wood_plank = true
-
-[node name="Enemies" type="Node2D" parent="Khu_R06_VenBienTauDam"]
-
-[node name="Crab_P1_A" parent="Khu_R06_VenBienTauDam/Enemies" instance=ExtResource("crab")]
-position = Vector2(265, 440)
-patrol_distance = 75.0
-
-[node name="Crab_P1_B" parent="Khu_R06_VenBienTauDam/Enemies" instance=ExtResource("crab")]
-position = Vector2(415, 440)
-patrol_distance = 75.0
-
-[node name="Crab_P2_A" parent="Khu_R06_VenBienTauDam/Enemies" instance=ExtResource("crab")]
-position = Vector2(1105, 440)
-patrol_distance = 75.0
-
-[node name="Crab_P2_B" parent="Khu_R06_VenBienTauDam/Enemies" instance=ExtResource("crab")]
-position = Vector2(1255, 440)
-patrol_distance = 75.0
-
-[node name="Crab_P3_A" parent="Khu_R06_VenBienTauDam/Enemies" instance=ExtResource("crab")]
-position = Vector2(645, 290)
-patrol_distance = 75.0
-
-[node name="Snail_P3_B" parent="Khu_R06_VenBienTauDam/Enemies" instance=ExtResource("snail")]
-position = Vector2(760, 290)
-
-[node name="Crab_P3_C" parent="Khu_R06_VenBienTauDam/Enemies" instance=ExtResource("crab")]
-position = Vector2(875, 290)
-patrol_distance = 75.0
-
-[node name="Snail_P4_A" parent="Khu_R06_VenBienTauDam/Enemies" instance=ExtResource("snail")]
-position = Vector2(665, 140)
-
-[node name="Snail_P4_B" parent="Khu_R06_VenBienTauDam/Enemies" instance=ExtResource("snail")]
-position = Vector2(855, 140)
-
-[node name="Jelly_P4_C" parent="Khu_R06_VenBienTauDam/Enemies" instance=ExtResource("jelly")]
-position = Vector2(760, 85)
-
-[node name="ShipPlankStep" parent="Khu_R06_VenBienTauDam" unique_id=452215954 instance=ExtResource("3")]
-polygon = PackedVector2Array(1344, 600, 1416, 504, 1416, 534, 1370, 600)
-fill_color = Color(0.16, 0.2, 0.25, 1)
-border_color = Color(0.68, 0.5, 0.22, 1)
 use_lab_overlay = false
 
-[node name="ShipForeDeck" parent="Khu_R06_VenBienTauDam" unique_id=1747406922 instance=ExtResource("3")]
-polygon = PackedVector2Array(1416, 504, 1640, 504, 1640, 536, 1416, 536)
-fill_color = Color(0.13, 0.16, 0.21, 1)
-border_color = Color(0.45, 0.56, 0.66, 1)
+[node name="Pier_Z2_High2" parent="LevelGeometry" instance=ExtResource("4")]
+position = Vector2(3680, 240)
+size = Vector2(170, 20)
+fill_color = Color(0.42, 0.27, 0.14, 1)
+edge_color = Color(0.88, 0.70, 0.42, 1)
+is_wood_plank = true
 use_lab_overlay = false
 
-[node name="ShipBowDeck" parent="Khu_R06_VenBienTauDam" unique_id=1245417356 instance=ExtResource("3")]
-polygon = PackedVector2Array(1640, 468, 1800, 468, 1800, 504, 1640, 504)
-fill_color = Color(0.15, 0.19, 0.24, 1)
-border_color = Color(0.52, 0.62, 0.72, 1)
+[node name="Crate_Z2_2" parent="LevelGeometry" instance=ExtResource("9")]
+position = Vector2(3850, 420)
+style = 2
+crate_size = Vector2(84, 36)
+
+[node name="Pier_Z2_3" parent="LevelGeometry" instance=ExtResource("4")]
+position = Vector2(4160, 490)
+size = Vector2(190, 22)
+fill_color = Color(0.42, 0.27, 0.14, 1)
+edge_color = Color(0.88, 0.70, 0.42, 1)
+is_wood_plank = true
 use_lab_overlay = false
 
-[node name="ShipHoldLockWall" parent="Khu_R06_VenBienTauDam" unique_id=928299332 instance=ExtResource("3")]
-polygon = PackedVector2Array(1772, 240, 1800, 240, 1800, 468, 1772, 468)
-fill_color = Color(0.11, 0.14, 0.18, 1)
-border_color = Color(0.86, 0.42, 0.2, 1)
+[node name="TikiArenaFloor" parent="LevelGeometry" instance=ExtResource("3")]
+polygon = PackedVector2Array(4400, 560, 6000, 560, 6000, 800, 4400, 800)
+fill_color = Color(0.82, 0.69, 0.41, 1)
+border_color = Color(0.99, 0.90, 0.64, 1)
 use_lab_overlay = false
 
-[node name="R06_LockedChest" parent="Khu_R06_VenBienTauDam" unique_id=1619804959 instance=ExtResource("5")]
-position = Vector2(1732, 468)
-item_type = 4
-start_hidden_until_revealed = true
+[node name="ArenaLeftDeck" parent="LevelGeometry" instance=ExtResource("4")]
+position = Vector2(4820, 400)
+size = Vector2(220, 20)
+fill_color = Color(0.42, 0.27, 0.14, 1)
+edge_color = Color(0.88, 0.70, 0.42, 1)
+is_wood_plank = true
+use_lab_overlay = false
 
-[node name="Pirate_R06" parent="Khu_R06_VenBienTauDam" unique_id=636535305 instance=ExtResource("24")]
-position = Vector2(1682, 468)
-linked_gate_path = NodePath("../ShipHoldLockWall")
-target_chest_path = NodePath("../R06_LockedChest")
-reveal_immediately = true
+[node name="ArenaRightDeck" parent="LevelGeometry" instance=ExtResource("4")]
+position = Vector2(5480, 400)
+size = Vector2(220, 20)
+fill_color = Color(0.42, 0.27, 0.14, 1)
+edge_color = Color(0.88, 0.70, 0.42, 1)
+is_wood_plank = true
+use_lab_overlay = false
+
+[node name="ArenaTopCanopy" parent="LevelGeometry" instance=ExtResource("4")]
+position = Vector2(5150, 250)
+size = Vector2(240, 20)
+fill_color = Color(0.42, 0.27, 0.14, 1)
+edge_color = Color(0.88, 0.70, 0.42, 1)
+is_wood_plank = true
+use_lab_overlay = false
+
+[node name="SandFloor_Z4" parent="LevelGeometry" instance=ExtResource("3")]
+polygon = PackedVector2Array(6000, 560, 6600, 560, 6600, 800, 6000, 800)
+fill_color = Color(0.84, 0.72, 0.44, 1)
+border_color = Color(0.99, 0.92, 0.68, 1)
+use_lab_overlay = false
+
+[node name="Crate_Z4_1" parent="LevelGeometry" instance=ExtResource("9")]
+position = Vector2(6810, 470)
+style = 2
+crate_size = Vector2(84, 36)
+
+[node name="Pier_Z4_1" parent="LevelGeometry" instance=ExtResource("4")]
+position = Vector2(7110, 370)
+size = Vector2(180, 22)
+fill_color = Color(0.42, 0.27, 0.14, 1)
+edge_color = Color(0.88, 0.70, 0.42, 1)
+is_wood_plank = true
+use_lab_overlay = false
+
+[node name="CliffLedge_1" parent="LevelGeometry" instance=ExtResource("3")]
+polygon = PackedVector2Array(7350, 420, 7850, 420, 7850, 800, 7350, 800)
+fill_color = Color(0.76, 0.60, 0.38, 1)
+border_color = Color(0.96, 0.84, 0.56, 1)
+use_lab_overlay = false
+
+[node name="CliffStep_High" parent="LevelGeometry" instance=ExtResource("4")]
+position = Vector2(7720, 270)
+size = Vector2(180, 20)
+fill_color = Color(0.42, 0.27, 0.14, 1)
+edge_color = Color(0.88, 0.70, 0.42, 1)
+is_wood_plank = true
+use_lab_overlay = false
+
+[node name="CliffExitDeck" parent="LevelGeometry" instance=ExtResource("3")]
+polygon = PackedVector2Array(7850, 200, 8400, 200, 8400, 800, 7850, 800)
+fill_color = Color(0.72, 0.55, 0.35, 1)
+border_color = Color(0.98, 0.86, 0.58, 1)
+use_lab_overlay = false
+
+[node name="TikiGateLeft" type="StaticBody2D" parent="."]
+z_index = -2
+position = Vector2(4440, 560)
+script = ExtResource("14")
+
+[node name="TikiGateRight" type="StaticBody2D" parent="."]
+z_index = -2
+position = Vector2(5940, 560)
+script = ExtResource("14")
+
+[node name="Lagoon_1" parent="." instance=ExtResource("8")]
+position = Vector2(1150, 655)
+water_type = 2
+zone_size = Vector2(850, 145)
+safe_respawn_point = Vector2(1080, 540)
+
+[node name="Lagoon_2" parent="." instance=ExtResource("8")]
+position = Vector2(2650, 655)
+water_type = 2
+zone_size = Vector2(1750, 145)
+safe_respawn_point = Vector2(2580, 500)
+
+[node name="Lagoon_3" parent="." instance=ExtResource("8")]
+position = Vector2(6600, 660)
+water_type = 2
+zone_size = Vector2(750, 140)
+safe_respawn_point = Vector2(6530, 500)
+
+[node name="R06BeachGauntlet" type="Area2D" parent="."]
+position = Vector2(5180, 560)
+script = ExtResource("7")
+gate_left_path = NodePath("../TikiGateLeft")
+gate_right_path = NodePath("../TikiGateRight")
+enemies_parent_path = NodePath("../Enemies")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="R06BeachGauntlet"]
+position = Vector2(0, -280)
+shape = SubResource("GauntletTriggerShape")
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="Crab_Z1_1" parent="Enemies" instance=ExtResource("10")]
+position = Vector2(460, 580)
+patrol_distance = 130.0
+
+[node name="Crab_Z1_2" parent="Enemies" instance=ExtResource("10")]
+position = Vector2(860, 580)
+patrol_distance = 130.0
+
+[node name="Jelly_Z1_1" parent="Enemies" instance=ExtResource("12")]
+position = Vector2(1820, 310)
+
+[node name="Crab_Z2_Mid" parent="Enemies" instance=ExtResource("10")]
+position = Vector2(2320, 540)
+patrol_distance = 140.0
+has_shield = true
+max_hp = 30.0
+
+[node name="Jelly_Z2_Mid" parent="Enemies" instance=ExtResource("12")]
+position = Vector2(2500, 410)
+
+[node name="Crab_Z2_1" parent="Enemies" instance=ExtResource("10")]
+position = Vector2(2880, 480)
+patrol_distance = 65.0
+
+[node name="Fish_Z2_1" parent="Enemies" instance=ExtResource("13")]
+position = Vector2(3040, 660)
+
+[node name="Snail_Z2_1" parent="Enemies" instance=ExtResource("11")]
+position = Vector2(3200, 250)
+
+[node name="Jelly_Z2_1" parent="Enemies" instance=ExtResource("12")]
+position = Vector2(3360, 350)
+
+[node name="Fish_Z2_2" parent="Enemies" instance=ExtResource("13")]
+position = Vector2(3700, 660)
+
+[node name="Jelly_Z2_2" parent="Enemies" instance=ExtResource("12")]
+position = Vector2(3980, 240)
+
+[node name="Crab_Z2_2" parent="Enemies" instance=ExtResource("10")]
+position = Vector2(4160, 470)
+patrol_distance = 70.0
+
+[node name="Crab_Z4_1" parent="Enemies" instance=ExtResource("10")]
+position = Vector2(6320, 540)
+patrol_distance = 130.0
+
+[node name="Jelly_Z4_1" parent="Enemies" instance=ExtResource("12")]
+position = Vector2(6960, 290)
+
+[node name="Crab_Z4_2" parent="Enemies" instance=ExtResource("10")]
+position = Vector2(7600, 400)
+patrol_distance = 120.0
+
+[node name="Snail_Z4_1" parent="Enemies" instance=ExtResource("11")]
+position = Vector2(7720, 250)
+
+[node name="Crab_Z4_3" parent="Enemies" instance=ExtResource("10")]
+position = Vector2(8120, 180)
+patrol_distance = 90.0
+has_shield = true
+max_hp = 30.0
