@@ -1,8 +1,13 @@
+@tool
 extends Area2D
 
 const DIALOGUE_BOX_SCRIPT := preload("res://scenes/actors/npc_kien/npc_dialogue_box.gd")
 const CHIP_TEX_PATH := "res://assets/items/galaxy_s1_memory_chip.png"
 const PICKUP_META := "hanoi_r02_memory_chip_collected"
+
+@export var pickup_meta_key: String = PICKUP_META
+@export var dialogue_title: String = "Kí ức Galaxy S1"
+@export var dialogue_lines: PackedStringArray = PackedStringArray(["Mến nhớ điền chỗ này"])
 
 var _sprite: Sprite2D
 var _collected: bool = false
@@ -16,28 +21,34 @@ func _ready() -> void:
 	monitorable = false
 	_base_y = position.y
 
-	var gm := get_node_or_null("/root/GameManager")
-	if gm != null and bool(gm.get_meta(PICKUP_META, false)):
-		queue_free()
-		return
+	if not Engine.is_editor_hint():
+		var gm := get_node_or_null("/root/GameManager")
+		if gm != null and bool(gm.get_meta(pickup_meta_key, false)):
+			queue_free()
+			return
 
-	var col := CollisionShape2D.new()
-	var shape := CircleShape2D.new()
-	shape.radius = 28.0
-	col.shape = shape
-	add_child(col)
+		var col := CollisionShape2D.new()
+		var shape := CircleShape2D.new()
+		shape.radius = 28.0
+		col.shape = shape
+		add_child(col)
 
-	_sprite = Sprite2D.new()
+	_sprite = get_node_or_null("PreviewSprite") as Sprite2D
+	if _sprite == null:
+		_sprite = Sprite2D.new()
+		_sprite.name = "PreviewSprite"
+		add_child(_sprite)
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if ResourceLoader.exists(CHIP_TEX_PATH):
 		_sprite.texture = load(CHIP_TEX_PATH) as Texture2D
 	_sprite.scale = Vector2(0.72, 0.72)
-	add_child(_sprite)
 
-	body_entered.connect(_on_body_entered)
+	if not Engine.is_editor_hint():
+		body_entered.connect(_on_body_entered)
+	queue_redraw()
 
 func _process(dt: float) -> void:
-	if _collected:
+	if _collected or Engine.is_editor_hint():
 		return
 	_time += dt
 	if is_instance_valid(_sprite):
@@ -60,7 +71,7 @@ func _on_body_entered(body: Node2D) -> void:
 
 	var gm := get_node_or_null("/root/GameManager")
 	if gm != null:
-		gm.set_meta(PICKUP_META, true)
+		gm.set_meta(pickup_meta_key, true)
 		if gm.has_method("play_sfx"):
 			gm.call("play_sfx", "secret_relic_fanfare", 0.02)
 
@@ -71,8 +82,8 @@ func _on_body_entered(body: Node2D) -> void:
 	var box := DIALOGUE_BOX_SCRIPT.new()
 	get_tree().root.add_child(box)
 	box.open_dialogue(
-		"Kí ức Galaxy S1",
-		PackedStringArray(["Mến nhớ điền chỗ này"]),
+		dialogue_title,
+		dialogue_lines,
 		portrait,
 		body
 	)
