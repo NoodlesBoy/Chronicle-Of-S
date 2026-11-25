@@ -108,16 +108,18 @@ func _on_hit_confirmed(receiver: Node, direction: Vector2) -> void:
 		target = target.get_parent()
 	if target == null:
 		return
+	var boss_specific := not preload("res://scenes/vfx/boss_feedback.gd").capture_contact(receiver).is_empty()
 	var state_name := str(combat.get("current_state_name"))
 	var heavy := state_name in ["ATTACK3", "CHARGED_ATTACK", "UNBOUNDED_COUNTER"]
 	var rays := 3 if heavy else (2 if state_name == "ATTACK2" else 1)
 	_hit_stop(STYLE.heavy_hitstop if heavy else STYLE.normal_hitstop)
-	_flash_enemy(target)
+	if not boss_specific: _flash_enemy(target)
 	var cam := get_tree().get_first_node_in_group("camera_rig")
 	if cam != null and cam.has_method("trigger_impulse"):
 		cam.call("trigger_impulse", STYLE.heavy_shake if heavy else STYLE.normal_shake, 0.10 if heavy else 0.065, direction)
-	_spawn_impact(_contact_point(receiver), direction, 88.0 if heavy else 72.0, rays,
-		state_name == "CHARGED_ATTACK", _hit_serial)
+	if not boss_specific:
+		_spawn_impact(_contact_point(receiver), direction, 88.0 if heavy else 72.0, rays,
+			state_name == "CHARGED_ATTACK", _hit_serial)
 	_hit_serial += 1
 	if WORLD_STYLE.death_enabled and not target.has_node("BossVFX") and _is_killed(receiver) and not _death_seen.has(target.get_instance_id()):
 		_death_seen.append(target.get_instance_id())

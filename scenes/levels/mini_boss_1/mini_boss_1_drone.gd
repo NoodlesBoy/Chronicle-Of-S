@@ -31,6 +31,7 @@ var _player: CharacterBody2D
 @onready var _hurtbox: Area2D = get_node_or_null("Hurtbox")
 
 func _ready() -> void:
+	preload("res://scenes/vfx/combat_actor_vfx.gd").attach(self, "drone")
 	_origin = position
 	_player = get_tree().get_first_node_in_group("player") as CharacterBody2D
 	reset_fight()

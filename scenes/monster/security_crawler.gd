@@ -33,6 +33,7 @@ var _player: CharacterBody2D
 
 
 func _ready() -> void:
+	preload("res://scenes/vfx/combat_actor_vfx.gd").attach(self, "security_crawler")
 	var motion_audio := preload("res://systems/audio/actor_motion_audio.gd").new()
 	motion_audio.monster = true
 	add_child(motion_audio)
@@ -154,6 +155,7 @@ func receive_hit(damage: int, _direction: Vector2, _point: Vector2) -> bool:
 		return false
 
 	health -= 1
+	get_node("CombatVFX").accepted_hit(_direction, _point, health == 0)
 	if health == 0:
 		get_node("/root/GameManager").play_sfx("monster_death",0.025,global_position)
 		set_physics_process(false)

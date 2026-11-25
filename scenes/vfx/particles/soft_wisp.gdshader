@@ -26,12 +26,17 @@ void fragment() {
 	vec2 drift = vec2(seed + phase * 0.45, seed * 0.63 - phase * 0.8);
 	float n = layers(p * 2.4 + drift);
 	float alpha = 0.0;
+	vec3 ink = particle_tint.rgb;
 	if (ground_dust) {
 		float taper = pow(max(1.0 - p.x*p.x,0.0),0.7);
-		float curl = sin(p.x*2.4+seed*0.13)*0.10 + (n-0.5)*0.10;
-		float body = 1.0-smoothstep(0.07*taper,0.22*taper+0.025,abs(p.y-curl));
-		float strand = 1.0-smoothstep(0.025,0.105*taper+0.03,abs(p.y-curl-0.17*taper));
-		alpha = (body*0.72+strand*0.24)*(1.0-smoothstep(0.65,1.0,abs(p.x)));
+		float curl = -0.20 + sin(p.x*3.2+seed*0.13)*0.12 + (n-0.5)*0.13;
+		float body = 1.0-smoothstep(0.12*taper,0.42*taper+0.035,abs(p.y-curl));
+		float strand = 1.0-smoothstep(0.025,0.10*taper+0.025,abs(p.y-curl+0.19*taper));
+		float erosion = smoothstep(0.12+phase*0.28,0.39+phase*0.28,n);
+		// A light upper edge and shaded underside retain shape on both map values.
+		float shade = smoothstep(-0.30,0.35,p.y-curl);
+		ink *= mix(1.08,0.60,shade);
+		alpha = (body*0.86+strand*0.14)*(1.0-smoothstep(0.62,1.0,abs(p.x)))*erosion;
 	} else {
 		float taper = pow(max(1.0-p.y*p.y,0.0),0.7);
 		float curl = sin(p.y*2.8+seed*0.17+phase*1.4)*0.24+p.y*0.16;
@@ -42,5 +47,5 @@ void fragment() {
 	}
 	alpha *= mix(0.65,1.0,n);
 	alpha *= (1.0 - smoothstep(0.45, 1.0, phase));
-	COLOR = vec4(particle_tint.rgb, particle_tint.a * alpha);
+	COLOR = vec4(ink, particle_tint.a * alpha);
 }

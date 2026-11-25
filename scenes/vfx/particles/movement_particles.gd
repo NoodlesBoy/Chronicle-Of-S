@@ -105,10 +105,13 @@ func _init_dust_pool() -> void:
 	if _run_dust_pool.is_empty():
 		for i in 3: _run_dust_pool.append(FACTORY.run_dust())
 	for i in range(DUST_POOL_SIZE):
-		var dust := FACTORY.dust_burst()
-		dust.process_material = dust.process_material.duplicate()
-		dust.get_child(0).process_material = dust.get_child(0).process_material.duplicate()
-		_dust_pool.append(dust)
+		_dust_pool.append(_new_dust())
+
+func _new_dust() -> GPUParticles2D:
+	var dust := FACTORY.dust_burst()
+	dust.process_material = dust.process_material.duplicate()
+	dust.get_child(0).process_material = dust.get_child(0).process_material.duplicate()
+	return dust
 
 func _exit_tree() -> void:
 	for fx in _dust_pool+_run_dust_pool:
@@ -132,7 +135,7 @@ func _spawn_pooled_dust(world_position: Vector2, strength: float = 1.0) -> void:
 	_dust_cursor += 1
 	var fx := _dust_pool[idx]
 	if not is_instance_valid(fx):
-		fx = FACTORY.dust_burst()
+		fx = _new_dust()
 		_dust_pool[idx] = fx
 	if fx.get_parent() != scene:
 		if fx.get_parent() != null:
@@ -141,9 +144,11 @@ func _spawn_pooled_dust(world_position: Vector2, strength: float = 1.0) -> void:
 	fx.global_position = world_position
 	last_dust_position = world_position
 	for layer in [fx, fx.get_child(0)]:
-		layer.amount = clampi(roundi(5.0 * strength), 3, 10)
-		layer.process_material.scale_min = 0.40 * strength
-		layer.process_material.scale_max = 0.70 * strength
+		# self_modulate updates each side without multiplying the child's tint twice.
+		layer.self_modulate = Color(style.dust_tint,style.dust_tint.a*clampf(strength,0.0,1.0))
+		layer.amount = clampi(roundi(4.0 * strength), 3, 8)
+		layer.process_material.scale_min = 0.40 * strength * clampf(style.dust_size,0.5,1.6)
+		layer.process_material.scale_max = 0.70 * strength * clampf(style.dust_size,0.5,1.6)
 	fx.restart()
 	for child in fx.get_children():
 		if child is GPUParticles2D:
@@ -245,6 +250,8 @@ func _spawn_run_dust(at: Vector2) -> void:
 		scene.add_child(fx)
 	fx.global_position = at
 	fx.self_modulate = Color(style.dust_tint,style.dust_tint.a*style.run_dust_gain)
+	fx.process_material.scale_min = 0.28*clampf(style.dust_size,0.5,1.6)
+	fx.process_material.scale_max = 0.38*clampf(style.dust_size,0.5,1.6)
 	fx.process_material.direction = Vector3(-signf(actor.velocity.x),-0.15,0)
 	fx.restart(); fx.emitting = true
 	last_run_position = at; run_dust_events += 1

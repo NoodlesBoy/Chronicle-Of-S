@@ -14,6 +14,19 @@ func run() -> void:
 	check(is_equal_approx(warning.progress(3.75,2.0,2.0,0.5),0.5),"Charge follows real half-second window")
 	check(warning.progress(3.99,2.0,2.0,0.5) > 0.97 and warning.progress(4.0,2.0,2.0,0.5) == 0.0,"Warning reaches peak then clears exactly when active beam starts")
 	check(warning.progress(3.9,2.0,2.0,0.0) == 0.0,"Zero warning duration is safe")
+	if not warning.has_method("charge_geometry"):
+		push_error("Laser warning artwork must fit both tiny and normal beam dimensions")
+		quit(1); return
+	for size in [Vector2(8,8),Vector2(16,8),Vector2(8,16),Vector2(20,260),Vector2(300,18)]:
+		for charge in [0.0,0.25,0.75,1.0]:
+			var geometry: Dictionary = warning.charge_geometry(size,charge)
+			var paths: Array = geometry.filaments.duplicate()
+			for tick in geometry.ticks: paths.append(tick.points)
+			for points in paths:
+				for point in points:
+					check(absf(point.x) <= size.x*0.5+0.001 and absf(point.y) <= size.y*0.5+0.001,"Charging artwork stays within the actual short or long beam span")
+			if maxf(size.x,size.y) < 36.0:
+				check(geometry.ticks.is_empty(),"Very short warnings do not pile travelling ticks at one point")
 	var world := Node2D.new(); root.add_child(world); current_scene = world
 	for size in [Vector2(20,260),Vector2(300,18)]:
 		var laser = load("res://scenes/levels/hanoi_research/timed_laser.tscn").instantiate()

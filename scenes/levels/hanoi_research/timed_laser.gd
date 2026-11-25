@@ -97,16 +97,11 @@ func _physics_process(dt: float) -> void:
 func _draw() -> void:
 	var half := size * 0.5
 	var is_vert: bool = size.y >= size.x
-	var pulse: float = 0.78 + 0.22 * sin(_timer * 24.0)
 
 	# Supernatural color palette:
 	# - Intermittent Laser: Ethereal Spirit-Cyan / Astral-Magenta / Blazing White Core
 	# - Electric Trap: High-Voltage Golden-Amber / Plasma-Cyan / Blazing White Core
-	var outer_col: Color = Color(1.0, 0.72, 0.12, 0.26 * pulse) if is_electric_trap else Color(0.78, 0.16, 1.0, 0.28 * pulse)
-	var mid_col: Color = Color(0.32, 0.94, 1.0, 0.62 * pulse) if is_electric_trap else Color(1.0, 0.22, 0.56, 0.68 * pulse)
 	var helix_col1: Color = Color(1.0, 0.92, 0.32, 0.92) if is_electric_trap else Color(0.38, 0.98, 1.0, 0.92)
-	var helix_col2: Color = Color(0.35, 0.96, 1.0, 0.88) if is_electric_trap else Color(1.0, 0.36, 0.86, 0.90)
-	var core_col: Color = Color(1.0, 0.99, 0.92, 0.98)
 
 	if is_vert:
 		var top_pt := Vector2(0.0, -half.y)
@@ -114,45 +109,7 @@ func _draw() -> void:
 
 		# 1. Supernatural Beam / Warning Thread / Dormant Guide
 		if _active:
-			# Outer supernatural volumetric glow
-			draw_rect(Rect2(-24.0 * pulse, -half.y, 48.0 * pulse, size.y), outer_col, true)
-			draw_rect(Rect2(-11.0 * pulse, -half.y, 22.0 * pulse, size.y), mid_col, true)
-
-			# Double-helix spiraling supernatural energy strands along the beam!
-			var segs: int = maxi(16, int(size.y / 12.0))
-			var strand_a := PackedVector2Array()
-			var strand_b := PackedVector2Array()
-			for i in range(segs + 1):
-				var u: float = float(i) / float(segs)
-				var py: float = lerpf(-half.y, half.y, u)
-				var env_w: float = sin(u * PI)
-				var phase_a: float = u * TAU * 3.0 - _timer * 14.0
-				if is_electric_trap:
-					# Jagged high-voltage lightning arcs
-					var jx: float = sin(phase_a) * 13.0 * env_w + cos(phase_a * 2.7) * 5.0
-					strand_a.append(Vector2(jx, py))
-					strand_b.append(Vector2(-jx * 0.85, py))
-				else:
-					# Smooth supernatural spirit-helix waves
-					var wx: float = sin(phase_a) * 11.5 * env_w
-					strand_a.append(Vector2(wx, py))
-					strand_b.append(Vector2(-wx, py))
-			draw_polyline(strand_a, helix_col1, 2.6)
-			draw_polyline(strand_b, helix_col2, 2.2)
-
-			# Travelling supernatural energy rings along the beam shaft
-			for r_idx in range(3):
-				var ru: float = fmod(_timer * 1.35 + float(r_idx) * 0.333, 1.0)
-				var ry: float = lerpf(-half.y + 18.0, half.y - 18.0, ru)
-				var rw: float = 16.0 + 6.0 * sin(ru * PI)
-				draw_arc(Vector2(0.0, ry), rw, 0.0, TAU, 20, Color(helix_col1.r, helix_col1.g, helix_col1.b, 0.55 * sin(ru * PI)), 1.8)
-
-			# Blazing central supernatural light line
-			draw_line(top_pt, bot_pt, core_col, 4.8)
-			draw_line(top_pt, bot_pt, Color(1.0, 1.0, 1.0, 1.0), 2.2)
-
-			preload("res://scenes/vfx/environment/laser_contact_vfx.gd").draw_contacts(self,size,_timer,helix_col1)
-
+			preload("res://scenes/vfx/environment/laser_beam_vfx.gd").draw_beam(self,size,_timer,is_electric_trap)
 		elif _in_warning:
 			var warning = preload("res://scenes/vfx/environment/laser_warning_vfx.gd")
 			warning.draw_warning(self,size,warning.progress(_timer,on_duration,off_duration,warning_duration),_timer)
@@ -168,10 +125,7 @@ func _draw() -> void:
 		var left_pt := Vector2(-half.x, 0.0)
 		var right_pt := Vector2(half.x, 0.0)
 		if _active:
-			draw_rect(Rect2(-half.x, -18.0 * pulse, size.x, 36.0 * pulse), outer_col, true)
-			draw_rect(Rect2(-half.x, -8.0 * pulse, size.x, 16.0 * pulse), mid_col, true)
-			draw_line(left_pt, right_pt, core_col, 4.5)
-			preload("res://scenes/vfx/environment/laser_contact_vfx.gd").draw_contacts(self,size,_timer,helix_col1)
+			preload("res://scenes/vfx/environment/laser_beam_vfx.gd").draw_beam(self,size,_timer,is_electric_trap)
 		elif _in_warning:
 			var warning = preload("res://scenes/vfx/environment/laser_warning_vfx.gd")
 			warning.draw_warning(self,size,warning.progress(_timer,on_duration,off_duration,warning_duration),_timer)
