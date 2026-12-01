@@ -7,7 +7,7 @@ extends Node2D
 
 @export var bounds := Rect2(-4664, 320, 12024, 1060)
 @export var painting: Texture2D
-@export_range(0.0, 1.0, 0.01) var parallax_x: float = 0.14
+@export_range(0.0, 1.0, 0.01) var parallax_x: float = 0.95
 @export var floor_y: float = 1140.0
 @export var ceiling_y: float = 400.0
 @export var base_fill_color: Color = Color(0.08, 0.11, 0.16, 1.0)

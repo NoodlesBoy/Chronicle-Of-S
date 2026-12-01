@@ -7,7 +7,9 @@ class_name DanangItemPickupShowcase
 
 signal finished
 
+const PickupArt := preload("res://scenes/vfx/environment/pickup_showcase_art.gd")
 const STORY_EVOLUTION_KINDS := ["shard", "sword", "armor", "warden_chest", "iphone"]
+const REVEAL_AT := 3.45
 const S3_EVOLVED_CHIP_TEX: Texture2D = preload("res://assets/items/s3_chip_pixel.png")
 static var _shared_silhouette_shader_ref: WeakRef = null
 
@@ -23,6 +25,7 @@ var auto_close_sec: float = 2.6
 var _t: float = 0.0
 var _closing: bool = false
 var _skipped_evo: bool = false
+var _played_pickup := false
 var _prev_pause: bool = false
 var _backdrop: _ShowcaseCanvas = null
 
@@ -59,12 +62,12 @@ static func show_pickup(
 	modal.accent_color = accent
 	modal.item_texture = tex
 	modal.icon_kind = kind
-	modal.enable_evolution = kind in STORY_EVOLUTION_KINDS or evolved_tex != null
 	if evolved_tex != null:
 		modal.evolved_texture = evolved_tex
 	elif title_txt.contains("S3"):
 		modal.evolved_texture = S3_EVOLVED_CHIP_TEX
-	modal.auto_close_sec = duration_sec + (3.2 if modal.enable_evolution else 0.0)
+	modal.enable_evolution = kind in STORY_EVOLUTION_KINDS or modal.evolved_texture != null
+	modal.auto_close_sec = duration_sec + (REVEAL_AT - 0.18 if modal.enable_evolution else 0.0)
 	tree.root.add_child(modal)
 	return modal
 
@@ -82,8 +85,8 @@ func _ready() -> void:
 	if gm:
 		if "upgrade_dialog_open" in gm:
 			gm.upgrade_dialog_open = true
-		if gm.has_method("play_sfx"):
-			gm.call("play_sfx", "popup_flash", 0.04)
+		if not enable_evolution:
+			_play_pickup_sfx()
 		if gm.has_method("record_story_quote") and not item_title.is_empty():
 			gm.call("record_story_quote", item_title, item_info, "Vật phẩm & Cốt truyện")
 
@@ -93,8 +96,19 @@ func _ready() -> void:
 	_backdrop.setup_sprite()
 	add_child(_backdrop)
 
+func _play_pickup_sfx() -> void:
+	if _played_pickup:
+		return
+	_played_pickup = true
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null:
+		gm.play_sfx("pickup_item", 0.02)
+
+
 func _process(dt: float) -> void:
 	_t += dt
+	if enable_evolution and _t >= REVEAL_AT:
+		_play_pickup_sfx()
 	if is_instance_valid(_backdrop):
 		_backdrop.queue_redraw()
 	if not _closing and auto_close_sec > 0.0 and _t >= auto_close_sec:
@@ -114,9 +128,9 @@ func _input(event: InputEvent) -> void:
 	)
 	if triggered:
 		get_viewport().set_input_as_handled()
-		if enable_evolution and not _skipped_evo and _t < 3.45:
+		if enable_evolution and not _skipped_evo and _t < REVEAL_AT:
 			_skipped_evo = true
-			_t = 3.45
+			_t = REVEAL_AT
 			if is_instance_valid(_backdrop):
 				_backdrop.queue_redraw()
 			return
@@ -136,29 +150,36 @@ func close() -> void:
 	queue_free()
 
 func _exit_tree() -> void:
+	if _closing:
+		return
 	var gm := get_node_or_null("/root/GameManager")
 	if is_instance_valid(gm) and "upgrade_dialog_open" in gm:
 		gm.upgrade_dialog_open = false
-	if is_inside_tree() and not _closing:
+	if is_inside_tree():
 		get_tree().paused = _prev_pause
 
 
 class _ShowcaseCanvas extends Control:
 	var owner_modal = null
-	var _sprite: Sprite2D
+	var _art: Node2D
+	var _evo_sprite: Sprite2D
 	var _sil_mat: ShaderMaterial
 	var _flash_played := false
 
 	func setup_sprite() -> void:
-		if _sprite != null:
-			return
-		_sprite = Sprite2D.new()
-		_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		_sil_mat = ShaderMaterial.new()
-		_sil_mat.shader = DanangItemPickupShowcase._get_silhouette_shader()
-		_sprite.material = _sil_mat
-		_sprite.visible = false
-		add_child(_sprite)
+		_art = DanangItemPickupShowcase.PickupArt.new()
+		_art.name = "PickupArt"
+		_art.configure(owner_modal.item_texture, owner_modal.evolved_texture if owner_modal.enable_evolution else null, owner_modal.accent_color)
+		add_child(_art)
+		if owner_modal.enable_evolution:
+			_evo_sprite = Sprite2D.new()
+			_evo_sprite.name = "EvolutionMorphSprite"
+			_evo_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			_sil_mat = ShaderMaterial.new()
+			_sil_mat.shader = DanangItemPickupShowcase._get_silhouette_shader()
+			_evo_sprite.material = _sil_mat
+			_evo_sprite.visible = false
+			add_child(_evo_sprite)
 
 	func _draw() -> void:
 		if owner_modal == null:
@@ -168,16 +189,14 @@ class _ShowcaseCanvas extends Control:
 			vp = Vector2(1280.0, 720.0)
 		var t: float = owner_modal._t
 		var evo: bool = owner_modal.enable_evolution
-		var enter_u: float = clampf(t / (1.15 if evo else 0.45), 0.0, 1.0)
-		var ease_out: float = 1.0 - pow(1.0 - enter_u, 3.0)
-		var bounce: float = ease_out + sin(enter_u * PI) * 0.16
-
-		# Option C Evolution timings: 0..1.15 gather -> 1.15..3.45 flicker -> 3.45..4.20 flash/reveal
-		var evo_u: float = clampf((t - 1.15) / 2.30, 0.0, 1.0) if evo else 0.0
-		var shock_u: float = clampf((t - 3.45) / 0.75, 0.0, 1.0) if evo else 0.0
-		var white_mix: float = 0.0
-		var show_evolved: bool = false
-		var flash_alpha: float = 0.0
+		var enter := clampf(t / (1.15 if evo else 0.45), 0.0, 1.0)
+		var eased := 1.0 - pow(1.0 - enter, 3.0)
+		var evo_u := clampf((t - 1.15) / 2.30, 0.0, 1.0) if evo else 0.0
+		var shock_u := clampf((t - 3.45) / 0.75, 0.0, 1.0) if evo else 0.0
+		var white_mix := 0.0
+		var show_evolved := false
+		var flash_alpha := 0.0
+		var bounce := eased + sin(enter * PI) * 0.14
 		if evo:
 			if t >= 1.15 and t < 3.45:
 				white_mix = clampf((t - 1.15) / 0.22, 0.0, 1.0)
@@ -194,87 +213,58 @@ class _ShowcaseCanvas extends Control:
 					var gm: Node = owner_modal.get_node_or_null("/root/GameManager")
 					if gm != null and gm.has_method("play_sfx"):
 						gm.call("play_sfx", "secret_relic_fanfare", 0.04)
-
-		# 1. Toàn màn hình tối lại để focus vào vật phẩm đang phát sáng
-		var bg_alpha: float = lerpf(0.0, 0.88, clampf(t / 0.18, 0.0, 1.0))
-		draw_rect(Rect2(Vector2.ZERO, vp), Color(0.01, 0.02, 0.05, bg_alpha), true)
-
+		var bg_alpha := lerpf(0.0, 0.82, smoothstep(0.0, 0.32, t))
+		draw_rect(Rect2(Vector2.ZERO, vp), Color(0.01, 0.02, 0.05, bg_alpha))
 		var target_center := Vector2(vp.x * 0.5, vp.y * 0.39)
-		var start_center := Vector2(vp.x * 0.5, vp.y * 0.62)
-		var pos := start_center.lerp(target_center, ease_out)
+		var start_center := Vector2(vp.x * 0.5, vp.y * 0.53)
+		var pos := start_center.lerp(target_center, eased)
 		var accent: Color = owner_modal.accent_color
-		var pulse := 0.88 + 0.12 * sin(t * 7.5)
-
-		# 2. Tia sáng xoay & vòng hào quang rực rỡ phía sau vật phẩm
-		var ray_len := lerpf(40.0, 210.0, ease_out) * pulse * (1.0 + 0.25 * evo_u)
-		for i in range(8):
-			var ang := t * (0.65 + evo_u * 1.35) + float(i) * (TAU / 8.0)
-			var dir := Vector2(cos(ang), sin(ang))
-			var perp := Vector2(-dir.y, dir.x) * (18.0 if i % 2 == 0 else 10.0)
-			var ray_col := Color(accent.r, accent.g, accent.b, (0.20 if i % 2 == 0 else 0.11) * ease_out)
-			draw_colored_polygon(PackedVector2Array([pos, pos + dir * ray_len - perp, pos + dir * ray_len + perp]), ray_col)
-
-		draw_circle(pos, 118.0 * ease_out * pulse, Color(accent.r, accent.g, accent.b, 0.18 * ease_out))
-		draw_circle(pos, 72.0 * ease_out * pulse, Color(1.0, 0.96, 0.72, 0.28 * ease_out))
-		draw_circle(pos, 42.0 * ease_out, Color(1.0, 1.0, 1.0, 0.35 * ease_out))
-		draw_arc(pos, lerpf(24.0, 96.0, ease_out), t * 1.4, t * 1.4 + TAU * 0.82, 48, Color(accent.r, accent.g, accent.b, 0.85 * ease_out), 2.8, true)
-		draw_arc(pos, lerpf(16.0, 68.0, ease_out), -t * 1.9, -t * 1.9 + TAU * 0.75, 36, Color(1.0, 0.92, 0.45, 0.80 * ease_out), 2.2, true)
-
-		# Hạt năng lượng tụ vào tâm khi đang tiến hóa
-		if evo and t < 3.55:
-			var ga := (1.0 - shock_u * 4.0) * ease_out
-			for m in range(12):
-				var mp := fmod(t * 1.5 + float(m) / 12.0, 1.0)
-				var ma := float(m) * TAU / 12.0 + t * 3.2 - mp * 2.1
-				var mr := lerpf(118.0, 12.0, mp)
-				var mc := Color.WHITE if m % 3 == 0 else accent
-				mc.a = sin(mp * PI) * 0.9 * maxf(0.0, ga)
-				draw_rect(Rect2(pos + Vector2(cos(ma), sin(ma)) * mr - Vector2(2.5, 2.5), Vector2(5.0, 5.0)), mc, true)
-		else:
-			for s in range(10):
-				var sp := fmod(t * 0.9 + float(s) * 0.19, 1.0)
-				var sx := pos.x + sin(float(s) * 2.1 + t * 2.4) * (54.0 + float(s % 3) * 24.0)
-				var sy := pos.y + 42.0 - sp * 110.0
-				draw_circle(Vector2(sx, sy), 2.2 + float(s % 2), Color(1.0, 0.96, 0.65, sin(sp * PI) * 0.9 * ease_out))
-
-		# Sóng xung kích khi hiện hình mới
-		if evo and shock_u > 0.005 and shock_u < 1.0:
-			var sf := 1.0 - shock_u
-			var sr := lerpf(20.0, 180.0, 1.0 - pow(sf, 2.0))
-			draw_arc(pos, sr, 0.0, TAU, 40, Color(1.0, 1.0, 1.0, sf * 0.9), lerpf(6.0, 1.5, shock_u), true)
-			draw_arc(pos, sr * 0.78, 0.0, TAU, 36, Color(accent.r, accent.g, accent.b, sf * 0.8), 2.5, true)
-
-		# 3. Vật phẩm phóng to lên tỏa sáng (hỗ trợ morphing)
-		var item_scl := lerpf(0.55, 1.85, bounce)
-		var active_tex: Texture2D = owner_modal.item_texture
-		if evo and show_evolved and owner_modal.evolved_texture != null:
-			active_tex = owner_modal.evolved_texture
-		if active_tex != null:
-			if _sprite != null:
-				_sprite.visible = true
-				_sprite.position = pos
-				_sprite.texture = active_tex
-				var tsz: Vector2 = active_tex.get_size()
-				var max_dim := maxf(1.0, maxf(tsz.x, tsz.y))
-				var norm_scl: float = (64.0 / max_dim) * item_scl
-				_sprite.scale = Vector2(norm_scl, norm_scl)
-				_sprite.modulate = Color(1, 1, 1, ease_out)
+		var item_scl := lerpf(0.55, 1.72, bounce)
+		_art.position = pos
+		_art.present(t, item_scl * 64.0, smoothstep(0.0, 0.65, enter), 1.0 if show_evolved else 0.0, maxf(0.0, 1.0 - shock_u) if evo and t >= 3.45 else 0.0)
+		if evo:
+			if _art.source != null:
+				_art.source.visible = false
+			if _art.result != null:
+				_art.result.visible = false
+			var active_tex: Texture2D = owner_modal.item_texture
+			if show_evolved and owner_modal.evolved_texture != null:
+				active_tex = owner_modal.evolved_texture
+			if active_tex != null and _evo_sprite != null:
+				_evo_sprite.visible = true
+				_evo_sprite.position = pos
+				_evo_sprite.texture = active_tex
+				var tsz := active_tex.get_size()
+				var norm_scl := (64.0 / maxf(1.0, maxf(tsz.x, tsz.y))) * item_scl
+				_evo_sprite.scale = Vector2(norm_scl, norm_scl)
+				_evo_sprite.modulate = Color(1, 1, 1, eased)
 				if _sil_mat != null:
 					_sil_mat.set_shader_parameter("white_mix", white_mix)
 					_sil_mat.set_shader_parameter("tint_color", Color.WHITE.lerp(accent.lightened(0.55), 0.22))
 			else:
-				var tsz: Vector2 = active_tex.get_size()
-				var max_dim := maxf(1.0, maxf(tsz.x, tsz.y))
-				var norm_sz: Vector2 = tsz * (64.0 / max_dim) * item_scl
-				draw_texture_rect(active_tex, Rect2(pos - norm_sz * 0.5, norm_sz), false, Color(1, 1, 1, ease_out))
-		else:
-			if _sprite != null:
-				_sprite.visible = false
-			_draw_fallback_icon(pos, item_scl, accent, ease_out)
+				if _evo_sprite != null:
+					_evo_sprite.visible = false
+				_draw_fallback_icon(pos, item_scl, accent, eased)
+			if t < 3.55:
+				var ga := (1.0 - shock_u * 4.0) * eased
+				for m in range(12):
+					var mp := fmod(t * 1.5 + float(m) / 12.0, 1.0)
+					var ma := float(m) * TAU / 12.0 + t * 3.2 - mp * 2.1
+					var mr := lerpf(118.0, 12.0, mp)
+					var mc := Color.WHITE if m % 3 == 0 else accent
+					mc.a = sin(mp * PI) * 0.9 * maxf(0.0, ga)
+					draw_rect(Rect2(pos + Vector2(cos(ma), sin(ma)) * mr - Vector2(2.5, 2.5), Vector2(5.0, 5.0)), mc, true)
+			if shock_u > 0.005 and shock_u < 1.0:
+				var sf := 1.0 - shock_u
+				var sr := lerpf(20.0, 180.0, 1.0 - pow(sf, 2.0))
+				draw_arc(pos, sr, 0.0, TAU, 32, Color(1.0, 1.0, 1.0, sf * 0.9), lerpf(6.0, 1.5, shock_u), false)
+				draw_arc(pos, sr * 0.78, 0.0, TAU, 28, Color(accent.r, accent.g, accent.b, sf * 0.8), 2.5, false)
+		elif owner_modal.item_texture == null:
+			_draw_fallback_icon(pos, item_scl, accent, eased)
 
 		# 4. Tên vật phẩm + hộp thông tin bên dưới (chỉ hiện sau khi tiến hóa xong nếu evo=true)
 		var font := ThemeDB.fallback_font
-		var text_start := 3.55 if evo else 0.18
+		var text_start := DanangItemPickupShowcase.REVEAL_AT if evo else 0.18
 		if font and t >= text_start:
 			var text_alpha := clampf((t - text_start) / 0.25, 0.0, 1.0)
 			var title_y := pos.y + 112.0
@@ -297,6 +287,7 @@ class _ShowcaseCanvas extends Control:
 			var fc := Color.WHITE.lerp(accent.lightened(0.45), 0.25)
 			fc.a = flash_alpha
 			draw_rect(Rect2(Vector2.ZERO, vp), fc, true)
+
 
 	func _wrap_lines(font: Font, text: String, font_size: int, max_w: float) -> PackedStringArray:
 		var out := PackedStringArray()

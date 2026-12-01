@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://daa8yooaqox08"
-path="res://.godot/imported/sam_slash_flow_lite_v1.png-6e15d36724c95cabceb848ac76e3331c.ctex"
+uid="uid://h360d1lh7jt1"
+path="res://.godot/imported/crowbar_hand.png-7f30ef1a886ddbfa6b3f1acc0ac52969.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/vfx/sam/sam_slash_flow_lite_v1.png"
-dest_files=["res://.godot/imported/sam_slash_flow_lite_v1.png-6e15d36724c95cabceb848ac76e3331c.ctex"]
+source_file="res://scenes/actors/sam/rigs/Sam_Attack4/crowbar_hand.png"
+dest_files=["res://.godot/imported/crowbar_hand.png-7f30ef1a886ddbfa6b3f1acc0ac52969.ctex"]
 
 [params]
 

@@ -5,6 +5,9 @@ extends StaticBody2D
 ## Hiển thị 3 biểu tượng Pixel Art Keycard (1: Đỏ, 2: Xanh, 3: Vàng).
 ## Người chơi nhặt được Keycard nào thì đúng vị trí Keycard đó trên cổng sẽ sáng rực lên!
 
+const VFX_STYLE := preload("res://assets/vfx/world/polished_world.tres")
+const PARTICLES := preload("res://scenes/vfx/particles/particle_factory.gd")
+
 const TEX_KEYCARD_RED: Texture2D = preload("res://assets/items/keycards/keycard_red.png")
 const TEX_KEYCARD_BLUE: Texture2D = preload("res://assets/items/keycards/keycard_blue.png")
 const TEX_KEYCARD_YELLOW: Texture2D = preload("res://assets/items/keycards/keycard_yellow.png")
@@ -34,6 +37,8 @@ var _col_shape: CollisionShape2D = null
 var _player_ref: Node2D = null
 var _idle_poll := 0.0
 var _redraw_accum := 0.0
+var _socket_flash_at := PackedFloat32Array([-10.0, -10.0, -10.0])
+@onready var _release_glow := PARTICLES.soft_texture()
 
 static func _get_card_tex(slot_idx: int) -> Texture2D:
 	match slot_idx:
@@ -219,6 +224,7 @@ func _update_fragments(dt: float) -> void:
 			frag["docked"] = true
 			var idx: int = frag["index"]
 			_socket_docked[idx] = true
+			_socket_flash_at[idx] = _time
 			if gm != null and gm.has_method("play_sfx"):
 				gm.call("play_sfx", "terminal_activate", 0.04)
 				gm.call("play_sfx", "data_tick", 0.05)
@@ -230,6 +236,36 @@ func _update_fragments(dt: float) -> void:
 		load("res://scenes/vfx/event_vfx.gd").spawn(get_parent(),global_position,"door",size)
 		if gm != null and gm.has_method("play_sfx"):
 			gm.call("play_sfx", "gate_open", 0.04)
+
+func _draw_gate_release(half: Vector2, gain: float) -> void:
+	var travel := clampf(_slide_offset / (size.y + 24.0), 0.0, 1.0)
+	var light := Color("#89e3de")
+	var floor_edge := Vector2(0.0, half.y)
+	var opening := minf(_slide_offset, 64.0)
+	var visibility := smoothstep(0.0, 13.0, _slide_offset) * (1.0 - smoothstep(0.55, 0.97, travel))
+	var slit := Rect2(-half.x + 3.0, half.y - opening, size.x - 6.0, opening)
+	draw_texture_rect(_release_glow, slit, false, Color(light, gain * visibility * 0.66))
+	var spread := Vector2(size.x + 2.0 * opening, 14.0 + opening * 0.30)
+	draw_texture_rect(_release_glow, Rect2(floor_edge - Vector2(spread.x * 0.5, spread.y * 0.55), spread),
+		false, Color(light, gain * visibility * 0.81))
+	var rim := Vector2(0.0, half.y - _slide_offset)
+	var rim_tint := light.lerp(Color.WHITE, 0.55)
+	draw_polyline_colors(PackedVector2Array([rim - Vector2(half.x - 3.0, 0), rim, rim + Vector2(half.x - 3.0, 0)]),
+		PackedColorArray([Color(light, 0.0), Color(rim_tint, gain * visibility), Color(light, 0.0)]), 2.2, true)
+
+	# Short, staggered streaks at the fixed guides fall as the slab rises.
+	for side in [-1.0, 1.0]:
+		for index in 4:
+			var age := clampf((travel - float(index) * 0.075) / 0.48, 0.0, 1.0)
+			var alpha := smoothstep(0.0, 0.13, age) * (1.0 - smoothstep(0.34, 1.0, age))
+			var x: float = side * (half.x + 3.0 + age * (5.0 + float(index % 2) * 6.0))
+			var y := -half.y + 16.0 + float(index) * 39.0 + age * age * 48.0
+			var dust := Vector2(12.0 + age * 15.0, 19.0 + age * 19.0)
+			draw_texture_rect(_release_glow, Rect2(Vector2(x, y) - dust * 0.5, dust),
+				false, Color(0.70, 0.77, 0.78, alpha * gain * 0.48))
+			draw_line(Vector2(x, y), Vector2(x + side * 2.0, y + 4.0 + age * 6.0),
+				Color(light, alpha * gain * 0.52), 1.2, true)
+
 
 func _draw() -> void:
 	var half := size * 0.5
@@ -275,6 +311,7 @@ func _draw() -> void:
 		var sy: float = door_y + socket_local_ys[i]
 		var is_lit: bool = _socket_docked[i]
 		var card_col := _get_card_color(i)
+		var dock_flash := 1.0 - smoothstep(0.0, 0.28, _time - _socket_flash_at[i])
 		var card_tex := _get_card_tex(i)
 		var slot_rect := Rect2(-slot_w * 0.5, sy - slot_h * 0.5, slot_w, slot_h)
 		var card_rect := Rect2(-card_w * 0.5, sy - card_h * 0.5, card_w, card_h)
@@ -292,6 +329,15 @@ func _draw() -> void:
 			# Hai đèn LED báo hiệu bên cạnh khe thẻ đang sáng
 			draw_circle(Vector2(-slot_w * 0.5 - 4.0, sy), 2.5, card_col)
 			draw_circle(Vector2(slot_w * 0.5 + 4.0, sy), 2.5, card_col)
+			if dock_flash > 0.0 and VFX_STYLE.door_gain > 0.0:
+				var glow_extent := Vector2(74.0, 24.0)
+				draw_texture_rect(_release_glow, Rect2(Vector2(0.0, sy) - glow_extent * 0.5, glow_extent),
+					false, Color(card_col, dock_flash * VFX_STYLE.door_gain))
+				var edge := card_col.lerp(Color.WHITE, 0.52)
+				for side in [-1.0, 1.0]:
+					var led := Vector2(side * (slot_w * 0.5 + 4.0), sy)
+					draw_line(led - Vector2(0, 6), led + Vector2(0, 6),
+						Color(edge, dock_flash * VFX_STYLE.door_gain), 1.7, true)
 		else:
 			# Vị trí Keycard chưa nhặt: Tối mờ (Silhouette chờ kích hoạt)
 			var dim_border := Color(card_col.r * 0.55, card_col.g * 0.55, card_col.b * 0.55, 0.48)
@@ -300,6 +346,8 @@ func _draw() -> void:
 				draw_texture_rect(card_tex, card_rect, false, Color(0.22, 0.26, 0.34, 0.45))
 
 	# 4. Vẽ hiệu ứng Keycard bay vào ổ khóa khi Sam tới gần cửa với đủ 3 thẻ
+	if _anim_state == 2 and _slide_offset > 0.0 and VFX_STYLE.door_gain > 0.0:
+		_draw_gate_release(half, VFX_STYLE.door_gain)
 	if _anim_state == 1:
 		for frag in _fragments:
 			if frag["docked"]:

@@ -28,12 +28,15 @@ static func charge_geometry(size: Vector2, charge: float) -> Dictionary:
 		for side in [-1.0,1.0]:
 			filaments.append(PackedVector2Array([anchor+cross*side*gap,anchor-axis*direction*reach+cross*side*minf(1.5,gap*0.35)]))
 		if half < 18.0: continue
-		for i in 3:
-			var travel := clampf(charge*1.35-float(i)*0.22,0.0,1.0)
+		for i in 2:
+			var travel := (charge - 0.16 - float(i) * 0.19) / 0.62
 			if travel <= 0.0 or travel >= 1.0: continue
-			var at: Vector2 = axis*direction*lerpf(half-inset,0.0,travel)
-			var width := minf(1.8,half_cross*0.45)
-			ticks.append({"points":PackedVector2Array([at-cross*width,at+cross*width]),"alpha":sin(travel*PI)*0.52})
+			var distance := (half - inset) * travel
+			var inward: Vector2 = -axis * direction
+			var head := anchor + inward * distance
+			var tail := head - inward * minf(distance, minf(26.0, half * 0.26))
+			var strength := smoothstep(0.0, 0.14, travel) * (1.0 - smoothstep(0.75, 1.0, travel))
+			ticks.append({"points": PackedVector2Array([tail, head]), "alpha": strength})
 	return {"axis":axis,"cross":cross,"half":half,"glint_width":minf(3.0,half_cross*0.8),"anchors":anchors,"filaments":filaments,"ticks":ticks}
 
 static func draw_warning(canvas: CanvasItem, size: Vector2, charge: float, clock: float) -> void:
@@ -44,10 +47,24 @@ static func draw_warning(canvas: CanvasItem, size: Vector2, charge: float, clock
 	var cross: Vector2 = shape.cross
 	var amber := Color(1.0, 0.69, 0.33)
 	var power := gain*(0.47+charge*0.70)
-	canvas.draw_line(-axis*shape.half,axis*shape.half,Color(amber,power*0.06),minf(5.0,minf(size.x,size.y)*0.6),true)
-	canvas.draw_line(-axis*shape.half,axis*shape.half,Color(amber,power*0.52),0.75,true)
+	var half: float = shape.half
+	var count := clampi(roundi(2.0 * half / 24.0), 1, 32)
+	var spacing := 2.0 * half / float(count)
+	var fill := lerpf(0.30, 0.60, smoothstep(0.12, 1.0, charge))
+	for index in count:
+		var center := -half + (float(index) + 0.5) * spacing
+		var reach := spacing * fill * 0.5
+		var from := axis * (center - reach)
+		var to := axis * (center + reach)
+		var wave := 0.72 + 0.28 * cos(absf(center) / maxf(half, 1.0) * 9.0 + clock * 10.0)
+		canvas.draw_line(from, to, Color(0.20, 0.088, 0.032, 0.58), 3.3, true)
+		canvas.draw_line(from, to, Color(amber, power * wave * 0.80), 1.4, true)
 	for tick in shape.ticks:
-		canvas.draw_line(tick.points[0],tick.points[1],Color(0.78,0.96,1.0,power*tick.alpha),0.9,true)
+		var tail: Vector2 = tick.points[0]
+		var head: Vector2 = tick.points[1]
+		var alpha: float = power * tick.alpha
+		canvas.draw_line(tail, head, Color(amber, alpha * 0.29), 2.8, true)
+		canvas.draw_line(tail.lerp(head, 0.50), head, Color(1.0, 0.90, 0.66, alpha * 0.94), 1.15, true)
 	for i in shape.anchors.size():
 		var outward := -axis if i == 0 else axis
 		var anchor: Vector2 = shape.anchors[i]
@@ -55,7 +72,7 @@ static func draw_warning(canvas: CanvasItem, size: Vector2, charge: float, clock
 		var frame := mini(3, floori(beat * 4.0))
 		var reach := minf(25.0, float(shape.half) * 0.72)
 		var height := minf(41.0, minf(size.x, size.y) * 1.85)
-		var surge := power * (1.0 - smoothstep(0.72, 1.0, beat) * 0.64)
+		var surge := power * lerpf(0.63, 1.0, smoothstep(0.32, 0.93, charge)) * (1.0 - smoothstep(0.66, 1.0, beat) * 0.61)
 		Brush.charge_arc(canvas, anchor + outward * 1.5, outward, reach, height, amber, surge * 1.22, frame)
 		canvas.draw_line(anchor - cross * shape.glint_width, anchor + cross * shape.glint_width,
 			Color(1.0, 0.88, 0.69, surge), 1.2, true)

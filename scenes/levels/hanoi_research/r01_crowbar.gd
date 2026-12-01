@@ -2,6 +2,9 @@
 extends Area2D
 
 const PickupShowcase = preload("res://scenes/ui/hud/item_pickup_showcase.gd")
+const PARTICLES := preload("res://scenes/vfx/particles/particle_factory.gd")
+const LOCATOR := preload("res://scenes/vfx/environment/crowbar_locator.gdshader")
+const STEEL_GLINT := preload("res://scenes/vfx/environment/crowbar_steel_glint.gdshader")
 const CROWBAR_TEX: Texture2D = preload("res://assets/items/crowbar.png")
 const KIEN_PORTRAIT: Texture2D = preload("res://assets/characters/npc_kien/kien_portrait.png")
 
@@ -14,7 +17,7 @@ const KIEN_PORTRAIT: Texture2D = preload("res://assets/characters/npc_kien/kien_
 	"Có món hàng nóng này trong tay, cậu chỉ cần bấm [J] hoặc [C] là lũ robot tuần tra nát bét ngay!"
 ])
 @export_multiline var quick_pickup_text: String = ""
-@export var pickup_accent_color := Color("#e02020")
+@export var pickup_accent_color := Color("#efaa63")
 
 # Lưới 32x32 Pixel Art trích xuất chính xác 100% từ ảnh mẫu Xà Beng
 const CROWBAR_PIXEL_GRID: Array[String] = [
@@ -54,7 +57,13 @@ const CROWBAR_PIXEL_GRID: Array[String] = [
 
 static var _baked_grid_tex: ImageTexture
 var _time := 0.0
-var _redraw_accum := 0.0
+var _viewer: Node2D
+var _tool: Sprite2D
+var _tool_material: ShaderMaterial
+var _beam_material: ShaderMaterial
+var _attention := 0.0
+var _glint_progress := 1.0
+var _nearby := false
 
 
 static func _get_baked_crowbar_texture() -> ImageTexture:
@@ -88,9 +97,9 @@ static func _get_baked_crowbar_texture() -> ImageTexture:
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	queue_redraw()
+	_build_pickup_visuals()
 	if Engine.is_editor_hint():
-		set_process(true)
+		set_process(false)
 		return
 	var gm := get_node_or_null("/root/GameManager")
 	if gm != null and bool(gm.get("has_crowbar")):
@@ -99,28 +108,58 @@ func _ready() -> void:
 	set_process(true)
 	body_entered.connect(_collect)
 
+func _build_pickup_visuals() -> void:
+	var beam := Sprite2D.new()
+	beam.name = "ToolVaultSpotlight"
+	beam.texture = PARTICLES.soft_texture()
+	beam.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	# The existing vault lamp is 242 px above the pickup; the pool reaches the platform.
+	beam.position = Vector2(0.0, -101.0)
+	beam.scale = Vector2(270.0, 282.0) / beam.texture.get_size()
+	beam.z_index = -5
+	_beam_material = ShaderMaterial.new()
+	_beam_material.shader = LOCATOR
+	_beam_material.set_shader_parameter("tint", pickup_accent_color.lightened(0.31))
+	beam.material = _beam_material
+	add_child(beam)
+
+	_tool = Sprite2D.new()
+	_tool.name = "CrowbarDisplay"
+	_tool.texture = _get_baked_crowbar_texture()
+	_tool.scale = Vector2.ONE * 1.9
+	_tool.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_tool_material = ShaderMaterial.new()
+	_tool_material.shader = STEEL_GLINT
+	_tool_material.set_shader_parameter("tint", pickup_accent_color.lightened(0.32))
+	_tool.material = _tool_material
+	add_child(_tool)
+
+
 func _process(dt: float) -> void:
+	if not is_visible_in_tree():
+		return
 	_time += dt
-	_redraw_accum += dt
-	if _redraw_accum >= 0.05:
-		_redraw_accum = 0.0
-		queue_redraw()
+	if not is_instance_valid(_viewer):
+		_viewer = get_tree().get_first_node_in_group("player") as Node2D
+	var target := 0.0
+	if is_instance_valid(_viewer) and _viewer.get("is_dead") != true:
+		var offset := (_viewer.global_position - global_position) / Vector2(650.0, 380.0)
+		var len_sq := offset.length_squared()
+		if len_sq > 2.25 and _attention <= 0.002 and _glint_progress >= 1.0:
+			return
+		target = 1.0 - smoothstep(0.26, 1.0, sqrt(len_sq))
+	_attention = lerpf(_attention, target, 1.0 - exp(-dt * 7.0))
+	if not _nearby and _attention >= 0.26:
+		_glint_progress = 0.0
+		_nearby = true
+	elif _nearby and _attention < 0.10:
+		_nearby = false
+	_glint_progress = minf(1.0, _glint_progress + dt / 0.78)
+	_tool.position.y = sin(_time * 2.6) * 2.0
+	_beam_material.set_shader_parameter("energy", 0.23 + _attention * 0.73)
+	_tool_material.set_shader_parameter("attention", _attention)
+	_tool_material.set_shader_parameter("sweep", _glint_progress)
 
-func _draw() -> void:
-	var pulse: float = 0.80 + 0.20 * sin(_time * 4.2)
-	var bob_y: float = sin(_time * 3.4) * 3.5 if not Engine.is_editor_hint() else 0.0
-	var center := Vector2(0.0, bob_y)
-	var p: float = 1.9
-
-	# 1. Hào quang nền xung quanh Xà Beng
-	draw_circle(center, 34.0 * pulse, Color(0.95, 0.22, 0.18, 0.14))
-	draw_circle(center, 22.0 * pulse, Color(1.0, 0.55, 0.25, 0.18))
-
-	# 2. Vẽ bằng 1 texture 32x32 đã bake sẵn (thay ~250 draw_rect mỗi frame)
-	var tex := _get_baked_crowbar_texture()
-	if tex != null:
-		var draw_size := Vector2(32.0 * p, 32.0 * p)
-		draw_texture_rect(tex, Rect2(center - draw_size * 0.5, draw_size), false)
 
 func _collect(body: Node2D) -> void:
 	var gm := get_node_or_null("/root/GameManager")

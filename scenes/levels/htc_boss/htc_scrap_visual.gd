@@ -41,7 +41,6 @@ var _material := ShaderMaterial.new()
 var _electric_charge := 0.0
 var _pulse := 0.0
 var _breath_clock := 0.0
-var _hand := Vector2.ZERO
 var _facing_sign := -1.0
 var _squash := Vector2.ONE
 var _tilt := 0.0
@@ -308,14 +307,17 @@ func animate(move: int, stage: int, elapsed: float, duration: float, facing_left
 	_material.set_shader_parameter("opening", 1.0 if opening else 0.0)
 	_material.set_shader_parameter("alarm", 0.5 + 0.5 * sin(elapsed * 29.0) if stage == 1 else 0.0)
 	_material.set_shader_parameter("one_arm", 1.0 if move == 3 and stage in [1, 2] else 0.0)
-	var hand_height := lerpf(-88.0, -222.0, smoothstep(0.0, 0.75, ratio)) if stage == 1 else -30.0
-	_hand = Vector2(-150.0 if facing_left else 150.0, hand_height)
 	queue_redraw()
 
 
 func punch_hand() -> Vector2:
-	return to_global(_hand)
-
+	# Knuckle position in each painted wind-up pose. The sprite applies flip, tilt and squash.
+	var knuckle := Vector2(160.0, -68.0)
+	if _sprite.texture == SLAM[1]:
+		knuckle = Vector2(70.0, -316.0)
+	elif _sprite.texture == SLAM[2]:
+		knuckle = Vector2(89.0, -343.0)
+	return _sprite.to_global(knuckle)
 
 func _draw() -> void:
 	if not _shatter_exploded:

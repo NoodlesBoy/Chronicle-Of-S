@@ -18,7 +18,7 @@ const HAZE_SPACING := 49.0
 const HAZE_LIFE := 0.46
 const MAX_HAZE_STAMPS := 9
 const TAKEOFF_ENDS := [0.023, 0.051, 0.087, 0.133, 0.203]
-const LAND_ENDS := [0.028, 0.061, 0.106, 0.162, 0.226]
+const LAND_ENDS := [0.022, 0.049, 0.090, 0.143, 0.202]
 
 enum Track { DASH, TAKEOFF, LAND }
 
@@ -76,7 +76,7 @@ func launch(at: Vector2, size_gain: float, tint: Color, gain: float, actor: Char
 	if _dash:
 		_create_dash_kick()
 	elif _track == Track.LAND:
-		_emit_landing_sparks()
+		_emit_landing_sparks(3 if high_drop else 1)
 		if high_drop:
 			for side in [-1.0, 1.0]:
 				_add_haze_stamp(at + Vector2(side * 7.0, -10.0))
@@ -183,25 +183,31 @@ func _add_haze_stamp(at: Vector2) -> void:
 	_wisp_births.append(_age)
 
 func _update_landing_haze() -> void:
-	var phase := clampf(_age / 0.33, 0.0, 1.0)
-	var spread := 1.0 - pow(1.0 - phase, 3.0)
 	var size_gain := clampf(_size.x / 0.41, 0.75, 1.2)
 	for i in _wisps.size():
 		var wisp := _wisps[i]
 		var side := 1.0 if i == 1 else -1.0
-		wisp.global_position = global_position + Vector2(side * lerpf(7.0, 37.0, spread), -10.0 - phase * 4.0)
-		wisp.scale = Vector2(lerpf(0.68, 1.24, spread), lerpf(0.44, 0.34, phase)) * size_gain
-		wisp.self_modulate.a = _opacity * 0.74 * smoothstep(0.0, 0.038, _age)
+		var age := _age - (0.055 + float(i) * 0.028)
+		var phase := clampf(age / (0.265 - float(i) * 0.028), 0.0, 1.0)
+		var spread := 1.0 - pow(1.0 - phase, 3.0)
+		wisp.visible = age > 0.0 and phase < 1.0
+		if not wisp.visible:
+			continue
+		wisp.global_position = global_position + Vector2(side * lerpf(16.0, 51.0 + float(i) * 9.0, spread), -8.0 - phase * 5.0)
+		wisp.scale = Vector2(lerpf(0.77, 1.21, spread), lerpf(0.40, 0.24, phase)) * size_gain
+		wisp.self_modulate.a = _opacity * 0.68 * smoothstep(0.0, 0.046, age)
 		(wisp.material as ShaderMaterial).set_shader_parameter("sprite_phase", phase)
 
-func _emit_landing_sparks() -> void:
+func _emit_landing_sparks(count: int) -> void:
 	for side in [-1.0, 1.0]:
 		var sparks := Particles.landing_sparks()
+		sparks.amount = count
 		sparks.top_level = true
 		sparks.z_index = 2
-		sparks.rotation = -0.26 if side > 0.0 else PI + 0.26
-		sparks.self_modulate.a = _opacity * 0.93
-		Particles.spawn(self, sparks, global_position + Vector2(side * 9.0, -10.0))
+		var angle := -0.20 if side > 0.0 else PI + 0.33
+		sparks.rotation = angle
+		sparks.self_modulate.a = _opacity * (0.93 if count > 1 else 0.53)
+		Particles.spawn(self, sparks, global_position + Vector2(side * 9.0, -6.0))
 
 
 func _update_pose() -> void:
@@ -220,11 +226,12 @@ func _update_pose() -> void:
 		opacity = _opacity * wake * (1.0 - smoothstep(0.011, 0.103, _tail_age))
 		(material as ShaderMaterial).set_shader_parameter("erosion", thin)
 	elif _track == Track.LAND:
-		var spread := smoothstep(0.0, 0.10, _age)
-		draw_size *= Vector2(lerpf(0.78, 1.10, spread), lerpf(1.0, 0.53, spread))
-		opacity = _opacity * (1.0 - smoothstep(0.075, 0.27, _age))
+		var spread := 1.0 - pow(1.0 - clampf(_age / 0.15, 0.0, 1.0), 3.0)
+		draw_size *= Vector2(lerpf(0.66, 1.10, spread), lerpf(1.0, 0.46, spread))
+		opacity = _opacity * (1.0 - smoothstep(0.055, 0.25, _age))
+		(material as ShaderMaterial).set_shader_parameter("erosion", smoothstep(0.078, 0.26, _age) * 0.74)
 		if not _wisps.is_empty():
-			opacity *= 0.64
+			opacity *= 0.86
 			_update_landing_haze()
 	region_rect = Paint.frame_region(_track, frame)
 	scale = draw_size

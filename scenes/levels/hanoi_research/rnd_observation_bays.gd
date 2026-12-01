@@ -6,7 +6,7 @@ const SHADE := Color(0.018, 0.03, 0.055, 0.12)
 
 @export var bounds := Rect2(0, 0, 1280, 720)
 @export var painting: Texture2D
-@export_range(0.0, 1.0, 0.01) var parallax_speed_scale: float = 0.5
+@export_range(0.0, 1.0, 0.01) var parallax_speed_scale: float = 0.96
 
 var elapsed := 0.0
 var _redraw_accum := 0.0
@@ -22,6 +22,7 @@ func _ready() -> void:
 	plate.texture = painting
 	plate.centered = false
 	plate.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	plate.texture_repeat = CanvasItem.TEXTURE_REPEAT_MIRROR
 	source = Rect2(Vector2.ZERO, painting.get_size())
 	if painting.resource_path.ends_with("/r01.png"):
 		source.size.y = floorf(source.size.y * 0.39)
@@ -39,17 +40,16 @@ func position_plate(view: Rect2) -> void:
 	var window := bounds.intersection(view)
 	if not window.has_area():
 		return
-	# Project a single distant painting across the camera travel, matching both ends.
-	var factor := maxf(window.size.x / source.size.x, window.size.y / source.size.y)
-	if not Engine.is_editor_hint():
-		factor = maxf(factor, minf(1.0, maxf(bounds.size.x / source.size.x, bounds.size.y / source.size.y)))
-	var span := bounds.size - window.size
-	var progress := ((window.position - bounds.position) / Vector2(maxf(span.x, 0.01), maxf(span.y, 0.01))).clamp(Vector2.ZERO, Vector2.ONE)
-	var travel := Vector2(0.5, 0.5) + (progress - Vector2(0.5, 0.5)) * parallax_speed_scale
+	# Keep a fixed, height-matched painting in world space. Wide rooms mirror only
+	# the horizontal continuation instead of sliding a single plate with the camera.
+	var factor := bounds.size.y / source.size.y
+	var camera_drift := (view.get_center().x - bounds.get_center().x) * (1.0 - parallax_speed_scale)
+	var region_origin := Vector2(source.get_center().x + (window.position.x - bounds.get_center().x - camera_drift) / factor,
+		source.position.y + (window.position.y - bounds.position.y) / factor)
 	plate.scale = Vector2.ONE * factor
-	var excerpt := window.size / factor
-	plate.region_rect = Rect2(source.position + (source.size - excerpt) * travel, excerpt)
+	plate.region_rect = Rect2(region_origin, window.size / factor)
 	plate.position = window.position
+
 
 func _process(delta: float) -> void:
 	var view := get_global_transform_with_canvas().affine_inverse() * get_viewport_rect()

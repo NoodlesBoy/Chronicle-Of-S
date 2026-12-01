@@ -32,6 +32,8 @@ var _gm_ref: Node
 var _player_ref: Node2D
 var _antenna_ref: Node2D
 var _antenna_looked_up := false
+var _last_aura_uv := Vector2(-999.0, -999.0)
+var _last_aura_active := -1.0
 var _bgm_poll_timer := 0.0
 var _last_zone_bgm := ""
 
@@ -363,10 +365,16 @@ func _update_s1_aura_shader() -> void:
 		var vp_size := vp_rect.size if vp_rect.size.x > 0.0 else Vector2(1280.0, 720.0)
 		var screen_pos: Vector2 = vp.get_canvas_transform() * _antenna_ref.global_position
 		var uv := Vector2(screen_pos.x / vp_size.x, screen_pos.y / vp_size.y)
-		_bw_mat.set_shader_parameter("s1_aura_uv", uv)
-		_bw_mat.set_shader_parameter("s1_aura_active", 1.0)
+		if not uv.is_equal_approx(_last_aura_uv):
+			_last_aura_uv = uv
+			_bw_mat.set_shader_parameter("s1_aura_uv", uv)
+		if _last_aura_active != 1.0:
+			_last_aura_active = 1.0
+			_bw_mat.set_shader_parameter("s1_aura_active", 1.0)
 	else:
-		_bw_mat.set_shader_parameter("s1_aura_active", 0.0)
+		if _last_aura_active != 0.0:
+			_last_aura_active = 0.0
+			_bw_mat.set_shader_parameter("s1_aura_active", 0.0)
 
 func _process(dt: float) -> void:
 	if Engine.is_editor_hint() or not is_inside_tree():

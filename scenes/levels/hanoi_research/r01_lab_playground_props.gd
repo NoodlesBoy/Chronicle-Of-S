@@ -61,10 +61,22 @@ func _process(dt: float) -> void:
 		return
 	_pulse_time += dt
 	_redraw_accum += dt
-	var step := 0.14 if OS.has_feature("web") else 0.05
+	var step := 0.12 if OS.has_feature("web") else 0.05
 	if _redraw_accum >= step:
 		_redraw_accum = 0.0
 		queue_redraw()
+
+func _get_visible_x_range(margin: float) -> Vector2:
+	if Engine.is_editor_hint():
+		return Vector2(-1e9, 1e9)
+	var vp := get_viewport()
+	if vp == null:
+		return Vector2(-1e9, 1e9)
+	var rect := vp.get_visible_rect()
+	var inv := get_global_transform_with_canvas().affine_inverse()
+	var x0 := (inv * rect.position).x
+	var x1 := (inv * (rect.position + Vector2(rect.size.x, 0.0))).x
+	return Vector2(minf(x0, x1) - margin, maxf(x0, x1) + margin)
 
 func _draw() -> void:
 	var parent_zone := get_parent()
@@ -73,17 +85,23 @@ func _draw() -> void:
 	if Engine.is_editor_hint() or not _platforms_cached:
 		_rebuild_platform_cache()
 
+	var vis := _get_visible_x_range(360.0)
+	var min_x := vis.x
+	var max_x := vis.y
 	var pulse: float = 0.72 + 0.28 * sin(_pulse_time * 3.2)
 
-	# 1. Vẽ cáp treo, chân chống chữ I và lan can bảo hộ cho từng Platform tĩnh trong R01
+	# 1. Vẽ cáp treo, chân chống chữ I và lan can bảo hộ cho từng Platform tĩnh trong R01 (culling theo camera)
 	if show_suspension_cables:
 		for item in _cached_platforms:
 			if not item["is_moving"]:
-				_draw_platform_lab_rigging(item["pos"], item["size"], pulse)
+				var p_pos: Vector2 = item["pos"]
+				var half_w: float = (item["size"] as Vector2).x * 0.5
+				if p_pos.x + half_w >= min_x and p_pos.x - half_w <= max_x:
+					_draw_platform_lab_rigging(p_pos, item["size"], pulse)
 
 	# 2. Vẽ các cụm thiết bị phòng thí nghiệm và trạm máy chủ trên các bệ chính (đã bỏ biển báo Sector)
 	if show_lab_equipment:
-		_draw_podium_lab_stations(pulse)
+		_draw_bio_abyss_hazard_pit(236.0, 3220.0, pulse, min_x, max_x)
 
 func _draw_moving_platform_rail(center_pos: Vector2, offset: Vector2, pulse: float) -> void:
 	var half_offset: Vector2 = offset * 0.5
@@ -182,21 +200,39 @@ func _draw_podium_lab_stations(pulse: float) -> void:
 	# Cọc đèn cảnh báo & tia laser đáy vực Dead Zone tại Khu Mẫu Thử S (x = 236 .. 3220)
 	_draw_bio_abyss_hazard_pit(236.0, 3220.0, pulse)
 
-func _draw_bio_abyss_hazard_pit(x_left: float, x_right: float, pulse: float) -> void:
-	# Cọc đèn cảnh báo vực nguy hiểm ở 2 mép sàn (x = 780 và x = 3220)
+func _draw_bio_abyss_hazard_pit(x_left: float, x_right: float, pulse: float, min_x: float = -1e9, max_x: float = 1e9) -> void:
+	if x_right + 30.0 < min_x or x_left - 30.0 > max_x:
+		return
+	# Make the existing two warning posts distinguish the lip from the safe deck.
 	for edge_x in [x_left - 18.0, x_right + 18.0]:
-		draw_rect(Rect2(edge_x - 6.0, floor_y - 42.0, 12.0, 42.0), Color(0.12, 0.16, 0.24, 0.96), true)
-		draw_circle(Vector2(edge_x, floor_y - 46.0), 6.0, Color(1.0, 0.22, 0.34, 0.92 * pulse))
-		draw_circle(Vector2(edge_x, floor_y - 46.0), 2.8, Color.WHITE)
-	# Lưới tia laser đỏ-tím hủy diệt dưới đáy vực Dead Zone
-	var beam_y1: float = 1222.0
-	var beam_y2: float = 1248.0
-	draw_line(Vector2(x_left, beam_y1), Vector2(x_right, beam_y1), Color(1.0, 0.18, 0.36, 0.78 * pulse), 3.0)
-	draw_line(Vector2(x_left, beam_y2), Vector2(x_right, beam_y2), Color(0.85, 0.28, 1.0, 0.65 * pulse), 2.2)
-	var gx: float = x_left + 80.0
-	while gx < x_right - 40.0:
-		draw_circle(Vector2(gx, beam_y1), 4.0, Color(1.0, 0.45, 0.58, 0.85 * pulse))
-		gx += 160.0
+		if edge_x < min_x or edge_x > max_x:
+			continue
+		draw_rect(Rect2(edge_x - 6.0, floor_y - 42.0, 12.0, 42.0), Color(0.10, 0.13, 0.20, 0.96))
+		var lamp := Vector2(edge_x, floor_y - 46.0)
+		draw_rect(Rect2(lamp - Vector2(6.0, 6.0), Vector2(12.0, 12.0)), Color(1.0, 0.20, 0.28, 0.14 + pulse * 0.12), true)
+		draw_rect(Rect2(lamp - Vector2(3.0, 2.0), Vector2(6.0, 4.0)), Color(1.0, 0.40, 0.35, 0.93))
+
+	# This pit is always dangerous. Keep its leading edge legible throughout the pulse.
+	var cx0 := maxf(x_left, min_x)
+	var cx1 := minf(x_right, max_x)
+	if cx1 <= cx0:
+		return
+	var leading_y := 1222.0
+	var from := Vector2(cx0, leading_y)
+	var to := Vector2(cx1, leading_y)
+	draw_line(from, to, Color(0.27, 0.035, 0.07, 0.48), 11.0, false)
+	draw_line(from, to, Color(1.0, 0.10, 0.22, 0.33 + pulse * 0.13), 5.0, false)
+	draw_line(from, to, Color(1.0, 0.57, 0.50, 0.86), 1.4, false)
+	var lower_y := 1248.0
+	draw_line(Vector2(cx0, lower_y), Vector2(cx1, lower_y), Color(0.96, 0.21, 0.36, 0.44), 1.5, false)
+	for slot in ceili((x_right - x_left) / 220.0):
+		var x := x_left + fposmod(float(slot) * 220.0 + _pulse_time * 117.0, x_right - x_left)
+		if x < cx0 or x - 34.0 > cx1:
+			continue
+		var length := minf(34.0, x - x_left)
+		if length > 0.0:
+			draw_line(Vector2(x - length, leading_y), Vector2(x, leading_y), Color(1.0, 0.84, 0.69, 0.66), 2.2, false)
+
 
 func _draw_holo_terminal(base_pos: Vector2, accent: Color, pulse: float) -> void:
 	# Chân bàn điều khiển (vỏ trắng sáng phòng thí nghiệm)

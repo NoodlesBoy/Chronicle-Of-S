@@ -6,6 +6,7 @@ signal finished
 const TEX_KEYCARD_RED: Texture2D = preload("res://assets/items/keycards/keycard_red.png")
 const TEX_KEYCARD_BLUE: Texture2D = preload("res://assets/items/keycards/keycard_blue.png")
 const TEX_KEYCARD_YELLOW: Texture2D = preload("res://assets/items/keycards/keycard_yellow.png")
+const PickupArt := preload("res://scenes/vfx/environment/pickup_showcase_art.gd")
 const STORY_EVOLUTION_TYPES := ["antenna", "shard_s2", "shard_s3", "crowbar", "story_item"]
 
 static var _shared_silhouette_shader_ref: WeakRef = null
@@ -26,12 +27,14 @@ var _previous_pause: bool = false
 var _phase: int = 0 # 0 = animating item to center, 1 = waiting for text box advance, 2 = closing
 var _time: float = 0.0
 var _move_progress: float = 0.0
-var _glow_intensity: float = 0.0
-var _evo_progress: float = 0.0
-var _evo_white_mix: float = 0.0
-var _evo_show_evolved: bool = false
-var _evo_shock_progress: float = 0.0
-var _evo_flash_alpha: float = 0.0
+var _scan_progress := 0.0
+var _burst := 0.0
+var _evo_progress := 0.0
+var _evo_white_mix := 0.0
+var _evo_show_evolved := false
+var _evo_shock_progress := 0.0
+var _evo_flash_alpha := 0.0
+var _played_pickup := false
 var _intro_tween: Tween
 var _vignette_mat: ShaderMaterial
 var _flash_rect: ColorRect
@@ -119,7 +122,7 @@ func start_showcase() -> void:
 
 	var vp_rect := get_viewport().get_visible_rect()
 	var vp_size := vp_rect.size if vp_rect.size.x > 0 else Vector2(1280.0, 720.0)
-	_target_screen_pos = Vector2(vp_size.x * 0.5, vp_size.y * 0.36)
+	_target_screen_pos = Vector2(vp_size.x * 0.5, vp_size.y * 0.33)
 	if item_world_pos != Vector2.ZERO:
 		var canvas_xform := get_viewport().get_canvas_transform()
 		_start_screen_pos = canvas_xform * item_world_pos
@@ -128,11 +131,15 @@ func start_showcase() -> void:
 	else:
 		_start_screen_pos = _target_screen_pos + Vector2(0.0, 60.0)
 
-	_play_pickup_sfx()
+	if not enable_evolution:
+		_play_pickup_sfx()
 	_build_ui(vp_size)
 	_run_intro_sequence()
 
 func _play_pickup_sfx() -> void:
+	if _played_pickup:
+		return
+	_played_pickup = true
 	var gm := get_node_or_null("/root/GameManager")
 	if gm != null: gm.play_sfx("pickup_item",0.02)
 
@@ -153,7 +160,7 @@ void fragment() {
 	vec2 aspect = vec2(1280.0 / 720.0, 1.0);
 	float dist = length((UV - center_uv) * aspect);
 	float outer_dark = smoothstep(0.10, 0.68, dist);
-	float alpha = mix(0.45, 0.94, outer_dark) * progress;
+	float alpha = mix(0.54, 0.86, outer_dark) * progress;
 	float center_halo = exp(-dist * dist * 16.0) * 0.28 * progress;
 	vec3 col = mix(vec3(0.01, 0.02, 0.05), glow_color.rgb * 0.35, center_halo);
 	COLOR = vec4(col, alpha);
@@ -175,7 +182,6 @@ void fragment() {
 	_item_canvas.setup_sprite()
 	add_child(_item_canvas)
 
-	# 2b. Evolution Reveal Flash Overlay (chớp trắng/accent nhẹ khi tiến hóa xong)
 	_flash_rect = ColorRect.new()
 	_flash_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -300,54 +306,32 @@ func _run_intro_sequence() -> void:
 		_intro_tween.kill()
 	_intro_tween = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	if not enable_evolution:
-		# Giai đoạn 1: Xung quanh tối dần vào giữa + Món đồ được đẩy từ vị trí nhặt vào chính giữa màn hình
-		_intro_tween.tween_method(func(v: float):
-			_move_progress = v
-			if is_instance_valid(_vignette_mat):
-				_vignette_mat.set_shader_parameter("progress", v)
-			if is_instance_valid(_item_canvas):
-				var eased := 1.0 - pow(1.0 - v, 3.0)
-				_item_canvas.position = _start_screen_pos.lerp(_target_screen_pos, eased)
-				_item_canvas.scale = Vector2.ONE * lerpf(0.48, 1.38, eased)
-		, 0.0, 1.0, 1.04)
-		# Giai đoạn 2: Món đồ ở chính giữa bùng phát sáng
-		_intro_tween.tween_method(func(g: float):
-			_glow_intensity = g
-			if is_instance_valid(_item_canvas):
-				var bounce := 1.38 + sin(g * PI) * 0.24
-				_item_canvas.scale = Vector2.ONE * bounce
-		, 0.0, 1.0, 0.56)
+		_intro_tween.tween_method(_enter_frame, 0.0, 1.0, 0.62)
+		_intro_tween.tween_method(_settle_frame, 0.0, 1.0, 0.26)
 		_intro_tween.tween_callback(_reveal_textbox)
 		return
 
 	# === OPTION C: HYBRID POKÉMON EVOLUTION SHOWCASE (Story Items) ===
-	# Nhịp 1 (1.20s): Tụ năng lượng + bay vào tâm chậm rãi, tạo không khí
-	_intro_tween.tween_method(func(v: float):
-		_move_progress = v
-		if is_instance_valid(_vignette_mat):
-			_vignette_mat.set_shader_parameter("progress", v)
-		if is_instance_valid(_item_canvas):
-			var eased := 1.0 - pow(1.0 - v, 3.0)
-			_item_canvas.position = _start_screen_pos.lerp(_target_screen_pos, eased)
-			_item_canvas.scale = Vector2.ONE * lerpf(0.48, 1.38, eased)
-	, 0.0, 1.0, 1.20)
-
-	# Nhịp 2 (2.40s): Silhouette trắng nhấp nháy từ chậm đến dồn dập giữa dạng cũ -> dạng mới
+	# Nhịp 1 (1.20s): Tụ năng lượng + bay vào tâm chậm rãi
+	_intro_tween.tween_method(_enter_frame, 0.0, 1.0, 1.20)
+	# Nhịp 2 (2.40s): Silhouette trắng nhấp nháy tăng tốc giữa dạng cũ -> dạng mới
 	_intro_tween.tween_method(func(e: float):
 		_evo_progress = e
-		_glow_intensity = lerpf(0.25, 1.25, e)
+		_scan_progress = 0.5 if _evo_show_evolved else 0.0
+		_burst = lerpf(0.25, 1.25, e)
 		_evo_white_mix = clampf(e / 0.14, 0.0, 1.0)
 		var wave := sin(pow(e, 2.0) * 34.0)
 		_evo_show_evolved = (wave > 0.0) or e > 0.93
 		if is_instance_valid(_item_canvas):
-			var pulse_s := 1.38 + wave * 0.24 * (0.30 + 0.70 * e)
+			var pulse_s := 1.29 + wave * 0.24 * (0.30 + 0.70 * e)
 			_item_canvas.scale = Vector2.ONE * pulse_s
 	, 0.0, 1.0, 2.40)
-
 	# Nhịp 3 (0.75s): Chớp sáng bùng nổ + sóng xung kích + nảy bật hiện hình mới
 	_intro_tween.tween_callback(func():
 		_evo_show_evolved = true
+		_scan_progress = 1.0
 		_evo_flash_alpha = 0.85
+		_play_pickup_sfx()
 		var gm := get_node_or_null("/root/GameManager")
 		if gm != null and gm.has_method("play_sfx"):
 			gm.call("play_sfx", "secret_relic_fanfare", 0.04)
@@ -356,13 +340,14 @@ func _run_intro_sequence() -> void:
 		_evo_shock_progress = r
 		_evo_white_mix = 1.0 - clampf(r / 0.45, 0.0, 1.0)
 		_evo_flash_alpha = maxf(0.0, 0.85 * (1.0 - r * 1.45))
-		_glow_intensity = lerpf(1.30, 1.0, r)
+		_burst = 1.0 - smoothstep(0.0, 1.0, r)
 		_update_flash_overlay()
 		if is_instance_valid(_item_canvas):
-			var bounce := lerpf(1.78, 1.38, 1.0 - pow(1.0 - r, 3.0))
+			var bounce := lerpf(1.72, 1.29, 1.0 - pow(1.0 - r, 3.0))
 			_item_canvas.scale = Vector2.ONE * bounce
 	, 0.0, 1.0, 0.75)
 	_intro_tween.tween_callback(_reveal_textbox)
+
 
 func _update_flash_overlay() -> void:
 	if not is_instance_valid(_flash_rect):
@@ -375,30 +360,43 @@ func _update_flash_overlay() -> void:
 		fc.a = _evo_flash_alpha
 		_flash_rect.color = fc
 
+
+func _enter_frame(progress: float) -> void:
+	_move_progress = progress
+	var eased := 1.0 - pow(1.0 - progress, 3.0)
+	_vignette_mat.set_shader_parameter("progress", eased)
+	_item_canvas.position = _start_screen_pos.lerp(_target_screen_pos, eased)
+	_item_canvas.scale = Vector2.ONE * lerpf(0.52, 1.29, eased)
+
+
+func _settle_frame(progress: float) -> void:
+	var light := 1.0 - smoothstep(0.0, 1.0, progress)
+	_burst = light
+	_item_canvas.scale = Vector2.ONE * (1.29 + 0.085 * sin(progress * PI) * light)
+
+
 func _skip_evolution_to_reveal() -> void:
 	if _phase != 0 or not enable_evolution:
 		return
-	if _intro_tween != null and _intro_tween.is_running():
+	if _intro_tween != null:
 		_intro_tween.kill()
-	_move_progress = 1.0
+	_enter_frame(1.0)
 	_evo_progress = 1.0
 	_evo_show_evolved = true
 	_evo_white_mix = 0.0
 	_evo_shock_progress = 1.0
 	_evo_flash_alpha = 0.35
-	_glow_intensity = 1.0
-	if is_instance_valid(_vignette_mat):
-		_vignette_mat.set_shader_parameter("progress", 1.0)
-	if is_instance_valid(_item_canvas):
-		_item_canvas.position = _target_screen_pos
-		_item_canvas.scale = Vector2.ONE * 1.38
+	_scan_progress = 1.0
+	_burst = 0.0
 	_update_flash_overlay()
 	var ftw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	ftw.tween_method(func(a: float):
 		_evo_flash_alpha = a
 		_update_flash_overlay()
 	, 0.35, 0.0, 0.16)
+	_play_pickup_sfx()
 	_reveal_textbox()
+
 
 func _reveal_textbox() -> void:
 	_phase = 1
@@ -430,8 +428,8 @@ func _process(dt: float) -> void:
 	_time += dt
 	if is_instance_valid(_item_canvas):
 		if _phase >= 1:
-			_item_canvas.position = _target_screen_pos + Vector2(0.0, sin(_time * 3.4) * 6.0)
-		_item_canvas.queue_redraw()
+			_item_canvas.position = _target_screen_pos + Vector2(0.0, sin(_time * 2.7) * 2.0)
+		_item_canvas.update_art()
 
 func advance() -> void:
 	if _phase != 1:
@@ -482,6 +480,8 @@ func close() -> void:
 	queue_free()
 
 func _exit_tree() -> void:
+	if _phase == 2:
+		return
 	var gm := get_node_or_null("/root/GameManager")
 	if is_instance_valid(gm):
 		gm.upgrade_dialog_open = false
@@ -491,98 +491,86 @@ func _exit_tree() -> void:
 
 class ShowcaseItemCanvas extends Node2D:
 	var showcase: ItemPickupShowcase
-	var _sprite: Sprite2D
+	var _art: Node2D
+	var _evo_sprite: Sprite2D
 	var _sil_mat: ShaderMaterial
 
 	func setup_sprite() -> void:
-		if _sprite != null:
-			return
-		_sprite = Sprite2D.new()
-		_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		_sil_mat = ShaderMaterial.new()
-		_sil_mat.shader = ItemPickupShowcase._get_silhouette_shader()
-		_sprite.material = _sil_mat
-		_sprite.visible = false
-		add_child(_sprite)
+		_art = ItemPickupShowcase.PickupArt.new()
+		_art.name = "PickupArt"
+		_art.configure(showcase.item_texture, showcase.evolved_texture if showcase.enable_evolution else null, showcase.accent_color)
+		add_child(_art)
+		if showcase.enable_evolution:
+			_evo_sprite = Sprite2D.new()
+			_evo_sprite.name = "EvolutionMorphSprite"
+			_evo_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			_sil_mat = ShaderMaterial.new()
+			_sil_mat.shader = ItemPickupShowcase._get_silhouette_shader()
+			_evo_sprite.material = _sil_mat
+			_evo_sprite.visible = false
+			add_child(_evo_sprite)
+
+	func update_art() -> void:
+		_art.present(showcase._time, 85.0, smoothstep(0.0, 0.62, showcase._move_progress),
+			showcase._scan_progress, showcase._burst)
+		if showcase.enable_evolution:
+			if _art.source != null:
+				_art.source.visible = false
+			if _art.result != null:
+				_art.result.visible = false
+			var active_tex: Texture2D = showcase.item_texture
+			if showcase._evo_show_evolved and showcase.evolved_texture != null:
+				active_tex = showcase.evolved_texture
+			if active_tex != null and _evo_sprite != null:
+				_evo_sprite.visible = true
+				_evo_sprite.texture = active_tex
+				var tsz := active_tex.get_size()
+				var scl := 74.0 / maxf(1.0, maxf(tsz.x, tsz.y))
+				_evo_sprite.scale = Vector2(scl, scl)
+				if _sil_mat != null:
+					_sil_mat.set_shader_parameter("white_mix", showcase._evo_white_mix)
+					_sil_mat.set_shader_parameter("tint_color", Color.WHITE.lerp(showcase.accent_color.lightened(0.55), 0.22))
+			elif _evo_sprite != null:
+				_evo_sprite.visible = false
+			queue_redraw()
+		elif showcase.item_texture == null:
+			queue_redraw()
 
 	func _draw() -> void:
 		if showcase == null:
 			return
-		var t: float = showcase._time
-		var glow: float = showcase._glow_intensity
-		var move_p: float = showcase._move_progress
-		var evo_p: float = showcase._evo_progress
-		var shock_p: float = showcase._evo_shock_progress
 		var col: Color = showcase.accent_color
-		var pulse: float = 0.82 + 0.18 * sin(t * 5.0)
-
-		# 1. Hào quang & Tia sáng tỏa ra từ tâm món đồ (Radiant Sunburst Rays & Halo)
-		var aura_scale: float = (0.4 + 0.6 * glow) * pulse
-		draw_circle(Vector2.ZERO, 96.0 * aura_scale, Color(col.r, col.g, col.b, 0.16 * move_p))
-		draw_circle(Vector2.ZERO, 62.0 * aura_scale, Color(1.0, 0.95, 0.65, 0.24 * (0.3 + 0.7 * glow)))
-
-		# 1b. Hạt năng lượng xoắn ốc tụ về tâm (Option C)
-		if showcase.enable_evolution and move_p > 0.05 and shock_p < 0.2:
-			var gather_a := (1.0 - shock_p * 5.0) * clampf(move_p * 1.5, 0.0, 1.0)
-			for m in range(12):
-				var mp := fmod(t * 1.6 + float(m) / 12.0, 1.0)
-				var ang := float(m) * TAU / 12.0 + t * 3.4 - mp * 2.2
-				var rad := lerpf(92.0, 10.0, mp) * (1.0 - 0.35 * evo_p)
-				var p_pos := Vector2(cos(ang), sin(ang)) * rad
-				var m_col := Color.WHITE if m % 3 == 0 else col
-				m_col.a = sin(mp * PI) * 0.9 * gather_a
-				draw_rect(Rect2(p_pos - Vector2(2.0, 2.0), Vector2(4.0, 4.0)), m_col, true)
-
-		if glow > 0.01:
-			var num_rays := 16
-			for i in range(num_rays):
-				var ang: float = float(i) * TAU / float(num_rays) + t * (0.85 + evo_p * 1.4)
-				var r_len: float = (92.0 if i % 2 == 0 else 58.0) * glow * pulse
-				var r_col := Color(1.0, 0.95, 0.65, 0.55 * glow) if i % 2 == 0 else Color(col.r, col.g, col.b, 0.45 * glow)
-				draw_line(Vector2.ZERO, Vector2(cos(ang), sin(ang)) * r_len, r_col, 3.2 if i % 2 == 0 else 2.0, true)
-
-			draw_arc(Vector2.ZERO, 54.0, t * 1.8, t * 1.8 + PI * 1.4, 32, Color(col.r, col.g, col.b, 0.85 * glow), 2.6, true)
-			draw_arc(Vector2.ZERO, 44.0, -t * 2.2, -t * 2.2 + PI * 1.3, 28, Color(1.0, 0.94, 0.52, 0.85 * glow), 2.0, true)
-
-		# 1c. Sóng xung kích & tia sao khi bùng nổ tiến hóa
-		if showcase.enable_evolution and shock_p > 0.005 and shock_p < 1.0:
-			var sf := 1.0 - shock_p
-			var ring_r := lerpf(16.0, 138.0, 1.0 - pow(sf, 2.0))
-			draw_arc(Vector2.ZERO, ring_r, 0.0, TAU, 40, Color(1.0, 1.0, 1.0, sf * 0.9), lerpf(6.0, 1.5, shock_p), true)
-			draw_arc(Vector2.ZERO, ring_r * 0.78, 0.0, TAU, 36, Color(col.r, col.g, col.b, sf * 0.8), 2.5, true)
-			for sp in range(14):
-				var sa := float(sp) * TAU / 14.0
-				var sd := Vector2(cos(sa), sin(sa))
-				var s_dist := lerpf(18.0, 125.0 + float(sp % 3) * 18.0, shock_p)
-				var s_col := Color.WHITE if sp % 2 == 0 else col
-				s_col.a = sf
-				draw_rect(Rect2(sd * s_dist - Vector2(2.5, 2.5), Vector2(5.0, 5.0)), s_col, true)
-
-		# 2. Vẽ biểu tượng món đồ (hỗ trợ morphing giữa item_texture -> evolved_texture)
-		var active_tex: Texture2D = showcase.item_texture
-		if showcase.enable_evolution and showcase._evo_show_evolved and showcase.evolved_texture != null:
-			active_tex = showcase.evolved_texture
-		if active_tex != null:
-			if _sprite != null:
-				_sprite.visible = true
-				_sprite.texture = active_tex
-				var tex_sz := active_tex.get_size()
-				var max_dim := maxf(tex_sz.x, tex_sz.y)
-				var target_dim := 74.0 if showcase.enable_evolution else 64.0
-				var scl := target_dim / maxf(1.0, max_dim)
-				_sprite.scale = Vector2(scl, scl)
-				if _sil_mat != null:
-					_sil_mat.set_shader_parameter("white_mix", showcase._evo_white_mix)
-					_sil_mat.set_shader_parameter("tint_color", Color.WHITE.lerp(col.lightened(0.55), 0.22))
-			else:
-				var tex_sz := active_tex.get_size()
-				var max_dim := maxf(tex_sz.x, tex_sz.y)
-				var draw_sz := tex_sz * (64.0 / maxf(1.0, max_dim))
-				draw_texture_rect(active_tex, Rect2(-draw_sz * 0.5, draw_sz), false)
+		if showcase.enable_evolution:
+			var t: float = showcase._time
+			var move_p: float = showcase._move_progress
+			var evo_p: float = showcase._evo_progress
+			var shock_p: float = showcase._evo_shock_progress
+			if move_p > 0.05 and shock_p < 0.2:
+				var gather_a := (1.0 - shock_p * 5.0) * clampf(move_p * 1.5, 0.0, 1.0)
+				for m in range(12):
+					var mp := fmod(t * 1.6 + float(m) / 12.0, 1.0)
+					var ang := float(m) * TAU / 12.0 + t * 3.4 - mp * 2.2
+					var rad := lerpf(92.0, 10.0, mp) * (1.0 - 0.35 * evo_p)
+					var p_pos := Vector2(cos(ang), sin(ang)) * rad
+					var m_col := Color.WHITE if m % 3 == 0 else col
+					m_col.a = sin(mp * PI) * 0.9 * gather_a
+					draw_rect(Rect2(p_pos - Vector2(2.0, 2.0), Vector2(4.0, 4.0)), m_col, true)
+			if shock_p > 0.005 and shock_p < 1.0:
+				var sf := 1.0 - shock_p
+				var ring_r := lerpf(16.0, 138.0, 1.0 - pow(sf, 2.0))
+				draw_arc(Vector2.ZERO, ring_r, 0.0, TAU, 32, Color(1.0, 1.0, 1.0, sf * 0.9), lerpf(6.0, 1.5, shock_p), false)
+				draw_arc(Vector2.ZERO, ring_r * 0.78, 0.0, TAU, 28, Color(col.r, col.g, col.b, sf * 0.8), 2.5, false)
+				for sp in range(14):
+					var sa := float(sp) * TAU / 14.0
+					var sd := Vector2(cos(sa), sin(sa))
+					var s_dist := lerpf(18.0, 125.0 + float(sp % 3) * 18.0, shock_p)
+					var s_col := Color.WHITE if sp % 2 == 0 else col
+					s_col.a = sf
+					draw_rect(Rect2(sd * s_dist - Vector2(2.5, 2.5), Vector2(5.0, 5.0)), s_col, true)
+			if showcase.item_texture != null or (showcase._evo_show_evolved and showcase.evolved_texture != null):
+				return
+		elif showcase.item_texture != null:
 			return
-		elif _sprite != null:
-			_sprite.visible = false
-
 		match showcase.item_type:
 			"crowbar":
 				var grid: Array[String] = [

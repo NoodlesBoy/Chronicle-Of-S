@@ -30,6 +30,8 @@ var _camera_taken := false
 var _tunnel_layer: CanvasLayer
 var _tunnel_mat: ShaderMaterial
 var _tunnel_focus_world := Vector2.ZERO
+var _last_tunnel_uv := Vector2(-999.0, -999.0)
+var _last_tunnel_aspect := -1.0
 var _tunnel_track_player := false
 var _waiting_for_kcc := false
 var _kcc_intro_running := false
@@ -60,7 +62,7 @@ class _BlueOrbOverlay extends Node2D:
 
 		# Comet light tail stretching upward behind the falling orb
 		if trail_length > 2.0 and orb_alpha > 0.01:
-			var steps := 10
+			var steps := 6
 			for i in range(steps):
 				var frac := float(i) / float(steps)
 				var py := screen_pos.y - trail_length * frac
@@ -68,11 +70,12 @@ class _BlueOrbOverlay extends Node2D:
 				var ta := (1.0 - frac) * (1.0 - frac) * 0.42 * orb_alpha
 				draw_circle(Vector2(screen_pos.x, py), tr, Color(0.10, 0.56, 1.0, ta))
 			# Tiny sparkling blue motes in the wake
-			for j in range(5):
-				var phase := fmod(_t * 2.2 + float(j) * 0.21, 1.0)
+			for j in range(4):
+				var phase := fmod(_t * 2.2 + float(j) * 0.25, 1.0)
 				var mx := screen_pos.x + sin(_t * 6.0 + float(j) * 1.9) * (6.0 + phase * 14.0)
 				var my := screen_pos.y - phase * trail_length * 0.95
-				draw_circle(Vector2(mx, my), lerpf(3.2, 1.0, phase), Color(0.45, 0.88, 1.0, (1.0 - phase) * 0.65 * orb_alpha))
+				var msz := lerpf(4.0, 1.5, phase)
+				draw_rect(Rect2(mx - msz * 0.5, my - msz * 0.5, msz, msz), Color(0.45, 0.88, 1.0, (1.0 - phase) * 0.65 * orb_alpha), true)
 
 		# Ocean-blue glowing orb body (layered additive-feel circles)
 		if orb_alpha > 0.01:
@@ -548,8 +551,13 @@ func _update_tunnel_shader() -> void:
 		vp_size = Vector2(1280.0, 720.0)
 	var sp := _world_to_screen(_tunnel_focus_world)
 	var uv := Vector2(sp.x / vp_size.x, sp.y / vp_size.y)
-	_tunnel_mat.set_shader_parameter("focus_uv", uv)
-	_tunnel_mat.set_shader_parameter("aspect", vp_size.x / vp_size.y)
+	var aspect := vp_size.x / vp_size.y
+	if not uv.is_equal_approx(_last_tunnel_uv):
+		_last_tunnel_uv = uv
+		_tunnel_mat.set_shader_parameter("focus_uv", uv)
+	if not is_equal_approx(aspect, _last_tunnel_aspect):
+		_last_tunnel_aspect = aspect
+		_tunnel_mat.set_shader_parameter("aspect", aspect)
 
 
 func _clear_tunnel_vision() -> void:

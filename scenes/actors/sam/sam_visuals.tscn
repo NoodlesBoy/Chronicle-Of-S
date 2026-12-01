@@ -1,12 +1,14 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scenes/actors/sam/sam_visuals.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/actors/sam/rigs/sam_idle_frame.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/actors/sam/rigs/sam_run_v4_rig.tscn" id="3"]
-[ext_resource type="PackedScene" path="res://scenes/actors/sam/rigs/sam_jump_v2.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/actors/sam/rigs/sam_jump_v4.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/actors/sam/rigs/Sam_Attack2/Sam_Attack2.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://scenes/actors/sam/rigs/Sam_Pierce/Sam_Pierce.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://scenes/actors/sam/rigs/sam_guard/sam_guard.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/actors/sam/rigs/Sam_Attack4/Sam_Attack4.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://scenes/actors/sam/rigs/sam_dash_v4_rig.tscn" id="9"]
 
 [node name="Visuals" type="Node2D"]
 script = ExtResource("1")
@@ -21,13 +23,25 @@ z_index = 6
 position = Vector2(0, 55.625)
 scale = Vector2(0.1551, 0.1551)
 
+[node name="SamDash" parent="." instance=ExtResource("9")]
+visible = false
+z_index = 6
+position = Vector2(0, 55.625)
+scale = Vector2(0.1551, 0.1551)
+
 [node name="SamJump" parent="." instance=ExtResource("4")]
 visible = false
 z_index = 6
 position = Vector2(0, 55.625)
-scale = Vector2(0.1345, 0.1345)
+scale = Vector2(0.1551, 0.1551)
 
 [node name="SamAttack" parent="." instance=ExtResource("5")]
+visible = false
+z_index = 12
+position = Vector2(0, 55.625)
+scale = Vector2(0.148, 0.148)
+
+[node name="SamCrowbar" parent="." instance=ExtResource("8")]
 visible = false
 z_index = 12
 position = Vector2(0, 55.625)

@@ -43,6 +43,7 @@ extends Resource
 
 @export_group("Map Atmosphere")
 @export var atmosphere_enabled := true
+@export_range(0.0, 1.0, 0.05) var cyber_detail_gain := 0.82
 @export_range(0.0, 0.5, 0.01) var cryo_cold_gain := 0.18
 @export_range(0.0, 0.4, 0.01) var condensation_gain := 0.12
 @export_range(0.0, 0.7, 0.01) var podium_pulse_gain := 0.35

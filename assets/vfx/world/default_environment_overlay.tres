@@ -3,3 +3,4 @@
 [resource]
 script = ExtResource("1")
 resource_name = "Environment effects only"
+draft_gain = 0.0

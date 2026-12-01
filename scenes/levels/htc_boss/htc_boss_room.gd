@@ -36,6 +36,7 @@ const WAVE_HEAT := Color("#ff612e")
 const WAVE_CORE := Color("#fff5d8")
 const OPEN_COLOR := Color("#94ffd8")
 
+const PARTICLES := preload("res://scenes/vfx/particles/particle_factory.gd")
 const BOSS_KEY := "r03_htc_one_m7"
 const KienDialogue := preload("res://scenes/actors/npc_kien/npc_dialogue_box.gd")
 const KIEN_PORTRAIT: Texture2D = preload("res://assets/characters/npc_kien/kien_portrait.png")
@@ -53,6 +54,7 @@ const KIEN_PORTRAIT: Texture2D = preload("res://assets/characters/npc_kien/kien_
 ])
 @export var kcc_portrait: Texture2D = KIEN_PORTRAIT
 
+@export_range(0.0, 1.2, 0.05) var refuge_light_gain := 1.0
 @export var maximum_health := 48
 var health: int = 48
 var current_phase := 1
@@ -61,6 +63,8 @@ var _stage := Stage.RECOVER
 var _elapsed := 0.0
 var _duration := 1.0
 var _clock := 0.0
+var _phase_fx_at := -10.0
+var _punch_vfx: Node2D
 var _step := 0
 var _flash := 0.0
 var _iframe_timer := 0.0
@@ -83,6 +87,8 @@ var _intro_playing := false
 
 var _sam: CharacterBody2D
 var _body: CollisionShape2D
+@onready var _refuges: Array[Node2D] = [get_node_or_null("Terrain/WestRefuge"), get_node_or_null("Terrain/EastRefuge")]
+@onready var _soft_glow := PARTICLES.soft_texture()
 @onready var _boss: Node2D = $Boss
 @onready var _rig = $Boss/Rig
 @onready var _hurtbox: Area2D = $Boss/Hurtbox
@@ -95,6 +101,11 @@ func _ready() -> void:
 	if not Engine.is_editor_hint() and get_parent() == get_tree().root:
 		call_deferred("_launch_standalone_preview")
 		return
+	_punch_vfx = Node2D.new()
+	_punch_vfx.name = "M7PunchVFX"
+	_punch_vfx.z_index = 2
+	_punch_vfx.draw.connect(_draw_punch_detail)
+	add_child(_punch_vfx)
 	_resolve_shared_sam()
 	if is_instance_valid(_camera_pickup):
 		if _is_boss_defeated():
@@ -179,6 +190,7 @@ func _reset_encounter() -> void:
 
 	health = maximum_health
 	current_phase = 1
+	_phase_fx_at = -10.0
 	_step = 0
 	_flash = 0.0
 	_iframe_timer = 0.0
@@ -323,6 +335,7 @@ func receive_hit(damage: int, _direction: Vector2, _point: Vector2) -> bool:
 				gm.call("set_zone_bgm", "R03")
 	elif current_phase == 1 and float(health) / maximum_health < PHASE_THRESHOLD:
 		current_phase = 2
+		_phase_fx_at = _clock
 		_step = 0
 	return true
 
@@ -509,6 +522,8 @@ func _process(delta: float) -> void:
 		if _move == Move.PUNCH and _stage in [Stage.CHARGE, Stage.ACTIVE]:
 			face_left = _punch_side < 0.0
 		_rig.animate(_move, _stage, _elapsed, _duration, face_left, _flash / 0.16, false, _walking, _walk_clock)
+	if _punch_vfx != null:
+		_punch_vfx.queue_redraw()
 	queue_redraw()
 
 
@@ -521,6 +536,8 @@ func _draw() -> void:
 	if _stage == Stage.DEFEATED or not _boss_active:
 		return
 
+	_draw_arena_response()
+	_draw_refuge_lights()
 	if _block_flash > 0.0:
 		var alpha := _block_flash / 0.18
 		for i in range(8):
@@ -539,71 +556,154 @@ func _draw() -> void:
 			_draw_punch()
 
 
-func _draw_punch() -> void:
-	var ground := Vector2(_target, FLOOR)
-	var zone := Rect2(ground - Vector2(PUNCH_HALF_WIDTH, PUNCH_HEIGHT), Vector2(PUNCH_HALF_WIDTH * 2, PUNCH_HEIGHT))
-	var windup := _stage == Stage.CHARGE
-	var progress := _elapsed / _duration
-	if windup:
-		var hand := to_local(_rig.punch_hand())
-		var pulse := 0.6 + 0.4 * sin(_clock * 31.0)
-		var tint := Color("#bba8ff")
-		for i in range(12):
-			var angle := i * TAU / 12.0 + _clock * 2.2
-			var ray := Vector2.from_angle(angle)
-			var distance := lerpf(35.0, 10.0, progress) + (i % 3) * 3.0
-			draw_line(hand + ray * distance, hand + ray * (distance + 5.0 + progress * 7.0),
-				Color(tint, 0.45 + pulse * progress * 0.45), 2.0, true)
-		draw_circle(hand, 5.0 + progress * 6.0, Color(tint, progress * 0.3), true, -1, true)
-		draw_circle(hand, 2.0 + progress * 3.0, Color("#f6edff", progress * 0.85), true, -1, true)
+func _draw_arena_response() -> void:
+	var phase_age := _clock - _phase_fx_at
+	var relay := 1.0 - smoothstep(0.04, 0.90, phase_age)
+	var tint := Color("#e98068") if current_phase == 2 else Color("#6590b7")
+	var baseline := 0.25 if current_phase == 2 else 0.14
+	for side in [-1.0, 1.0]:
+		var edge := ARENA_LEFT + 13.0 if side < 0.0 else ARENA_RIGHT - 13.0
+		var strength := baseline + relay * 0.43
+		if _move == Move.WAVE and _stage == Stage.ACTIVE:
+			var arrival: float = (absf(edge - _origin) - 24.0) / WAVE_SPEED
+			var elapsed := _elapsed - arrival
+			strength = minf(0.94, strength + 0.78 * smoothstep(0.0, 0.045, elapsed) * (1.0 - smoothstep(0.052, 0.21, elapsed)))
+		# A soft spill sits on the existing end bulkhead and reflects at its base.
+		_draw_spill(Vector2(edge, FLOOR - 107.0), Vector2(152.0, 225.0), tint, strength * 0.70)
+		_draw_spill(Vector2(edge + side * -25.0, FLOOR - 4.0), Vector2(202.0, 22.0), tint, strength)
+		if strength > 0.41:
+			var age := clampf(phase_age / 0.90, 0.0, 1.0)
+			for index in 3:
+				var tail := Vector2(edge - side * (8 + index * 7), FLOOR - 169.0 + index * 15 + age * age * 106)
+				draw_line(tail, tail + Vector2(side * -4.0, 9.0 + age * 6.0), Color(tint.lightened(0.4), (strength - 0.41) * 0.62), 1.2, true)
+	var center := (ARENA_LEFT + ARENA_RIGHT) * 0.5
+	_draw_spill(Vector2(center, 53.0), Vector2(830.0, 174.0), tint, baseline + relay * 0.53)
+	if relay > 0.001:
+		# The phase pulse runs along the existing ceiling seam and falls away before the next tell.
 		for side in [-1.0, 1.0]:
-			var corner := ground + Vector2(side * PUNCH_HALF_WIDTH, -2)
-			var mark := PackedVector2Array([corner - Vector2(0, 10), corner,
-				corner - Vector2(side * 16, 0)])
-			draw_polyline(mark, Color(tint, 0.45 + pulse * 0.4), 2.0, true)
-		for i in range(7):
-			var t := fposmod(_clock * 1.5 + i * 0.143, 1.0)
-			var x := _target + (i - 3) * 17.0
-			var y := FLOOR - 6.0 - t * 43.0
-			draw_line(Vector2(x, y), Vector2(x, y - 4.0), Color(tint, sin(PI * t) * progress * 0.72), 1.5, true)
+			var head: float = center + side * minf(598.0, phase_age * 1050.0)
+			var tail := lerpf(head, center, 0.20)
+			draw_polyline_colors(PackedVector2Array([Vector2(tail, 24.0), Vector2(head, 24.0)]),
+				PackedColorArray([Color(tint, 0.0), Color(tint.lightened(0.48), relay * 0.85)]), 3.0, true)
+
+
+func _draw_spill(center: Vector2, extent: Vector2, color: Color, strength: float, canvas: CanvasItem = null) -> void:
+	var ink: CanvasItem = self if canvas == null else canvas
+	ink.draw_texture_rect(_soft_glow, Rect2(center - extent * 0.5, extent), false, Color(color, strength))
+
+
+func _draw_refuge_lights() -> void:
+	if not _boss_active or _move != Move.WAVE or _stage not in [Stage.CHARGE, Stage.ACTIVE]:
 		return
-	var life := 1.0 - progress
-	draw_rect(zone, Color(RED, life * 0.13))
-	for i in range(13):
-		var offset := float(i - 6)
-		var base := ground + Vector2(offset * 9.0, 0)
-		var tip := base + Vector2(offset * 5.0 * progress, -(19 + i * 17 % 39) * sin(PI * progress))
-		draw_line(base, tip, Color(WAVE_COLOR, life), 2.5, true)
-	var fracture := PackedVector2Array([ground - Vector2(72, 0), ground - Vector2(43, 7),
-		ground - Vector2(25, 1), ground - Vector2(7, 8), ground + Vector2(22, -2),
-		ground + Vector2(47, -7), ground + Vector2(72, 0)])
-	_glow_line(fracture, RED, life, 2.5)
+	var light := Color("#70eef9")
+	for deck in _refuges:
+		if not is_instance_valid(deck):
+			continue
+		var collider := deck.get_node_or_null("CollisionShape2D") as CollisionShape2D
+		if collider == null or not collider.shape is RectangleShape2D:
+			continue
+		var half := (collider.shape as RectangleShape2D).size * 0.5
+		var edge_left := to_local(collider.to_global(Vector2(-half.x + 6.0, -half.y - 1.0)))
+		var edge_right := to_local(collider.to_global(Vector2(half.x - 6.0, -half.y - 1.0)))
+		var middle := (edge_left + edge_right) * 0.5
+		var is_charging := _stage == Stage.CHARGE
+		var until_passed := absf(middle.x - _origin) + half.x + WAVE_WIDTH
+		var passed := 1.0 - smoothstep(until_passed, until_passed + 44.0, _elapsed * WAVE_SPEED) if not is_charging else 1.0
+		var rise := smoothstep(0.0, 0.18, _elapsed) if is_charging else 1.0
+		var pulse := 0.64 + 0.36 * (0.5 + 0.5 * cos(_clock * 9.0))
+		var clarity := pulse * rise * passed * refuge_light_gain
+		if clarity <= 0.001:
+			continue
+		var span := edge_left.distance_to(edge_right)
+		draw_texture_rect(_soft_glow, Rect2(middle - Vector2(span * 0.66, 27.0), Vector2(span * 1.32, 49.0)),
+			false, Color(light, clarity * 0.56))
+		draw_line(edge_left, edge_right, Color(light, clarity * 0.24), 4.8, true)
+		draw_line(edge_left, edge_right, Color(light, clarity * 0.72), 1.45, true)
+		var lead := fposmod(_clock * 0.74, 1.0)
+		for index in range(5):
+			var cursor := (float(index) + 0.5) / 5.0
+			var led := edge_left.lerp(edge_right, cursor) + Vector2(0.0, -4.0)
+			var glow := 0.38 + 0.62 * exp(-pow((cursor - lead) * 4.5, 2.0))
+			draw_line(led - Vector2(5.0, 0.0), led + Vector2(5.0, 0.0), Color(light.lightened(0.46), clarity * glow), 2.1, true)
+
+
+func _draw_punch() -> void:
+	if _stage != Stage.CHARGE:
+		return
+	var ground := Vector2(_target, FLOOR)
+	var violet := Color("#a89aff")
+	var energy := smoothstep(0.08, 0.88, _elapsed / _duration)
+	_draw_spill(ground - Vector2(0.0, 3.0), Vector2(143.0, 23.0), violet, 0.27 + energy * 0.36)
+	for side in [-1.0, 1.0]:
+		var edge := ground + Vector2(side * PUNCH_HALF_WIDTH, -2.0)
+		var mark := PackedVector2Array([edge - Vector2(0.0, 11.0), edge, edge - Vector2(side * 18.0, 0.0)])
+		draw_polyline(mark, Color(violet, 0.44 + energy * 0.48), 1.8, true)
+
+
+func _draw_punch_detail() -> void:
+	if not _boss_active or not _boss.visible or _move != Move.PUNCH or _stage not in [Stage.CHARGE, Stage.ACTIVE]:
+		return
+	var ink := _punch_vfx
+	var violet := Color("#ad99ff")
+	var progress := clampf(_elapsed / _duration, 0.0, 1.0)
+	if _stage == Stage.CHARGE:
+		var hand := to_local(_rig.punch_hand())
+		var energy := smoothstep(0.08, 0.88, progress)
+		_draw_spill(hand, Vector2(72.0, 66.0), violet, energy * 0.89, ink)
+		for index in 3:
+			var turn := float(index) * 2.3 + progress * 4.2
+			var radius := lerpf(26.0, 13.0, energy) + index * 3.0
+			ink.draw_arc(hand, radius, turn, turn + 0.98, 13, Color(violet.lightened(0.32), energy * 0.82), 1.8, true)
+		ink.draw_circle(hand, 2.0 + energy * 3.0, Color(violet.lightened(0.64), energy), true, -1, true)
+		return
+
+	var ground := Vector2(_target, FLOOR - 7.0)
+	var flash := 1.0 - smoothstep(0.025, 0.17, _elapsed)
+	_draw_spill(ground - Vector2(0.0, 4.0), Vector2(159.0, 42.0), violet, flash * 0.85, ink)
+	_draw_spill(ground + Vector2(_punch_side * 13.0, -2.0), Vector2(73.0, 17.0), Color("#f3e9ff"), flash * 0.88, ink)
+	var life := 1.0 - smoothstep(0.19, 1.0, progress)
+	for index in range(9):
+		var offset := float(index - 4)
+		var direction := signf(offset + 0.1)
+		var travel := progress * (25.0 + float(index * 11 % 29))
+		var rise := sin(PI * progress) * (8.0 + float(index * 13 % 24))
+		var tip := ground + Vector2(offset * 9.0 + direction * travel, -rise)
+		var tail := tip - Vector2(direction * (17.0 - 10.0 * progress), -2.0)
+		ink.draw_polyline_colors(PackedVector2Array([tail, tail.lerp(tip, 0.64), tip]),
+			PackedColorArray([Color(violet, 0.0), Color(violet, life * 0.63),
+			Color(violet.lightened(0.66), life * 0.88)]), 1.65, true)
 
 
 func _draw_ram() -> void:
-	var windup := _stage == Stage.CHARGE
-	var alpha := 0.35 + 0.25 * sin(_clock * 24.0)
-	var left := minf(_origin, _target) - BODY_HALF_WIDTH
-	var right := maxf(_origin, _target) + BODY_HALF_WIDTH
-	if windup:
-		draw_rect(Rect2(left, FLOOR - 66, right - left, 66), Color(RED, 0.06))
-		draw_dashed_line(Vector2(left, FLOOR - 66), Vector2(right, FLOOR - 66), Color(RED, alpha), 1.8, 14)
-		for i in range(7):
-			var x := lerpf(_origin, _target, float(i) / 6.0)
-			draw_line(Vector2(x - 8, FLOOR - 3), Vector2(x + 8, FLOOR - 3), Color(HOT, alpha), 2, true)
-	else:
-		for i in range(16):
-			var t := fposmod(_elapsed * 3.3 + i * 0.17, 1.0)
-			var p := _boss.position + Vector2(-_ram_direction * (30 + t * 130), -8 - i % 5 * 13)
-			draw_line(p, p - Vector2(_ram_direction * 23, 0), Color(HOT, (1 - t) * 0.55), 2, true)
+	var progress := clampf(_elapsed / _duration, 0.0, 1.0)
+	var tint := Color("#ff9565")
+	if _stage == Stage.CHARGE:
+		var rise := smoothstep(0.06, 0.62, progress)
+		var left := minf(_origin, _target) - BODY_HALF_WIDTH
+		var right := maxf(_origin, _target) + BODY_HALF_WIDTH
+		var mid := Vector2((left + right) * 0.5, FLOOR - 12.0)
+		_draw_spill(mid, Vector2(right - left, 42.0), RED, 0.32 * rise)
+		draw_dashed_line(Vector2(left, FLOOR - 66.0), Vector2(right, FLOOR - 66.0), Color(RED, 0.31 + rise * 0.34), 1.5, 14)
+		for index in 10:
+			var step := float(index + 1) / 11.0
+			var head := Vector2(lerpf(_origin, _target, step), FLOOR - 9.0)
+			var lead := exp(-pow((step - progress) * 5.0, 2.0))
+			var back := head - Vector2(_ram_direction * 13.0, 0.0)
+			var mark := PackedVector2Array([back - Vector2(0, 7), head, back + Vector2(0, 5)])
+			draw_polyline(mark, Color(tint.lightened(0.27), 0.27 + lead * rise * 0.67), 2.0, true)
+		return
 
-
-func _floor_ring(x: float, radius: float, color: Color, phase: float, width: float) -> void:
-	draw_set_transform(Vector2(x, FLOOR - 2), 0, Vector2(1, 0.22))
-	for i in range(4):
-		var start := phase + i * TAU / 4.0
-		draw_arc(Vector2.ZERO, radius, start, start + 1.19, 22, color, width, true)
-	draw_set_transform(Vector2.ZERO)
+	var wake := _boss.position - Vector2(_ram_direction * 125.0, 8.0)
+	_draw_spill(wake, Vector2(263.0, 43.0), tint, 0.59)
+	var nose := _boss.position + Vector2(_ram_direction * 56.0, -22.0)
+	_draw_spill(nose, Vector2(145.0, 67.0), RED, 0.54)
+	for i in range(13):
+		var t := fposmod(_elapsed * (3.1 + i % 3 * 0.38) + i * 0.169, 1.0)
+		var head := _boss.position - Vector2(_ram_direction * (41.0 + t * 180.0), 4.0 + float(i % 5) * 5.0)
+		var tail := head - Vector2(_ram_direction * (22.0 + float(i % 4) * 9.0), 2.5)
+		var power := sin(PI * t) * (1.0 - t * 0.36)
+		draw_polyline_colors(PackedVector2Array([tail, tail.lerp(head, 0.67), head]),
+			PackedColorArray([Color(tint, 0.0), Color(tint, power * 0.67), Color(HOT, power * 0.78)]), 1.7, true)
 
 
 func _glow_line(points: PackedVector2Array, tint: Color, alpha: float, width: float) -> void:
@@ -626,124 +726,111 @@ func _draw_wave() -> void:
 
 
 func _draw_wave_charge(progress: float) -> void:
-	var energy := smoothstep(0.0, 0.8, progress)
+	var energy := smoothstep(0.0, 0.88, progress)
+	_draw_spill(Vector2(_origin, FLOOR - 7.0), Vector2(370.0, 42.0), WAVE_HEAT, energy * 0.65)
 	for side in [-1.0, 1.0]:
-		var center := Vector2(_origin + side * 79, FLOOR - 1)
-		for band in range(3):
-			var points := PackedVector2Array()
-			for i in range(29):
-				var t := float(i) / 28.0
-				points.append(center + Vector2(lerpf(-50, 50, t), -sin(t * PI) * (7 + band * 5) * energy))
-			draw_polyline(points, Color(WAVE_COLOR, energy * (0.7 - band * 0.17)), 1.6, true)
+		for index in 9:
+			var travel := fposmod(progress * 1.55 + float(index) / 9.0, 1.0)
+			var distance := lerpf(213.0, 42.0, travel)
+			var head := Vector2(_origin + side * distance, FLOOR - 5.0 - sin(PI * travel) * (4.0 + index % 3 * 5.0))
+			var tail := head + Vector2(side * (12.0 + travel * 23.0), 2.0)
+			var power := energy * sin(PI * travel)
+			draw_polyline_colors(PackedVector2Array([tail, tail.lerp(head, 0.7), head]),
+				PackedColorArray([Color(WAVE_HEAT, 0.0), Color(WAVE_COLOR, power * 0.37), Color(WAVE_CORE, power * 0.72)]), 2.0, true)
 
 
 func _draw_wave_impact() -> void:
-	if _elapsed >= 0.38:
+	if _elapsed >= 0.36:
 		return
-	var t := _elapsed / 0.38
-	var glow := pow(1.0 - t, 2.0)
+	var t := clampf(_elapsed / 0.36, 0.0, 1.0)
 	var ground := Vector2(_origin, FLOOR)
+	var flash := 1.0 - smoothstep(0.01, 0.14, _elapsed)
+	var spill := Vector2(lerpf(108.0, 204.0, t), 24.0)
+	draw_texture_rect(_soft_glow, Rect2(ground - spill * 0.5, spill), false, Color(WAVE_COLOR, flash * 0.51))
+
 	for side in [-1.0, 1.0]:
-		var direction: float = side
-		draw_set_transform(ground, 0.0, Vector2(direction * lerpf(0.62, 1.68, t), 1.0))
-		draw_colored_polygon(PackedVector2Array([Vector2(0, -2), Vector2(26, -12), Vector2(53, -5),
-			Vector2(100, -1), Vector2(53, 5), Vector2(24, 10)]), Color(WAVE_COLOR, glow * 0.24))
-		var fracture := PackedVector2Array([Vector2.ZERO, Vector2(19, -5), Vector2(38, 0),
-			Vector2(54, -4), Vector2(76, 1), Vector2(103, -2)])
-		draw_polyline(fracture, Color(WAVE_HEAT, glow * 0.58), 7.0, true)
-		draw_polyline(fracture, Color(WAVE_CORE, glow), 2.2, true)
-		draw_polyline(PackedVector2Array([Vector2(27, -2), Vector2(43, -13), Vector2(63, -12)]),
-			Color(WAVE_COLOR, glow * 0.69), 1.7, true)
-		draw_polyline(PackedVector2Array([Vector2(54, -4), Vector2(68, 8), Vector2(88, 9)]),
-			Color(WAVE_COLOR, glow * 0.55), 1.5, true)
-	draw_set_transform(Vector2.ZERO)
-	for i in range(16):
-		var spread := (i - 7.5) * (7.0 + 14.0 * t)
-		var height := (20.0 + (i * 19) % 57) * sin(PI * minf(0.99, 0.12 + t * 0.91))
-		var point := ground + Vector2(spread, -height)
-		var shard := PackedVector2Array([point, point + Vector2(-signf(spread) * 12, 5),
-			point + Vector2(-signf(spread) * 5, 7)])
-		draw_colored_polygon(shard, Color(WAVE_COLOR.lerp(WAVE_CORE, 0.45), glow))
+		# Dust advances along the floor and loses opacity before the wave tail.
+		for index in 5:
+			var lane := float(index)
+			var age := clampf(t * 1.22 - lane * 0.054, 0.0, 1.0)
+			var fade := lerpf(1.0, 0.56, lane / 4.0) * (1.0 - smoothstep(0.12, 0.94, age))
+			var distance := 14.0 + lane * 20.0 + (64.0 + lane * 23.0) * (1.0 - pow(1.0 - age, 2.0))
+			var center := ground + Vector2(side * distance, -9.0 - sin(age * PI * 0.7) * (10.0 + lane * 1.1))
+			var extent := Vector2(45.0 + lane * 7.0 + age * 23.0, 19.0 + lane * 1.4 + age * 8.0)
+			var tint := Color("#b3a59b").lerp(WAVE_COLOR, flash * 0.32)
+			draw_texture_rect(_soft_glow, Rect2(center - extent * 0.5, extent), false, Color(tint, fade * 0.56))
+
+		var heel := ground + Vector2(side * 12.0, -1.0)
+		var belly := ground + Vector2(side * (30.0 + t * 38.0), -3.0)
+		var tip := ground + Vector2(side * (57.0 + t * 83.0), -0.5)
+		var trace := PackedVector2Array([heel, belly, tip])
+		draw_polyline_colors(trace, PackedColorArray([Color(WAVE_HEAT, flash * 0.22),
+			Color(WAVE_COLOR, flash * 0.78), Color(WAVE_COLOR, 0.0)]), 4.8, true)
+		draw_polyline_colors(trace, PackedColorArray([Color(WAVE_CORE, flash * 0.15),
+			Color(WAVE_CORE, flash * 0.92), Color(WAVE_CORE, 0.0)]), 1.5, true)
 
 
 func _draw_sonic_front(center: Vector2, direction: float) -> void:
+	_draw_spill(center - Vector2(direction * 33.0, 5.0), Vector2(239.0, 38.0), WAVE_HEAT, 0.63)
 	draw_set_transform(center, 0.0, Vector2(direction, 1.0))
-	var crest := PackedVector2Array()
-	var colors := PackedColorArray()
-	for i in range(25):
-		var t := float(i) / 24.0
-		var x := lerpf(-122.0, WAVE_WIDTH, t)
-		var height := WAVE_HEIGHT * pow(maxf(0.0, sin(PI * pow(t, 3.15))), 1.06)
-		var point := Vector2(x, -height)
-		crest.append(point)
-		colors.append(Color(WAVE_HEAT.lerp(WAVE_COLOR, t), pow(t, 1.25) * 0.92))
-	draw_polygon(crest, colors)
-	var outer := PackedColorArray()
-	var hot := PackedColorArray()
-	var filaments := PackedVector2Array()
-	for i in range(crest.size()):
-		var t := float(i) / float(crest.size() - 1)
-		var strength := smoothstep(0.0, 0.78, t)
-		outer.append(Color(WAVE_HEAT, strength * 0.51))
-		hot.append(Color(WAVE_CORE, strength))
-		var point := crest[i]
-		point.x -= 18.0
-		point.y *= 0.67
-		filaments.append(point)
-	draw_polyline_colors(filaments, outer, 3.0, true)
-	draw_polyline_colors(crest, outer, 14.0, true)
-	draw_polyline_colors(crest, hot, 2.8, true)
-	var floor_trace := PackedVector2Array([Vector2(-150, 3), Vector2(-76, 3), Vector2(7, 1), Vector2(WAVE_WIDTH, 0)])
-	var floor_light := PackedColorArray([Color(WAVE_HEAT, 0), Color(WAVE_HEAT, 0.34), Color(WAVE_COLOR, 0.78), Color(WAVE_CORE, 0.92)])
-	draw_polyline_colors(floor_trace, floor_light, 3.1, true)
-	for i in range(17):
-		var t := fposmod(_elapsed * (2.3 + (i % 4) * 0.35) + i * 0.149, 1.0)
-		var point := Vector2(18.0 - t * (92.0 + i * 3.0), -3.0 - sin(PI * t) * (6.0 + i % 6 * 5.0))
-		draw_line(point, point - Vector2(4.0 + i % 3 * 3.0, 1.4), Color(WAVE_COLOR, 0.86 * (1.0 - t)), 1.6, true)
+	for band in range(3):
+		var crest := PackedVector2Array()
+		var colors := PackedColorArray()
+		var aura := PackedColorArray()
+		for i in range(27):
+			var t := float(i) / 26.0
+			var x := lerpf(-176.0, WAVE_WIDTH, t) - float(band) * 14.0 * (1.0 - t)
+			var lift := pow(maxf(0.0, sin(PI * pow(t, 3.0))), 1.13)
+			var y := -WAVE_HEIGHT * lift * (0.93 - 0.22 * float(band))
+			y += sin(t * 22.0 + _elapsed * 14.0 + band) * lift * (2.5 + band)
+			crest.append(Vector2(x, y))
+			var strength := smoothstep(0.12, 0.80, t) * (1.0 - smoothstep(0.91, 1.0, t))
+			colors.append(Color(WAVE_CORE.lerp(WAVE_COLOR, 0.30 * band), strength * (0.97 - 0.19 * band)))
+			aura.append(Color(WAVE_HEAT, strength * (0.44 - 0.065 * band)))
+		draw_polyline_colors(crest, aura, 12.0 - 2.3 * band, true)
+		draw_polyline_colors(crest, colors, 3.4 - 0.58 * band, true)
+	for index in 10:
+		var t := fposmod(_elapsed * (2.2 + float(index % 3) * 0.35) + index * 0.159, 1.0)
+		var head := Vector2(14.0 - t * (128.0 + index * 4.0), -2.0 - sin(PI * t) * (7.0 + index % 5 * 6.0))
+		var tail := head - Vector2(8.0 + t * 10.0, -1.0)
+		draw_line(tail, head, Color(WAVE_COLOR, sin(PI * t) * 0.76), 1.5, true)
 	draw_set_transform(Vector2.ZERO)
 
 
 func _draw_focus() -> void:
-	var firing := _stage == Stage.ACTIVE
 	var progress := clampf(_elapsed / _duration, 0.0, 1.0)
 	var ground := Vector2(_target, FLOOR)
-	var zone := Rect2(ground - Vector2(FOCUS_WIDTH, 9), Vector2(FOCUS_WIDTH * 2, 9))
-	var pulse := 0.5 + 0.5 * sin(_clock * 24.0)
-	draw_rect(zone, Color(RED, 0.22 + pulse * 0.16))
-	for side in [-1.0, 1.0]:
-		var edge := ground + Vector2(side * FOCUS_WIDTH, 0)
-		draw_line(edge, edge - Vector2(0, 16), HOT, 2, true)
-		draw_dashed_line(edge - Vector2(0, 16), edge - Vector2(0, 280), Color(RED, 0.19 + pulse * 0.14), 1, 11)
-	_floor_ring(_target, FOCUS_WIDTH, Color(RED, 0.88), _clock * 2.3, 3)
-	if not firing:
-		var center := ground - Vector2(0, 45)
-		var radius := lerpf(35.0, 13.0, progress)
-		draw_arc(center, radius, 0, TAU, 40, Color(HOT, 0.8), 1.5, true)
-		for i in range(4):
-			var ray := Vector2.from_angle(i * PI / 2.0 + PI / 4.0)
-			draw_line(center + ray * radius, center + ray * (radius + 9), RED, 2, true)
-		draw_dashed_line(ground - Vector2(0, 65), ground - Vector2(0, 415), Color(HOT, 0.18 + progress * 0.38), 1, 9)
-		draw_line(zone.position, zone.position + Vector2(zone.size.x * progress, 0), HOT, 2, true)
+	var tip := Vector2(_target, 40.0)
+	if _stage == Stage.CHARGE:
+		var energy := smoothstep(0.02, 0.87, progress)
+		_draw_spill(ground - Vector2(0.0, 7.0), Vector2(138.0, 35.0), RED, 0.29 + energy * 0.33)
+		for side in [-1.0, 1.0]:
+			var edge := ground + Vector2(side * FOCUS_WIDTH, -3.0)
+			var end := tip + Vector2(side * FOCUS_WIDTH, 0.0)
+			draw_dashed_line(edge - Vector2(0.0, 9.0), end, Color(RED, 0.35 + energy * 0.40), 1.6, 9)
+			draw_polyline(PackedVector2Array([edge - Vector2(0, 15), edge,
+				edge - Vector2(side * (12.0 + energy * 30.0), 0)]), Color(HOT, 0.52 + energy * 0.39), 1.85, true)
+		var cursor := tip.lerp(ground, smoothstep(0.0, 0.92, progress))
+		_draw_spill(cursor, Vector2(55.0, 48.0), RED, energy * 0.57)
+		draw_line(cursor - Vector2(15.0, 0.0), cursor + Vector2(15.0, 0.0), Color(HOT, energy * 0.93), 1.8, true)
 		return
-	var life := 1.0 - smoothstep(0.09, _duration, _elapsed)
-	var width := 6.0 + 14.0 * life
-	var tip := ground - Vector2(0, 420)
-	draw_set_transform(tip, 0, Vector2(1, 0.29))
-	draw_arc(Vector2.ZERO, 21.0 + progress * 23.0, 0, TAU, 42, Color(RED, life * 0.74), 3, true)
-	draw_set_transform(Vector2.ZERO)
-	draw_colored_polygon(PackedVector2Array([tip - Vector2(2, 0), tip + Vector2(2, 0),
-		ground + Vector2(FOCUS_WIDTH, 0), ground - Vector2(FOCUS_WIDTH, 0)]), Color(RED, life * 0.16))
-	for filament in range(3):
-		var points := PackedVector2Array()
-		for i in range(19):
-			var t := float(i) / 18.0
-			var flare := sin(t * 15.0 + _clock * 29.0 + filament * TAU / 3.0) * t * width
-			points.append(tip.lerp(ground, t) + Vector2(flare, 0))
-		_glow_line(points, RED, life * 0.88, 2.8)
-	_glow_line(PackedVector2Array([tip, ground]), RED, life, width * 0.36)
-	_floor_ring(_target, FOCUS_WIDTH + 90.0 * progress, Color(HOT, life * 0.8), -progress, 3)
-	for i in range(16):
-		var angle := float(i) / 15.0 * PI
-		var ray := Vector2(cos(angle), -sin(angle) * 0.58)
-		var point := ground + ray * (18 + progress * (72 + i % 5 * 11))
-		draw_line(point, point + ray * (17 * life), Color(HOT, life * 0.78), 2, true)
+
+	var life := 1.0 - smoothstep(0.075, _duration, _elapsed)
+	var width := lerpf(2.0, 9.0, life)
+	_draw_spill((tip + ground) * 0.5, Vector2(148.0, 692.0), RED, life * 0.66)
+	_draw_spill(ground - Vector2(0.0, 7.0), Vector2(201.0, 46.0), HOT, life * 0.59)
+	_glow_line(PackedVector2Array([tip, ground]), RED, life, width)
+	for side in [-1.0, 1.0]:
+		var fork := PackedVector2Array()
+		for index in 19:
+			var t := float(index) / 18.0
+			var flicker := sin(t * 31.0 + _clock * 37.0 + side) * sin(PI * t)
+			var offset: float = (9.0 + 26.0 * t + flicker * 9.0) * side
+			fork.append(tip.lerp(ground, t) + Vector2(offset, 0.0))
+		draw_polyline(fork, Color(RED, life * 0.51), 4.6, true)
+		draw_polyline(fork, Color(HOT, life * 0.73), 1.35, true)
+		for index in 5:
+			var drift := 15.0 + float(index) * 7.0 + progress * (34.0 + index * 4.0)
+			var head := ground + Vector2(side * drift, -3.0 - sin(PI * progress) * (7.0 + index * 4.0))
+			var tail := head - Vector2(side * (10.0 + index), -3.0)
+			draw_line(tail, head, Color(HOT, life * 0.84), 1.45, true)

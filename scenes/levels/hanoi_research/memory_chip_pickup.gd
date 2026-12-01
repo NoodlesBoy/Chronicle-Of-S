@@ -103,7 +103,7 @@ func _on_body_entered(body: Node2D) -> void:
 	if _collected or not body.is_in_group("player"):
 		return
 	_collected = true
-	monitoring = false
+	set_deferred("monitoring", false)
 	visible = false
 
 	var gm := get_node_or_null("/root/GameManager")

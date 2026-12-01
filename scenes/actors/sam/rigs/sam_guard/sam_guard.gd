@@ -31,7 +31,8 @@ const P_RECOIL := "Visual/Recoil"
 @export_tool_button("Dựng lại animation", "Reload") var rebuild_animations_button: Callable = build_animations
 
 @export var auto_rebuild_on_ready := true
-## Tỷ lệ hiển thị (ảnh gốc 1176 px cao).
+## Tỷ lệ hiển thị (ảnh gốc 1176 px cao). 0.5 = cùng cỡ thân với Idle / Run V5 / Dash / Jump
+## (đã đối chiếu 01/12/2026: đôi bốt, đùi, thân khớp với Idle đã đồng bộ cao ~679 px).
 @export_range(0.1, 2.0, 0.01) var display_scale := 0.5:
 	set(v):
 		display_scale = v
@@ -41,6 +42,10 @@ const P_RECOIL := "Visual/Recoil"
 	set(v):
 		facing_right = v
 		_apply_visual_transform()
+
+## Phóng to đầu (bone Head, gồm cả tóc). Các animate khác dùng đầu to hơn ảnh vẽ gốc
+## (Run V4 lấy đầu V3, Idle x1.15) -> 1.12 cho đầu Guard bằng đúng cỡ đầu Idle / Run.
+@export_range(0.8, 1.4, 0.01) var head_scale := 1.12
 
 @export_group("Guard Idle")
 @export_range(0.3, 4.0, 0.05, "suffix:s") var idle_length := 1.5
@@ -61,6 +66,12 @@ const P_RECOIL := "Visual/Recoil"
 @export_range(0.01, 0.15, 0.005, "suffix:s") var impact_peak_time := 0.045
 ## Giật lùi theo % chiều cao hiển thị nhân vật (0.03 – 0.05).
 @export_range(0.0, 0.1, 0.005) var recoil_height_ratio := 0.04
+## Phần giật lùi làm TRƯỢT cả người (kể cả bàn chân). 0 = bàn chân bám đất, chỉ hông + thân
+## trên bị đẩy lùi (dịch chuyển thật do knockback lo). 1 = như bản cũ (cả người trượt rồi trượt về).
+@export_range(0.0, 1.0, 0.05) var recoil_slide_ratio := 0.0
+## Phần giật lùi còn lại dồn vào hông / gối (bàn chân đứng yên).
+@export_range(0.0, 1.0, 0.05) var recoil_hip_share := 0.55
+@export_range(0.0, 1.0, 0.05) var recoil_knee_share := 0.3
 @export_range(0.0, 12.0, 0.1, "suffix:°") var lean_back_deg := 4.0
 @export_range(0.0, 30.0, 0.5, "suffix:px") var knee_bend_px := 10.0
 @export_range(0.0, 8.0, 0.1, "suffix:°") var sword_shake_deg := 2.2
@@ -228,6 +239,7 @@ func _make_reset() -> Animation:
 	for p in [P_CHEST, P_HEAD, P_ARMS, P_AHOGE, P_HAIRB]:
 		_track(a, p + ":rotation", [[0.0, 0.0]])
 	_track(a, P_RECOIL + ":position", [[0.0, Vector2.ZERO]])
+	_track(a, P_HEAD + ":scale", [[0.0, Vector2.ONE * head_scale]])
 	_track(a, P_FLASH + ":visible", [[0.0, false]], Animation.INTERPOLATION_NEAREST, true)
 	_track(a, P_FLASH + ":modulate", [[0.0, Color(1, 1, 1, 0)]])
 	return a
@@ -263,6 +275,7 @@ func _make_idle() -> Animation:
 	_track(a, P_HAIRB + ":rotation", [[w.call(hair_lag * 1.6), hs * 0.4], [w.call(ti + hair_lag * 1.6 + 0.1 * L), -hs * 0.4]], C)
 	# Các kênh của impact giữ ở trạng thái nghỉ (để chuyển qua lại không bị dính giá trị).
 	_track(a, P_RECOIL + ":position", [[0.0, Vector2.ZERO]])
+	_track(a, P_HEAD + ":scale", [[0.0, Vector2.ONE * head_scale]])
 	_track(a, P_FLASH + ":visible", [[0.0, false]], Animation.INTERPOLATION_NEAREST, true)
 	return a
 
@@ -280,13 +293,18 @@ func _make_impact() -> Animation:
 	var shake := deg_to_rad(sword_shake_deg)
 	var kick := deg_to_rad(hair_kick_deg)
 	var kb := knee_bend_px
-	# 1) Cả người giật lùi (chỉ hình ảnh).
-	_track(a, P_RECOIL + ":position", [[0.0, Vector2.ZERO, ea], [tp, Vector2(-recoil, 0), er], [L, Vector2.ZERO]])
+	# 1) Giật lùi (chỉ hình ảnh). Mặc định bàn chân bám đất: phần trượt cả người = recoil_slide_ratio,
+	#    phần còn lại dồn vào hông / gối -> không bị "trượt đi rồi trượt về" (moonwalk) khi hồi phục.
+	var slide := recoil * recoil_slide_ratio
+	var push := recoil - slide
+	_track(a, P_RECOIL + ":position", [[0.0, Vector2.ZERO, ea], [tp, Vector2(-slide, 0), er], [L, Vector2.ZERO]])
 	# 2) Hông hạ + lùi, hai gối chùng để hấp thụ lực.
 	var tk := minf(tp * 1.4, L * 0.5)
-	_track(a, P_HIPS + ":position", [[0.0, _rest(P_HIPS), ea], [tk, _rest(P_HIPS) + Vector2(-kb * 0.4, kb), er], [L, _rest(P_HIPS)]])
-	_track(a, P_KNEEF + ":position", [[0.0, _rest(P_KNEEF), ea], [tk, _rest(P_KNEEF) + Vector2(-kb * 0.5, kb * 0.6), er], [L, _rest(P_KNEEF)]])
-	_track(a, P_KNEEB + ":position", [[0.0, _rest(P_KNEEB), ea], [tk, _rest(P_KNEEB) + Vector2(kb * 0.45, kb * 0.6), er], [L, _rest(P_KNEEB)]])
+	var hb := push * recoil_hip_share
+	var knb := push * recoil_knee_share
+	_track(a, P_HIPS + ":position", [[0.0, _rest(P_HIPS), ea], [tk, _rest(P_HIPS) + Vector2(-kb * 0.4 - hb, kb), er], [L, _rest(P_HIPS)]])
+	_track(a, P_KNEEF + ":position", [[0.0, _rest(P_KNEEF), ea], [tk, _rest(P_KNEEF) + Vector2(-kb * 0.5 - knb, kb * 0.6), er], [L, _rest(P_KNEEF)]])
+	_track(a, P_KNEEB + ":position", [[0.0, _rest(P_KNEEB), ea], [tk, _rest(P_KNEEB) + Vector2(kb * 0.45 - knb, kb * 0.6), er], [L, _rest(P_KNEEB)]])
 	# 3) Thân trên ngả về sau; đầu theo sau chậm hơn.
 	_track(a, P_CHEST + ":position", [[0.0, _rest(P_CHEST)]])
 	_track(a, P_CHEST + ":rotation", [[0.0, 0.0, ea], [tp * 1.2, -lean, er], [L, 0.0]])
@@ -300,6 +318,7 @@ func _make_impact() -> Animation:
 	var th := tp + impact_hair_lag
 	_track(a, P_AHOGE + ":rotation", [[0.0, 0.0], [th, kick, er], [th + 0.085, -kick * 0.4, er], [L, 0.0]])
 	_track(a, P_HAIRB + ":rotation", [[0.0, 0.0], [th + 0.01, kick * 0.8, er], [th + 0.1, -kick * 0.35, er], [L, 0.0]])
+	_track(a, P_HEAD + ":scale", [[0.0, Vector2.ONE * head_scale]])
 	# 6) Lưỡi kiếm loé sáng (Visibility + Modulate).
 	var fd := minf(flash_duration, L)
 	_track(a, P_FLASH + ":visible", [[0.0, true], [fd, false]], Animation.INTERPOLATION_NEAREST, true)

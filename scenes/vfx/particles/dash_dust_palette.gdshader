@@ -28,7 +28,8 @@ void fragment() {
 	float wisps = 0.5 + 0.22 * sin(world_position.x * 0.14 + sin(world_position.y * 0.31) * 1.7)
 		+ 0.18 * cos(world_position.x * 0.32 - world_position.y * 0.28);
 	float frame_x = fract(UV.x * 6.0);
-	float retained = smoothstep(0.18, 0.94, frame_x) * 0.19 + floor_bounce * 0.26;
+	float retained_x = landing ? 1.0 - abs(frame_x * 2.0 - 1.0) : frame_x;
+	float retained = smoothstep(0.18, 0.94, retained_x) * 0.19 + floor_bounce * 0.26;
 	float density = paint.a * 0.41 + wisps * 0.18 + retained;
 	float edge = mix(-0.18, 1.08, erosion);
 	float feather = mix(0.11, 0.29, erosion);

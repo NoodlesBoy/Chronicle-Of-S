@@ -91,6 +91,7 @@ func _draw() -> void:
 	var fade := result_alpha()
 	var tint := Color(0.48,1.0,0.73) if last_result == "correct" else Color(1.0,0.48,0.47)
 	var ink := Color(tint,fade*float(_profile.quiz_gain))
+	_draw_result_sweep(rect, tint)
 	var bounds := answer.get_global_rect().grow(2.0)
 	draw_rect(bounds,Color(tint,ink.a*0.18),false,4.0,true)
 	draw_rect(bounds,ink,false,1.0,true)
@@ -102,6 +103,36 @@ func _draw() -> void:
 	else:
 		_trace_mark(PackedVector2Array([mark-Vector2(5,5),mark+Vector2(5,5)]),ink,clampf(reveal_mark*2.0,0,1),1.6)
 		_trace_mark(PackedVector2Array([mark+Vector2(-5,5),mark+Vector2(5,-5)]),ink,clampf(reveal_mark*2.0-1.0,0,1),1.6)
+
+func _draw_result_sweep(rect: Rect2, tint: Color) -> void:
+	var duration := maxf(float(_profile.quiz_feedback_duration) * 1.35, 0.30)
+	var progress := _result_age / duration
+	if progress >= 1.0 or not rect.has_area():
+		return
+	# Run once around the outside, then let the tail catch up and clear.
+	var path := PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y),
+		rect.end, Vector2(rect.position.x, rect.end.y), rect.position])
+	var perimeter := (rect.size.x + rect.size.y) * 2.0
+	var head := perimeter * progress * 1.18
+	var gain := float(_profile.quiz_gain) * (1.0 - smoothstep(0.90, 1.0, progress))
+	var tail_length := perimeter * 0.18
+	var offset := 0.0
+	for edge in 4:
+		var start := path[edge]
+		var end := path[edge + 1]
+		var length := start.distance_to(end)
+		for band in 5:
+			var stop := head - tail_length * float(band) / 5.0
+			var from := maxf(stop - tail_length / 5.0, offset)
+			var to := minf(stop, offset + length)
+			if from >= to:
+				continue
+			var a := start.lerp(end, (from - offset) / length)
+			var b := start.lerp(end, (to - offset) / length)
+			var alpha := gain * pow(1.0 - float(band) / 5.0, 1.6)
+			draw_line(a, b, Color(tint, alpha * 0.23), 5.0, true)
+			draw_line(a, b, Color(tint.lerp(Color.WHITE, 0.38 if band == 0 else 0.0), alpha), 1.65, true)
+		offset += length
 
 func _trace_mark(points: PackedVector2Array, tint: Color, progress: float, width: float) -> void:
 	var remaining := 0.0

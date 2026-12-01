@@ -12,7 +12,6 @@ const VAULT_RIGHT := 60.0
 const CEILING_Y := 100.0
 const FLOOR_Y := 1140.0
 const CROWBAR_X := -1090.0
-const CROWBAR_PLAT_Y := 378.0
 const EXIT_CEIL_Y := 310.0
 const EXIT_FLOOR_Y := 490.0
 const SIGN_POS := Vector2(114.0, 846.0)
@@ -80,15 +79,9 @@ func _draw() -> void:
 			draw_string(font, Vector2(led_x, led_mid_y - 2.0), "KHO CÔNG CỤ", HORIZONTAL_ALIGNMENT_CENTER, led_w, 15, Color(1.0, 0.86, 0.32, 0.96 * pulse))
 			draw_string(font, Vector2(led_x, led_mid_y + 16.0), "← LỐI VÀO", HORIZONTAL_ALIGNMENT_CENTER, led_w, 11, Color(0.45, 0.92, 1.0, 0.92))
 
-	# 3. Overhead red spotlight cone highlighting the Crowbar on the top-center fixed platform
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(CROWBAR_X - 28.0, CEILING_Y + 4.0),
-		Vector2(CROWBAR_X + 28.0, CEILING_Y + 4.0),
-		Vector2(CROWBAR_X + 105.0, CROWBAR_PLAT_Y),
-		Vector2(CROWBAR_X - 105.0, CROWBAR_PLAT_Y),
-	]), Color(1.0, 0.36, 0.24, 0.13 * pulse))
+	# Lamp housing stays in the room after the item and its light have gone.
 	draw_rect(Rect2(CROWBAR_X - 28.0, CEILING_Y, 56.0, 8.0), Color(0.16, 0.22, 0.30, 0.96), true)
-	draw_rect(Rect2(CROWBAR_X - 18.0, CEILING_Y + 5.0, 36.0, 4.0), Color(1.0, 0.32, 0.24, 0.95 * pulse), true)
+	draw_rect(Rect2(CROWBAR_X - 18.0, CEILING_Y + 5.0, 36.0, 4.0), Color(1.0, 0.70, 0.42, 0.38), true)
 
 
 func _draw_hazard_strip(x_left: float, y_top: float, w: float) -> void:

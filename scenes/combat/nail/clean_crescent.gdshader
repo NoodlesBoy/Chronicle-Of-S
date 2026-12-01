@@ -40,12 +40,13 @@ void fragment() {
 	float nib = smoothstep(0.0, 0.11, head - t) * smoothstep(0.0, 0.12, t - tail);
 	float strip_mask = 1.0;
 	if (weapon_style == 1) {
-		// A short sweep with square shoulders and a slight bend from the hooked end.
-		strip_mask = smoothstep(0.20, 0.23, t) * (1.0 - smoothstep(0.76, 0.80, t));
+		// A tapered steel sweep and a slight bend from the hooked end.
+		strip_mask = smoothstep(0.14, 0.34, t) * (1.0 - smoothstep(0.68, 0.86, t));
 		float hook = smoothstep(0.49, 0.74, t) * (1.0 - smoothstep(0.74, 0.87, t));
 		outer -= core_size.x * 0.06 * hook;
 		inner -= core_size.x * 0.10 * hook;
-		nib = smoothstep(0.0, 0.035, head - t) * smoothstep(0.0, 0.055, t - tail);
+		nib = smoothstep(0.0, 0.09, head - t) * smoothstep(0.0, 0.13, t - tail) * mix(0.42, 1.0, strip_mask);
+		inner = mix(outer, inner, 0.78);
 	} else if (weapon_style == 2) {
 		nib = smoothstep(0.0, 0.085, head - t) * smoothstep(0.0, 0.14, t - tail);
 	}
@@ -61,7 +62,7 @@ void fragment() {
 	float fade = 1.0 - smoothstep(0.82, 1.0, progress);
 	vec3 core_ink = vec3(0.98);
 	if (weapon_style == 1) {
-		core_ink = mix(vec3(0.49, 0.53, 0.59), vec3(0.89, 0.79, 0.66),
+		core_ink = mix(vec3(0.38, 0.42, 0.46), vec3(0.98, 0.88, 0.76),
 			smoothstep(center - radius, center + max(radius, 0.01), p.x));
 	} else if (weapon_style == 2) {
 		core_ink = mix(vec3(0.50, 0.80, 1.0), vec3(0.96, 0.99, 1.0),

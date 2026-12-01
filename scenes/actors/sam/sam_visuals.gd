@@ -4,7 +4,7 @@ const VFX_STYLE := preload("res://assets/vfx/sam/hollow_knight_style.tres")
 const SLASH_STATES := ["ATTACK1", "ATTACK2", "ATTACK3", "AIR_ATTACK", "CHARGED_ATTACK"]
 const PIERCE_STATES := ["ATTACK3", "CHARGED_ATTACK"]
 const GUARD_STATES := ["PARRY"]
-const ONE_SHOT_RIG_STATES := [&"Attack", &"Pierce", &"Dash", &"Jump"]
+const ONE_SHOT_RIG_STATES := [&"Attack", &"Pierce", &"Crowbar", &"Dash", &"Jump"]
 # Single-strike time windows [start, end] inside the multi-hit Sam_Attack2 / Sam_Pierce animation reels.
 const SLASH_SEGMENTS := {
 	"ATTACK1": Vector2(0.08, 0.52),
@@ -35,8 +35,10 @@ const RIG_SCALES := {
 	&"Idle": 0.0902,
 	&"Run": 0.1551,
 	&"Dash": 0.1551,
-	&"Jump": 0.1345,
+	&"Jump": 0.1551,
 	&"Attack": 0.1480,
+	&"Crowbar": 0.1480,
+	&"CrowbarIdle": 0.1480,
 	&"Pierce": 0.1480,
 	&"Guard": 0.0836,
 }
@@ -46,15 +48,19 @@ const RIG_FOOT_OFFSETS := {
 	&"Dash": 0.0,
 	&"Jump": 0.0,
 	&"Attack": 0.0,
+	&"Crowbar": 0.0,
+	&"CrowbarIdle": 0.0,
 	&"Pierce": 0.0,
 	&"Guard": 0.0,
 }
 const RIG_ANIMS := {
 	&"Idle": &"idle_breath",
-	&"Run": &"run_v3",
+	&"Run": &"run_v4",
 	&"Dash": &"dash",
 	&"Jump": &"jump_air",
 	&"Attack": &"Attack2",
+	&"Crowbar": &"Attack4",
+	&"CrowbarIdle": &"CrowbarIdle",
 	&"Pierce": &"Pierce",
 	&"Guard": &"guard_idle",
 }
@@ -70,8 +76,10 @@ const RIG_ANIMS := {
 
 @onready var rig_idle: Node2D = $SamIdle
 @onready var rig_run: Node2D = $SamRun
+@onready var rig_dash: Node2D = get_node_or_null("SamDash")
 @onready var rig_jump: Node2D = $SamJump
 @onready var rig_attack: Node2D = get_node_or_null("SamAttack")
+@onready var rig_crowbar: Node2D = get_node_or_null("SamCrowbar")
 @onready var rig_pierce: Node2D = get_node_or_null("SamPierce")
 @onready var rig_guard: Node2D = get_node_or_null("SamGuard")
 
@@ -111,9 +119,11 @@ func _ready() -> void:
 	_rigs = {
 		&"Idle": rig_idle,
 		&"Run": rig_run,
-		&"Dash": rig_run,
+		&"Dash": rig_dash if is_instance_valid(rig_dash) else rig_run,
 		&"Jump": rig_jump,
 		&"Attack": rig_attack,
+		&"Crowbar": rig_crowbar,
+		&"CrowbarIdle": rig_crowbar,
 		&"Pierce": rig_pierce,
 		&"Guard": rig_guard,
 	}
@@ -215,7 +225,7 @@ func trigger_parry_flash(accurate: bool) -> void:
 	queue_redraw()
 
 
-func _switch_rig(state: StringName, restart: bool = false) -> void:
+func _switch_rig(state: StringName, restart: bool = false, attack_animation: StringName = &"") -> void:
 	var changed := state != _active_state
 	_active_state = state
 	var active_node: Node2D = _rigs.get(state)
@@ -235,7 +245,7 @@ func _switch_rig(state: StringName, restart: bool = false) -> void:
 			asp.pause()
 	var active_ap: AnimationPlayer = _anim_players.get(state)
 	var active_asp: AnimatedSprite2D = _anim_sprites.get(state)
-	var anim_name: StringName = RIG_ANIMS[state]
+	var anim_name: StringName = attack_animation if not attack_animation.is_empty() else RIG_ANIMS[state]
 	if is_instance_valid(active_ap):
 		var keep_guard_impact := state == &"Guard" and not changed and not restart and active_ap.is_playing() and active_ap.current_animation == &"guard_impact"
 		var is_one_shot := state in ONE_SHOT_RIG_STATES
@@ -270,6 +280,7 @@ func set_pose(facing: float, dashing: bool) -> void:
 	var combat_node: Node = _combat_node
 	var is_attacking: bool = combat_node != null and bool(combat_node.get("attacking"))
 	var combat_state_name: String = str(combat_node.get("current_state_name")) if combat_node != null else "NONE"
+	var crowbar_equipped := is_instance_valid(rig_crowbar) and combat_node != null and combat_node.has_method("slash_weapon") and int(combat_node.call("slash_weapon")) == 1
 	var slash_pose := is_attacking and combat_state_name in SLASH_STATES
 	if not slash_pose:
 		_attack_scale = _attack_scale.lerp(Vector2.ONE, minf(1.0, dt * 22.0))
@@ -313,6 +324,7 @@ func set_pose(facing: float, dashing: bool) -> void:
 	var pause_anim := false
 	var restart_anim := false
 	var slash_seek_time := -1.0
+	var crowbar_animation: StringName = &""
 	var jump_seek_time := -1.0
 
 	if is_dead or is_hurt:
@@ -320,17 +332,30 @@ func set_pose(facing: float, dashing: bool) -> void:
 		target_tilt = hurt_tilt_degrees * facing if is_hurt else 0.0
 		pause_anim = true
 	elif slash_pose:
-		var use_pierce: bool = combat_state_name in PIERCE_STATES and is_instance_valid(rig_pierce)
-		target_state = &"Pierce" if use_pierce else (&"Attack" if is_instance_valid(rig_attack) else &"Idle")
-		target_tilt = _sync_slash_pose(combat_node, facing, dt)
 		var attack_age: float = float(combat_node.get("attack_age"))
 		var state_dur: float = maxf(float(combat_node.get("state_duration")), 0.05)
 		if combat_state_name != _last_combat_state or attack_age < _last_attack_age:
 			restart_anim = true
 		_last_attack_age = attack_age
-		var seg: Vector2 = SLASH_SEGMENTS.get(combat_state_name, Vector2(0.08, 0.52))
-		var t_norm: float = clampf(attack_age / state_dur, 0.0, 1.0)
-		slash_seek_time = lerpf(seg.x, seg.y, t_norm)
+		var attack_direction: Vector2 = combat_node.get("direction")
+		var use_crowbar := crowbar_equipped and is_zero_approx(attack_direction.y)
+		if use_crowbar:
+			target_state = &"Crowbar"
+			match combat_state_name:
+				"ATTACK2": crowbar_animation = &"CrowbarBackhand"
+				"ATTACK3": crowbar_animation = &"CrowbarOverhead"
+			_attack_scale = Vector2.ONE
+			_attack_offset = Vector2.ZERO
+			# Sam updates its pose before Combat advances the clock this tick.
+			slash_seek_time = _crowbar_animation_time(attack_age + dt, float(combat_node.get("startup_time")),
+				float(combat_node.get("active_end_time")), state_dur)
+		else:
+			var use_pierce: bool = combat_state_name in PIERCE_STATES and is_instance_valid(rig_pierce)
+			target_state = &"Pierce" if use_pierce else (&"Attack" if is_instance_valid(rig_attack) else &"Idle")
+			target_tilt = _sync_slash_pose(combat_node, facing, dt)
+			var seg: Vector2 = SLASH_SEGMENTS.get(combat_state_name, Vector2(0.08, 0.52))
+			var t_norm: float = clampf(attack_age / state_dur, 0.0, 1.0)
+			slash_seek_time = lerpf(seg.x, seg.y, t_norm)
 	elif (combat_state_name in GUARD_STATES or (_parry_flash_timer > 0.0 and not dashing)) and is_instance_valid(rig_guard):
 		target_state = &"Guard"
 	elif dashing:
@@ -374,16 +399,19 @@ func set_pose(facing: float, dashing: bool) -> void:
 		else:
 			target_state = &"Idle"
 
+	if target_state == &"Idle" and crowbar_equipped and not is_dead:
+		target_state = &"CrowbarIdle"
+
 	if not slash_pose:
 		_last_attack_age = -1.0
 	_last_combat_state = combat_state_name
 
-	_switch_rig(target_state, restart_anim)
+	_switch_rig(target_state, restart_anim, crowbar_animation)
 	var ap: AnimationPlayer = _anim_players.get(target_state)
 	var asp: AnimatedSprite2D = _anim_sprites.get(target_state)
 	if is_instance_valid(ap):
 		if slash_seek_time >= 0.0:
-			var atk_anim: StringName = RIG_ANIMS[target_state]
+			var atk_anim: StringName = crowbar_animation if not crowbar_animation.is_empty() else RIG_ANIMS[target_state]
 			if ap.has_animation(atk_anim):
 				if ap.assigned_animation != atk_anim:
 					ap.assigned_animation = atk_anim
@@ -477,6 +505,17 @@ func set_pose(facing: float, dashing: bool) -> void:
 	if needs_overlay_draw or _had_overlay_draw:
 		_had_overlay_draw = needs_overlay_draw
 		queue_redraw()
+
+
+# Authored contact is frame 8. Match it to the combat startup, then keep the
+# recorded follow-through and recovery inside the game's existing attack window.
+func _crowbar_animation_time(age: float, startup: float, active_end: float, duration: float) -> float:
+	if age < startup:
+		return lerpf(0.0, 0.20513, clampf(age / maxf(startup, 0.001), 0.0, 1.0))
+	if age < active_end:
+		return lerpf(0.20513, 0.46154, clampf((age - startup) / maxf(active_end - startup, 0.001), 0.0, 1.0))
+	var settle := clampf((age - active_end) / maxf(duration - active_end, 0.001), 0.0, 1.0)
+	return lerpf(0.46154, 1.28205, 1.0 - pow(1.0 - settle, 1.6))
 
 
 func _sync_slash_pose(combat_node: Node, facing: float, dt: float) -> float:

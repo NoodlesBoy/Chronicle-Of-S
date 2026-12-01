@@ -8,7 +8,10 @@ const RESPONSE := preload("res://scenes/vfx/environment/room_response_vfx.gd")
 const ATMOSPHERE := preload("res://scenes/vfx/environment/map_atmosphere.gd")
 @export var enabled := true
 @export var electrical_accents_enabled := false
+const CYBER_DETAILS := preload("res://scenes/vfx/environment/cyberpunk_details.gd")
 const ARC_LAYER := 2
+var _cyber_room: Node
+var _cyber_details: Node2D
 var _room: Node
 var _effects: Node2D
 var _electrical: Node2D
@@ -26,7 +29,7 @@ func _ready() -> void:
 
 func _process(dt: float) -> void:
 	_poll += dt
-	if _poll >= 0.1:
+	if _poll >= (0.25 if OS.has_feature("web") else 0.1):
 		_poll = 0.0
 		sync_room()
 
@@ -35,6 +38,7 @@ func sync_room() -> void:
 	if game == null or not game.has_method("load_room"): return
 	var room: Node = game.get("current_room")
 	var id: String = str(game.get("current_room_id"))
+	_sync_cyber(room, id)
 	if not enabled or not is_instance_valid(room) or not LAYOUTS.ROOMS.has(id):
 		_clear()
 		_room = null
@@ -106,4 +110,30 @@ func _clear() -> void:
 	_electrical = null
 	_effects = null
 
-func _exit_tree() -> void: _clear()
+func _sync_cyber(room: Node, id: String) -> void:
+	var key := CYBER_DETAILS.room_key(id)
+	if not enabled or not is_instance_valid(room) or not CYBER_DETAILS.ROOMS.has(key):
+		_clear_cyber()
+		return
+	if _cyber_room == room and is_instance_valid(_cyber_details):
+		return
+	_clear_cyber()
+	_cyber_room = room
+	_cyber_details = CYBER_DETAILS.new()
+	_cyber_details.name = "CyberpunkDetails"
+	room.add_child(_cyber_details)
+	_cyber_details.bind_room(room, key)
+
+
+func _clear_cyber() -> void:
+	if is_instance_valid(_cyber_details):
+		if _cyber_details.get_parent() != null:
+			_cyber_details.get_parent().remove_child(_cyber_details)
+		_cyber_details.queue_free()
+	_cyber_details = null
+	_cyber_room = null
+
+
+func _exit_tree() -> void:
+	_clear()
+	_clear_cyber()
