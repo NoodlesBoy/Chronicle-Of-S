@@ -1,7 +1,7 @@
 extends Control
 ## Thanh máu boss ở giữa phía trên màn hình (kiểu Hollow Knight / Nine Sols).
-## Tự tìm boss thuộc group "bosses" ở gần Sam; thanh giảm dần, có vệt trễ khi mất máu,
-## vạch phase ở 50% và đoạn "nội thương" màu hổ phách nối sau phần máu hiện tại.
+## Tự tìm boss thuộc group "bosses" ở gần Sam; thanh giảm dần, có vệt trễ khi mất máu
+## và vạch phase ở 50%.
 
 const BAR_W := 560.0
 const BAR_H := 16.0
@@ -14,7 +14,6 @@ const COL_BORDER := Color(0.85, 0.75, 0.6, 0.95)
 const COL_FILL_1 := Color(0.82, 0.12, 0.16, 1.0)
 const COL_FILL_2 := Color(1.0, 0.35, 0.12, 1.0)
 const COL_TRAIL := Color(1.0, 0.92, 0.85, 0.9)
-const COL_INJURY := Color(1.0, 0.7, 0.2, 0.9)
 
 var _boss: Node
 var _player_ref: Node2D
@@ -24,7 +23,6 @@ var _scan_timer := 0.0
 var _last_drawn_r := -1.0
 var _last_drawn_trail := -1.0
 var _last_drawn_alpha := -1.0
-var _last_drawn_inj := -1.0
 var _last_drawn_phase := -1
 
 func _ready() -> void:
@@ -44,7 +42,9 @@ func _pick_boss() -> Node:
 			continue
 		if "ai_enabled" in b and not bool(b.get("ai_enabled")):
 			continue
-		var delta: Vector2 = (b as Node2D).global_position - p_pos
+		var boss_anchor := b.get_node_or_null("Boss") as Node2D
+		var b_pos := boss_anchor.global_position if is_instance_valid(boss_anchor) else (b as Node2D).global_position
+		var delta: Vector2 = b_pos - p_pos
 		if absf(delta.x) > ENGAGE_X or absf(delta.y) > ENGAGE_Y:
 			continue
 		var d_sq := delta.length_squared()
@@ -55,14 +55,14 @@ func _pick_boss() -> Node:
 
 func _process(dt: float) -> void:
 	_scan_timer -= dt
-	if _scan_timer <= 0.0 or not is_instance_valid(_boss) or int(_boss.get("health")) <= 0:
+	if _scan_timer <= 0.0 or not is_instance_valid(_boss) or not _boss.is_in_group("bosses") or int(_boss.get("health")) <= 0:
 		_scan_timer = 0.12
 		var candidate := _pick_boss()
 		if candidate != null:
 			if candidate != _boss:
 				_boss = candidate
 				_trail = _ratio()
-	var active_boss := is_instance_valid(_boss) and int(_boss.get("health")) > 0 and (not ("ai_enabled" in _boss) or bool(_boss.get("ai_enabled")))
+	var active_boss := is_instance_valid(_boss) and _boss.is_in_group("bosses") and int(_boss.get("health")) > 0 and (not ("ai_enabled" in _boss) or bool(_boss.get("ai_enabled")))
 	var target := 1.0 if active_boss else 0.0
 	_alpha = move_toward(_alpha, target, dt * (4.0 if target > _alpha else 1.2))
 	visible = _alpha > 0.01
@@ -73,13 +73,11 @@ func _process(dt: float) -> void:
 		_trail = maxf(r, _trail - dt * 0.3)
 	else:
 		_trail = r
-	var inj := float(_boss.get("internal_injury")) if (is_instance_valid(_boss) and "internal_injury" in _boss) else 0.0
 	var phase := int(_boss.get("current_phase")) if (is_instance_valid(_boss) and "current_phase" in _boss) else 1
-	if absf(r - _last_drawn_r) > 0.001 or absf(_trail - _last_drawn_trail) > 0.001 or absf(_alpha - _last_drawn_alpha) > 0.005 or absf(inj - _last_drawn_inj) > 0.05 or phase != _last_drawn_phase:
+	if absf(r - _last_drawn_r) > 0.001 or absf(_trail - _last_drawn_trail) > 0.001 or absf(_alpha - _last_drawn_alpha) > 0.005 or phase != _last_drawn_phase:
 		_last_drawn_r = r
 		_last_drawn_trail = _trail
 		_last_drawn_alpha = _alpha
-		_last_drawn_inj = inj
 		_last_drawn_phase = phase
 		queue_redraw()
 
@@ -110,11 +108,6 @@ func _draw() -> void:
 		draw_rect(Rect2(x0, BAR_Y, BAR_W * _trail, BAR_H), Color(COL_TRAIL.r, COL_TRAIL.g, COL_TRAIL.b, COL_TRAIL.a * a))
 	var fill := COL_FILL_2 if phase2 else COL_FILL_1
 	draw_rect(Rect2(x0, BAR_Y, BAR_W * r, BAR_H), Color(fill.r, fill.g, fill.b, a))
-	var inj := float(_boss.get("internal_injury")) if "internal_injury" in _boss else 0.0
-	if inj > 0.1:
-		var m := maxf(1.0, float(_boss.get("maximum_health")))
-		var inj_w := minf(BAR_W * r, BAR_W * inj / m)
-		draw_rect(Rect2(x0 + BAR_W * r - inj_w, BAR_Y, inj_w, BAR_H), Color(COL_INJURY.r, COL_INJURY.g, COL_INJURY.b, COL_INJURY.a * a))
 	# vạch phase (50%)
 	draw_line(Vector2(x0 + BAR_W * 0.5, BAR_Y), Vector2(x0 + BAR_W * 0.5, BAR_Y + BAR_H), Color(0, 0, 0, 0.7 * a), 2.0)
 	draw_rect(Rect2(x0 - 2.0, BAR_Y - 2.0, BAR_W + 4.0, BAR_H + 4.0), Color(COL_BORDER.r, COL_BORDER.g, COL_BORDER.b, COL_BORDER.a * a), false, 2.0)

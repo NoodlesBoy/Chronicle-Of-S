@@ -61,7 +61,8 @@ func _process(dt: float) -> void:
 		return
 	_pulse_time += dt
 	_redraw_accum += dt
-	if _redraw_accum >= 0.05:
+	var step := 0.14 if OS.has_feature("web") else 0.05
+	if _redraw_accum >= step:
 		_redraw_accum = 0.0
 		queue_redraw()
 
@@ -104,9 +105,9 @@ func _draw_platform_lab_rigging(p_pos: Vector2, p_size: Vector2, pulse: float) -
 	var top_y: float = p_pos.y - half_h
 	var bot_y: float = p_pos.y + half_h
 
-	var strut_col := Color(0.08, 0.14, 0.22, 0.92)
-	var cable_col := Color(0.18, 0.36, 0.52, 0.65)
-	var neon_col := Color(0.28, 0.88, 0.98, 0.75 * pulse)
+	var strut_col := Color(0.32, 0.45, 0.56, 0.92)
+	var cable_col := Color(0.42, 0.64, 0.78, 0.72)
+	var neon_col := Color(0.22, 0.64, 0.86, 0.85 * pulse)
 
 	# Dầm thép đỡ bên dưới mặt sàn (Under-truss girder)
 	draw_rect(Rect2(left_x + 8.0, bot_y, p_size.x - 16.0, 8.0), strut_col, true)
@@ -178,12 +179,8 @@ func _draw_bay_signboards(pulse: float) -> void:
 		draw_string(font, Vector2(brect.position.x, sy + 39.0), str(s["title"]), HORIZONTAL_ALIGNMENT_CENTER, bw, 14, Color(0.92, 0.98, 1.0, 0.95))
 
 func _draw_podium_lab_stations(pulse: float) -> void:
-	# 1. Trạm điều khiển Hologram trên Bệ Đài Quan Sát (x = -1044, mặt bệ y = 984)
-	_draw_holo_terminal(Vector2(-1044.0, 984.0), Color(0.32, 0.92, 1.0, 0.92), pulse)
-	# 2. Cọc đèn cảnh báo & tia laser đáy vực Dead Zone tại Khu Mẫu Thử S (x = 236 .. 3220)
+	# Cọc đèn cảnh báo & tia laser đáy vực Dead Zone tại Khu Mẫu Thử S (x = 236 .. 3220)
 	_draw_bio_abyss_hazard_pit(236.0, 3220.0, pulse)
-	# 3. Bàn máy tính nghiên cứu trên Ban công giữa cửa sổ (x = -1044, mặt sàn y = 871)
-	_draw_holo_terminal(Vector2(-1044.0, 871.0), Color(0.38, 0.98, 0.82, 0.92), pulse)
 
 func _draw_bio_abyss_hazard_pit(x_left: float, x_right: float, pulse: float) -> void:
 	# Cọc đèn cảnh báo vực nguy hiểm ở 2 mép sàn (x = 780 và x = 3220)
@@ -202,18 +199,18 @@ func _draw_bio_abyss_hazard_pit(x_left: float, x_right: float, pulse: float) -> 
 		gx += 160.0
 
 func _draw_holo_terminal(base_pos: Vector2, accent: Color, pulse: float) -> void:
-	# Chân bàn điều khiển
-	draw_rect(Rect2(base_pos.x - 28.0, base_pos.y - 34.0, 56.0, 34.0), Color(0.08, 0.14, 0.22, 0.96), true)
-	draw_rect(Rect2(base_pos.x - 28.0, base_pos.y - 34.0, 56.0, 34.0), accent, false, 1.8)
+	# Chân bàn điều khiển (vỏ trắng sáng phòng thí nghiệm)
+	draw_rect(Rect2(base_pos.x - 28.0, base_pos.y - 34.0, 56.0, 34.0), Color(0.92, 0.94, 0.97, 0.98), true)
+	draw_rect(Rect2(base_pos.x - 28.0, base_pos.y - 34.0, 56.0, 34.0), Color(0.22, 0.52, 0.72, 0.95), false, 1.8)
 	# Màn hình nghiêng + hình chiếu Hologram lơ lửng
 	var holo_rect := Rect2(base_pos.x - 34.0, base_pos.y - 78.0, 68.0, 36.0)
-	draw_rect(holo_rect, Color(accent.r, accent.g, accent.b, 0.18 * pulse), true)
-	draw_rect(holo_rect, Color(accent.r, accent.g, accent.b, 0.82 * pulse), false, 1.6)
+	draw_rect(holo_rect, Color(0.18, 0.52, 0.72, 0.22 * pulse), true)
+	draw_rect(holo_rect, Color(0.16, 0.54, 0.78, 0.92 * pulse), false, 1.8)
 	# Sóng dữ liệu trên màn hình
 	for i in range(4):
 		var ly: float = holo_rect.position.y + 8.0 + float(i) * 7.0
 		var lw: float = 24.0 + fmod(float(i * 17), 30.0)
-		draw_line(Vector2(holo_rect.position.x + 8.0, ly), Vector2(holo_rect.position.x + 8.0 + lw, ly), accent, 2.0)
+		draw_line(Vector2(holo_rect.position.x + 8.0, ly), Vector2(holo_rect.position.x + 8.0 + lw, ly), Color(0.12, 0.52, 0.76, 0.92), 2.0)
 
 func _draw_mini_specimen_pod(base_pos: Vector2, accent: Color, pulse: float) -> void:
 	draw_rect(Rect2(base_pos.x - 26.0, base_pos.y - 12.0, 52.0, 12.0), Color(0.10, 0.16, 0.26, 0.98), true)

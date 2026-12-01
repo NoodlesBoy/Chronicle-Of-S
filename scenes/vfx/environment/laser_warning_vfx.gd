@@ -1,4 +1,5 @@
 extends RefCounted
+const Brush := preload("res://scenes/vfx/brush_stroke.gd")
 const STYLE := preload("res://assets/vfx/world/polished_world.tres")
 
 static func progress(at: float, on: float, off: float, warning: float) -> float:
@@ -16,7 +17,7 @@ static func charge_geometry(size: Vector2, charge: float) -> Dictionary:
 	var half := maxf(size.x,size.y)*0.5
 	var half_cross := minf(size.x,size.y)*0.5
 	var inset := minf(12.0,half*0.2)
-	var reach := minf(12.0+charge*19.0,(half-inset)*0.9)
+	var reach := minf(16.0+charge*25.0,(half-inset)*0.9)
 	var gap := minf(4.0+(1.0-charge)*8.0,half_cross*0.75)
 	var anchors := PackedVector2Array()
 	var filaments: Array[PackedVector2Array] = []
@@ -41,15 +42,20 @@ static func draw_warning(canvas: CanvasItem, size: Vector2, charge: float, clock
 	var shape := charge_geometry(size,charge)
 	var axis: Vector2 = shape.axis
 	var cross: Vector2 = shape.cross
-	var cyan := Color(0.40,0.89,1.0)
-	var power := gain*(0.28+charge*0.72)
-	canvas.draw_line(-axis*shape.half,axis*shape.half,Color(cyan,power*0.06),minf(5.0,minf(size.x,size.y)*0.6),true)
-	canvas.draw_line(-axis*shape.half,axis*shape.half,Color(cyan,power*0.52),0.75,true)
+	var amber := Color(1.0, 0.69, 0.33)
+	var power := gain*(0.47+charge*0.70)
+	canvas.draw_line(-axis*shape.half,axis*shape.half,Color(amber,power*0.06),minf(5.0,minf(size.x,size.y)*0.6),true)
+	canvas.draw_line(-axis*shape.half,axis*shape.half,Color(amber,power*0.52),0.75,true)
 	for tick in shape.ticks:
 		canvas.draw_line(tick.points[0],tick.points[1],Color(0.78,0.96,1.0,power*tick.alpha),0.9,true)
-	for points in shape.filaments:
-		canvas.draw_line(points[0],points[1],Color(cyan,power*0.10),minf(3.0,minf(size.x,size.y)*0.35),true)
-		canvas.draw_line(points[0],points[1],Color(cyan,power*0.82),0.8,true)
-	var glint := 0.75+0.25*sin(clock*18.0)
-	for anchor in shape.anchors:
-		canvas.draw_line(anchor-cross*shape.glint_width,anchor+cross*shape.glint_width,Color(0.84,0.98,1.0,power*glint),1.2,true)
+	for i in shape.anchors.size():
+		var outward := -axis if i == 0 else axis
+		var anchor: Vector2 = shape.anchors[i]
+		var beat := fposmod(clock * 4.5 + i * 0.14, 1.0)
+		var frame := mini(3, floori(beat * 4.0))
+		var reach := minf(25.0, float(shape.half) * 0.72)
+		var height := minf(41.0, minf(size.x, size.y) * 1.85)
+		var surge := power * (1.0 - smoothstep(0.72, 1.0, beat) * 0.64)
+		Brush.charge_arc(canvas, anchor + outward * 1.5, outward, reach, height, amber, surge * 1.22, frame)
+		canvas.draw_line(anchor - cross * shape.glint_width, anchor + cross * shape.glint_width,
+			Color(1.0, 0.88, 0.69, surge), 1.2, true)

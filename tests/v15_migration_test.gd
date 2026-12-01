@@ -11,7 +11,7 @@ func settle() -> void:
 func run() -> void:
 	var gm = root.get_node("GameManager"); gm.has_crowbar = true
 	for key in ["s1_color_unlocked","s1_intro_shown","r02_checkpoint_intro_shown","r03_entry_intro_shown"]: gm.set_meta(key,true)
-	check(gm.has_method("fill_ultimate_full") and "has_ultimate_core" in gm,"Preserve V1.5's existing Ultimate data without implementing new Ultimate VFX")
+	check(not gm.has_method("fill_ultimate_full") and not ("has_ultimate_core" in gm),"Ultimate mechanics removed cleanly")
 	set_meta("opening_start_room","Hanoi_R01")
 	var game = load("res://scenes/main/main.tscn").instantiate(); root.add_child(game); current_scene = game
 	await settle(); game.player.set_physics_process(false)
@@ -35,5 +35,5 @@ func run() -> void:
 	await settle(); game.load_room("Hanoi_R02_Secret"); await settle()
 	check(game.current_room.find_child("Secret_MemoryChip",true,false) == null,"Collected chip stays removed on room restore")
 	game.queue_free(); await process_frame; await process_frame
-	if failures == 0: print("PASS: V1.5 cinematic/unarmed/Ultimate data, six coastal rooms, movement coverage, no lab decoration, real new chip acceptance/repeat/restore")
+	if failures == 0: print("PASS: V1.5 cinematic/unarmed data, six coastal rooms, movement coverage, no lab decoration, real new chip acceptance/repeat/restore")
 	await preload("res://tests/vfx_test_cleanup.gd").finish(self,1 if failures else 0)

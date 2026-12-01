@@ -3,6 +3,7 @@ render_mode unshaded, blend_add;
 uniform float phase = 0.0;
 uniform int ray_count = 1;
 uniform bool compact_hit = false;
+uniform bool metal_hit = false;
 uniform float aura_radius = 118.0;
 uniform float aura_gain = 0.0;
 uniform vec4 aura_tint : source_color = vec4(0.52, 0.83, 1.0, 1.0);
@@ -130,6 +131,9 @@ void fragment() {
 		if (i < spark_count) {
 			light += fine_spark(p, float(i));
 		}
+	}
+	if (metal_hit) {
+		light *= vec3(0.94, 0.72, 0.42);
 	}
 	float opacity = clamp(max(light.r, max(light.g, light.b)), 0.0, 1.0);
 	COLOR = vec4(light / max(opacity, 0.0001), opacity);

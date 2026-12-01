@@ -32,7 +32,7 @@ func run_checks() -> void:
 	adapter.set_physics_process(false)
 	if not check(not adapter._ghost_pool[0].visible, "Teleport clears ghosts permanently, not only for one frame"): return
 	var feedback = p.combat.get_node("HitFeedback")
-	var enemy = load("res://scenes/monster/security_crawler.tscn").instantiate()
+	var enemy = load("res://scenes/monster/volt_mantis.tscn").instantiate()
 	world.add_child(enemy)
 	enemy.set_physics_process(false)
 	enemy.health = 1

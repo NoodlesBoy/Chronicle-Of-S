@@ -1,15 +1,21 @@
 [gd_scene format=3 uid="uid://6m6ecpyu352v"]
 
+[ext_resource type="Texture2D" path="res://assets/Background/R02/R02_Dark_Analysis_Lab_Backdrop.png" id="foundry_art"]
+[ext_resource type="Script" path="res://scenes/levels/hanoi_research/rnd_observation_bays.gd" id="rnd_bays"]
+[ext_resource type="Texture2D" uid="uid://qxpngkwbge8x" path="res://scenes/levels/hanoi_research/r01_clean_deck.svg" id="rnd_deck"]
+[ext_resource type="Texture2D" uid="uid://c0ags2rvcqi1t" path="res://scenes/levels/hanoi_research/r01_clean_bulkhead.svg" id="rnd_bulkhead"]
+[ext_resource type="Texture2D" uid="uid://c61jla5heawvh" path="res://scenes/levels/hanoi_research/r01_clean_trim.svg" id="rnd_trim"]
 [ext_resource type="Script" uid="uid://bjlbjpwbr47tq" path="res://scenes/levels/hanoi_research/hanoi_room_controller.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/world/platform/platform.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/world/prefabs/terrain_polygon.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/world/prefabs/spike_hazard.tscn" id="7"]
 [ext_resource type="PackedScene" path="res://scenes/progression/checkpoint/checkpoint.tscn" id="12"]
-[ext_resource type="PackedScene" path="res://scenes/monster/patrol_eye.tscn" id="19_eye"]
-[ext_resource type="PackedScene" path="res://scenes/monster/security_crawler.tscn" id="20_crawler"]
+[ext_resource type="PackedScene" path="res://scenes/monster/patrol_bot.tscn" id="19_bot"]
+[ext_resource type="PackedScene" path="res://scenes/monster/volt_mantis.tscn" id="20_mantis"]
+[ext_resource type="PackedScene" path="res://scenes/monster/phantom_moth.tscn" id="21_moth"]
+[ext_resource type="PackedScene" path="res://scenes/monster/watcher_turret.tscn" id="22_turret"]
 [ext_resource type="PackedScene" path="res://scenes/levels/hanoi_research/climb_ladder.tscn" id="35_lad"]
 [ext_resource type="PackedScene" path="res://scenes/levels/hanoi_research/moving_platform.tscn" id="36_mplat"]
-[ext_resource type="PackedScene" path="res://scenes/levels/hanoi_research/timed_laser.tscn" id="37_laser"]
 [ext_resource type="Script" uid="uid://t2vw31ejcfiw" path="res://scenes/levels/hanoi_research/zone_backdrop_art.gd" id="43_zbg"]
 [ext_resource type="Script" uid="uid://cgx0vyakdn4bs" path="res://scenes/levels/hanoi_research/r02_secret_well.gd" id="51_well"]
 [ext_resource type="Script" uid="uid://y7isyumpvn6x" path="res://scenes/levels/hanoi_research/r02_checkpoint_intro.gd" id="52_cp_intro"]
@@ -28,6 +34,7 @@ camera_bounds = Rect2(-640, -140, 4200, 1560)
 [node name="Khu_R02_HanhLangPhanTich" type="Node2D" parent="." unique_id=1256844024]
 
 [node name="R02_CustomBackdrop" type="Node2D" parent="Khu_R02_HanhLangPhanTich" unique_id=1920342082]
+visible = false
 z_index = -15
 script = ExtResource("43_zbg")
 zone_type = "R02"
@@ -44,9 +51,11 @@ theme_override_font_sizes/font_size = 24
 text = "R02 — HÀNH LANG PHÂN TÍCH"
 
 [node name="R02_FloorRight" parent="Khu_R02_HanhLangPhanTich" unique_id=507612292 instance=ExtResource("4")]
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
 polygon = PackedVector2Array(3120, 1140, 3500, 1140, 3500, 1340, 3120, 1340)
-fill_color = Color(0.06, 0.14, 0.16, 1)
-border_color = Color(0.28, 0.9, 0.78, 1)
+fill_color = Color(0.93, 0.96, 0.99, 1)
+border_color = Color(0.24, 0.62, 0.84, 1)
 
 [node name="R02_SpikePitBottom" parent="Khu_R02_HanhLangPhanTich" unique_id=995313286 instance=ExtResource("4")]
 polygon = PackedVector2Array(2560, 1210, 3120, 1210, 3120, 1340, 2560, 1340)
@@ -58,15 +67,19 @@ position = Vector2(2840, 1192)
 size = Vector2(550, 28)
 
 [node name="R02_FloorMid" parent="Khu_R02_HanhLangPhanTich" unique_id=1012542444 instance=ExtResource("4")]
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
 polygon = PackedVector2Array(1840, 1140, 2560, 1140, 2560, 1420, 1840, 1420)
-fill_color = Color(0.06, 0.14, 0.16, 1)
-border_color = Color(0.28, 0.9, 0.78, 1)
+fill_color = Color(0.93, 0.96, 0.99, 1)
+border_color = Color(0.24, 0.62, 0.84, 1)
 
 [node name="R02_FloorLeft_LadderBase" parent="Khu_R02_HanhLangPhanTich" unique_id=1443726519 instance=ExtResource("4")]
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
 position = Vector2(-10, 93)
 polygon = PackedVector2Array(960, 1140, 1580, 1140, 1580, 1205, 960, 1205)
-fill_color = Color(0.06, 0.14, 0.16, 1)
-border_color = Color(0.28, 0.9, 0.78, 1)
+fill_color = Color(0.93, 0.96, 0.99, 1)
+border_color = Color(0.24, 0.62, 0.84, 1)
 
 [node name="R02_WestSpikeBase" parent="Khu_R02_HanhLangPhanTich" unique_id=1667199122 instance=ExtResource("4")]
 polygon = PackedVector2Array(-580, 1240, 960, 1240, 960, 1380, -580, 1380)
@@ -78,66 +91,81 @@ position = Vector2(190, 1226)
 size = Vector2(1520, 28)
 
 [node name="R02_LeftWall" parent="Khu_R02_HanhLangPhanTich" unique_id=1952555792 instance=ExtResource("4")]
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
 polygon = PackedVector2Array(-640, -140, -580, -140, -580, 1380, -640, 1380)
-fill_color = Color(0.05, 0.11, 0.13, 1)
-border_color = Color(0.22, 0.72, 0.65, 1)
+fill_color = Color(0.88, 0.92, 0.96, 1)
+border_color = Color(0.26, 0.56, 0.76, 1)
 
-[node name="R02_CeilingWestLeft" parent="Khu_R02_HanhLangPhanTich" instance=ExtResource("4")]
+[node name="R02_CeilingWestLeft" parent="Khu_R02_HanhLangPhanTich" unique_id=852524117 instance=ExtResource("4")]
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
 polygon = PackedVector2Array(-640, -140, -410, -140, -410, -80, -640, -80)
-fill_color = Color(0.05, 0.11, 0.13, 1)
-border_color = Color(0.22, 0.72, 0.65, 1)
+fill_color = Color(0.88, 0.92, 0.96, 1)
+border_color = Color(0.26, 0.56, 0.76, 1)
 
 [node name="R02_CeilingWest" parent="Khu_R02_HanhLangPhanTich" unique_id=1952555793 instance=ExtResource("4")]
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
 polygon = PackedVector2Array(-250, -140, 3560, -140, 3560, -80, -250, -80)
-fill_color = Color(0.05, 0.11, 0.13, 1)
-border_color = Color(0.22, 0.72, 0.65, 1)
+fill_color = Color(0.88, 0.92, 0.96, 1)
+border_color = Color(0.26, 0.56, 0.76, 1)
 
-[node name="R02_ExitShaftWallLeft" parent="Khu_R02_HanhLangPhanTich" instance=ExtResource("4")]
+[node name="R02_ExitShaftWallLeft" parent="Khu_R02_HanhLangPhanTich" unique_id=358779248 instance=ExtResource("4")]
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
 polygon = PackedVector2Array(-470, -220, -410, -220, -410, -140, -470, -140)
-fill_color = Color(0.05, 0.11, 0.13, 1)
-border_color = Color(0.22, 0.72, 0.65, 1)
+fill_color = Color(0.88, 0.92, 0.96, 1)
+border_color = Color(0.26, 0.56, 0.76, 1)
 
-[node name="R02_ExitShaftWallRight" parent="Khu_R02_HanhLangPhanTich" instance=ExtResource("4")]
+[node name="R02_ExitShaftWallRight" parent="Khu_R02_HanhLangPhanTich" unique_id=1232482572 instance=ExtResource("4")]
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
 polygon = PackedVector2Array(-250, -220, -190, -220, -190, -140, -250, -140)
-fill_color = Color(0.05, 0.11, 0.13, 1)
-border_color = Color(0.22, 0.72, 0.65, 1)
+fill_color = Color(0.88, 0.92, 0.96, 1)
+border_color = Color(0.26, 0.56, 0.76, 1)
 
 [node name="R02_CeilingRight" parent="Khu_R02_HanhLangPhanTich" unique_id=1952555795 instance=ExtResource("4")]
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
 polygon = PackedVector2Array(1520, 340, 3560, 340, 3560, 400, 1520, 400)
-fill_color = Color(0.05, 0.11, 0.13, 1)
-border_color = Color(0.22, 0.72, 0.65, 1)
+fill_color = Color(0.88, 0.92, 0.96, 1)
+border_color = Color(0.26, 0.56, 0.76, 1)
 
 [node name="R02_RightWall_Upper" parent="Khu_R02_HanhLangPhanTich" unique_id=1952555796 instance=ExtResource("4")]
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
 polygon = PackedVector2Array(3500, -80, 3560, -80, 3560, 970, 3500, 970)
-fill_color = Color(0.05, 0.11, 0.13, 1)
-border_color = Color(0.22, 0.72, 0.65, 1)
+fill_color = Color(0.88, 0.92, 0.96, 1)
+border_color = Color(0.26, 0.56, 0.76, 1)
 
 [node name="R02_RightWall_Lower" parent="Khu_R02_HanhLangPhanTich" unique_id=1952555797 instance=ExtResource("4")]
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
 polygon = PackedVector2Array(3500, 1140, 3560, 1140, 3560, 1340, 3500, 1340)
-fill_color = Color(0.05, 0.11, 0.13, 1)
-border_color = Color(0.22, 0.72, 0.65, 1)
+fill_color = Color(0.88, 0.92, 0.96, 1)
+border_color = Color(0.26, 0.56, 0.76, 1)
 
 [node name="R02_MovingPlatform_Horiz" parent="Khu_R02_HanhLangPhanTich" unique_id=476259116 instance=ExtResource("36_mplat")]
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 position = Vector2(2838, 1020)
 move_offset = Vector2(-360, 0)
 cycle_duration = 3.6
 platform_size = Vector2(180, 24)
 
 [node name="R02_UpperPlatform_Archer" parent="Khu_R02_HanhLangPhanTich" unique_id=1928090483 instance=ExtResource("3")]
-position = Vector2(2350, 1020)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
+position = Vector2(2215, 1014)
 size = Vector2(360, 24)
-fill_color = Color(0.12, 0.28, 0.3, 1)
-
-[node name="R02_LaserIntermittent" parent="Khu_R02_HanhLangPhanTich" unique_id=1765583066 instance=ExtResource("37_laser")]
-position = Vector2(2500, 995)
-size = Vector2(24, 290)
-beam_length = 290.0
-on_duration = 1.8
-off_duration = 2.2
-instant_kill = true
+fill_color = Color(0.86, 0.92, 0.97, 1)
+edge_color = Color(0.22, 0.64, 0.86, 1)
 
 [node name="R02_Checkpoint_HanhLang" parent="Khu_R02_HanhLangPhanTich" unique_id=1187982633 instance=ExtResource("12")]
-position = Vector2(2350, 1008)
+position = Vector2(2216, 1003)
 checkpoint_id = "R02_CHECKPOINT_HANH_LANG"
 question = "Thương hiệu Samsung có nguồn gốc từ quốc gia nào?"
 answers = PackedStringArray("Hàn Quốc", "Nhật Bản", "Mỹ", "Anh")
@@ -149,11 +177,18 @@ height = 550.0
 ladder_height = 550.0
 
 [node name="R02_WestBalcony_1" parent="Khu_R02_HanhLangPhanTich" unique_id=1307408170 instance=ExtResource("3")]
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 position = Vector2(1240, 740)
 size = Vector2(300, 24)
-fill_color = Color(0.12, 0.28, 0.3, 1)
+fill_color = Color(0.86, 0.92, 0.97, 1)
+edge_color = Color(0.22, 0.64, 0.86, 1)
 
 [node name="R02_WestMoving_1" parent="Khu_R02_HanhLangPhanTich" unique_id=1455979871 instance=ExtResource("36_mplat")]
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 position = Vector2(820, 799)
 move_offset = Vector2(-170, 0)
 cycle_duration = 2.8
@@ -161,32 +196,54 @@ platform_size = Vector2(160, 22)
 size = Vector2(160, 22)
 
 [node name="R02_WestPlatform_Mid" parent="Khu_R02_HanhLangPhanTich" unique_id=41391355 instance=ExtResource("3")]
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 position = Vector2(360, 750)
 size = Vector2(200, 24)
-fill_color = Color(0.12, 0.28, 0.3, 1)
+fill_color = Color(0.86, 0.92, 0.97, 1)
+edge_color = Color(0.22, 0.64, 0.86, 1)
 
 [node name="R02_WestPlatform_Far" parent="Khu_R02_HanhLangPhanTich" unique_id=955082686 instance=ExtResource("3")]
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 position = Vector2(-60, 710)
 size = Vector2(180, 24)
-fill_color = Color(0.12, 0.28, 0.3, 1)
+fill_color = Color(0.86, 0.92, 0.97, 1)
+edge_color = Color(0.22, 0.64, 0.86, 1)
 
 [node name="R02_WestMoving_Vert" parent="Khu_R02_HanhLangPhanTich" unique_id=786800985 instance=ExtResource("36_mplat")]
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 position = Vector2(-414, 593)
 move_offset = Vector2(0, -240)
 platform_size = Vector2(150, 22)
 size = Vector2(150, 22)
 
 [node name="R02_UpperDeck_West" parent="Khu_R02_HanhLangPhanTich" unique_id=890802380 instance=ExtResource("3")]
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 position = Vector2(-160, 480)
 size = Vector2(240, 24)
-fill_color = Color(0.12, 0.28, 0.3, 1)
+fill_color = Color(0.86, 0.92, 0.97, 1)
+edge_color = Color(0.22, 0.64, 0.86, 1)
 
 [node name="R02_UpperStep_Mid1" parent="Khu_R02_HanhLangPhanTich" unique_id=1053456363 instance=ExtResource("3")]
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 position = Vector2(260, 420)
 size = Vector2(180, 22)
-fill_color = Color(0.12, 0.28, 0.3, 1)
+fill_color = Color(0.86, 0.92, 0.97, 1)
+edge_color = Color(0.22, 0.64, 0.86, 1)
 
 [node name="R02_UpperMoving_Horiz" parent="Khu_R02_HanhLangPhanTich" unique_id=447493436 instance=ExtResource("36_mplat")]
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 position = Vector2(680, 390)
 move_offset = Vector2(240, 0)
 cycle_duration = 3.0
@@ -194,24 +251,40 @@ platform_size = Vector2(160, 22)
 size = Vector2(160, 22)
 
 [node name="R02_UpperDeck_East" parent="Khu_R02_HanhLangPhanTich" unique_id=944019462 instance=ExtResource("3")]
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 position = Vector2(1260, 330)
 size = Vector2(280, 24)
-fill_color = Color(0.12, 0.28, 0.3, 1)
+fill_color = Color(0.86, 0.92, 0.97, 1)
+edge_color = Color(0.22, 0.64, 0.86, 1)
 
 [node name="R02_UpperStep_Exit" parent="Khu_R02_HanhLangPhanTich" unique_id=1144126901 instance=ExtResource("3")]
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 position = Vector2(820, 230)
 size = Vector2(200, 22)
-fill_color = Color(0.12, 0.28, 0.3, 1)
+fill_color = Color(0.86, 0.92, 0.97, 1)
+edge_color = Color(0.22, 0.64, 0.86, 1)
 
 [node name="R02_UpperStep_Exit2" parent="Khu_R02_HanhLangPhanTich" unique_id=2127268765 instance=ExtResource("3")]
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 position = Vector2(390, 180)
 size = Vector2(190, 22)
-fill_color = Color(0.12, 0.28, 0.3, 1)
+fill_color = Color(0.86, 0.92, 0.97, 1)
+edge_color = Color(0.22, 0.64, 0.86, 1)
 
 [node name="R02_UpperExitDeck" parent="Khu_R02_HanhLangPhanTich" unique_id=1472255343 instance=ExtResource("3")]
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 position = Vector2(-180, 150)
 size = Vector2(460, 24)
-fill_color = Color(0.12, 0.28, 0.3, 1)
+fill_color = Color(0.86, 0.92, 0.97, 1)
+edge_color = Color(0.22, 0.64, 0.86, 1)
 
 [node name="R02_Well_SpikeBase" parent="Khu_R02_HanhLangPhanTich" unique_id=271163820 instance=ExtResource("4")]
 polygon = PackedVector2Array(1580, 1225, 1710, 1225, 1710, 1380, 1580, 1380)
@@ -226,65 +299,49 @@ size = Vector2(120, 24)
 z_index = 2
 script = ExtResource("51_well")
 
-[node name="R02_LaserIntermittent2" parent="Khu_R02_HanhLangPhanTich" unique_id=1105101575 instance=ExtResource("37_laser")]
-position = Vector2(2040, 995)
-size = Vector2(24, 290)
-beam_length = 290.0
-on_duration = 1.8
-off_duration = 2.2
-instant_kill = true
-
-[node name="R02_UpperEast_MemoryChip" type="Area2D" parent="Khu_R02_HanhLangPhanTich"]
+[node name="R02_UpperEast_MemoryChip" type="Area2D" parent="Khu_R02_HanhLangPhanTich" unique_id=442938540]
 position = Vector2(3420, 300)
+collision_layer = 0
+collision_mask = 2
+monitorable = false
 script = ExtResource("53_chip")
 pickup_meta_key = "hanoi_r02_upper_chip_collected"
-dialogue_title = "Chip Dữ Liệu R02"
-dialogue_lines = PackedStringArray("Đã thu thập Chip Dữ Liệu ẩn trên tầng trên Hành Lang R02!")
+item_texture_path = "res://assets/items/galaxy_s2_phone.png"
+evolved_texture_path = "res://assets/items/s2_chip_pixel.png"
+showcase_type_id = "shard_s2"
+dialogue_title = "MẢNH KÍ ỨC S2"
+dialogue_lines = PackedStringArray("Kế thừa ánh sáng thuở ban đầu, một hình hài thanh mảnh chỉ 8,49 mm xuất hiện. Sở hữu sức mạnh lõi kép, Super AMOLED Plus và đôi mắt 8 MP, nó bước tiếp trên con đường tiến hóa")
+golden_aura = true
+use_showcase_and_kcc = true
+kcc_followup_lines = PackedStringArray("Ồ, chiếc chip nhớ đó chắc hẳn là mảnh kí ức mà cậu đánh rơi trong quá trình trùng sinh", "Trong bộ điều khiển trung tâm của cậu báo rằng có tổng 17 mảnh kí ức thất lạc", "Hãy đi tìm tất cả chúng, biết đâu có bí mật gì đó đang đợi cậu *nháy mắt*")
 
 [node name="MonsterPlacements" type="Node2D" parent="." unique_id=1930623996]
 
-[node name="PatrolEye" parent="MonsterPlacements" instance=ExtResource("19_eye")]
-position = Vector2(1792, 887)
-scale = Vector2(1.3, 1.3)
-patrol_distance = 510.0
-detection_range = 258.0
-dash_distance = 300.0
+[node name="PatrolBot_MidWest" parent="MonsterPlacements" unique_id=1069058516 instance=ExtResource("19_bot")]
+position = Vector2(340, 719)
+patrol_distance = 160.0
 
-[node name="PatrolEye2" parent="MonsterPlacements" instance=ExtResource("19_eye")]
+[node name="PhantomMoth_MidAir" parent="MonsterPlacements" unique_id=561684267 instance=ExtResource("21_moth")]
 position = Vector2(2334, 867)
-scale = Vector2(1.3, 1.3)
-patrol_distance = 510.0
-detection_range = 258.0
-dash_distance = 300.0
 
-[node name="PatrolEye3" parent="MonsterPlacements" instance=ExtResource("19_eye")]
-position = Vector2(3055, 924)
-scale = Vector2(1.3, 1.3)
-patrol_distance = 510.0
-detection_range = 258.0
-dash_distance = 300.0
+[node name="VoltMantis_EastFloor" parent="MonsterPlacements" unique_id=950560704 instance=ExtResource("20_mantis")]
+position = Vector2(2191.9998, 1122)
+patrol_distance = 500.0
+dash_speed = 650.0
 
-[node name="SecurityCrawler_WestMid" parent="MonsterPlacements" instance=ExtResource("20_crawler")]
-position = Vector2(360, 725)
-patrol_distance = 80.0
+[node name="VoltMantis_WestMid" parent="MonsterPlacements" unique_id=990518224 instance=ExtResource("20_mantis")]
+position = Vector2(2437, 305.00003)
+patrol_distance = 1000.0
+dash_speed = 650.0
 
-[node name="PatrolEye_WestFar" parent="MonsterPlacements" instance=ExtResource("19_eye")]
+[node name="PhantomMoth_WestFar" parent="MonsterPlacements" unique_id=1383923534 instance=ExtResource("21_moth")]
 position = Vector2(-60, 620)
-scale = Vector2(1.3, 1.3)
-patrol_distance = 180.0
-detection_range = 250.0
-dash_distance = 260.0
 
-[node name="PatrolEye_UpperEast" parent="MonsterPlacements" instance=ExtResource("19_eye")]
+[node name="PhantomMoth_UpperEast" parent="MonsterPlacements" unique_id=980367469 instance=ExtResource("21_moth")]
 position = Vector2(1260, 240)
-scale = Vector2(1.3, 1.3)
-patrol_distance = 220.0
-detection_range = 260.0
-dash_distance = 280.0
 
-[node name="SecurityCrawler_UpperExit" parent="MonsterPlacements" instance=ExtResource("20_crawler")]
-position = Vector2(-140, 125)
-patrol_distance = 140.0
+[node name="WatcherTurret_UpperExit" parent="MonsterPlacements" unique_id=1660486804 instance=ExtResource("22_turret")]
+position = Vector2(-140, 138)
 
 [node name="R02_CheckpointIntro" type="Node" parent="." unique_id=881927364 node_paths=PackedStringArray("checkpoint_node")]
 script = ExtResource("52_cp_intro")
@@ -324,3 +381,9 @@ position = Vector2(1775, 1250)
 target_room = "Hanoi_R02_Secret"
 entry_marker = "from_r02"
 size = Vector2(120, 60)
+
+[node name="LabPanorama" type="Node2D" parent="."]
+z_index = -12
+script = ExtResource("rnd_bays")
+bounds = Rect2(-640, -140, 4200, 1560)
+painting = ExtResource("foundry_art")

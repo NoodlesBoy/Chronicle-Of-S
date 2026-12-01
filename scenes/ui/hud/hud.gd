@@ -17,6 +17,7 @@ var debug_enabled := false
 @onready var hearts: HBoxContainer = $StatusBar/MarginContainer/VBoxContainer/Hearts
 @onready var energy_bar: ProgressBar = $StatusBar/MarginContainer/VBoxContainer/EnergyBar
 @onready var gold_label: Label = $StatusBar/MarginContainer/VBoxContainer/GoldRow/GoldCount
+@onready var sam_status_panel: Control = get_node_or_null("StatusBar/SamStatusPanel")
 
 var notice_left := 0.0
 var _measurements_left := 0.0
@@ -44,7 +45,25 @@ func _ready() -> void:
 	update_energy(progression.energy, progression.MAX_ENERGY)
 	update_gold(progression.gold)
 	update_progression()
+	_sync_intro_hud_visibility()
 	call_deferred("setup_player")
+
+
+func set_gameplay_hud_visible(show_hud: bool) -> void:
+	var status_layer := get_node_or_null("StatusBar") as CanvasLayer
+	if status_layer != null:
+		status_layer.visible = show_hud
+	var mm_layer := get_node_or_null("MiniMapLayer") as CanvasLayer
+	if mm_layer != null:
+		mm_layer.visible = show_hud
+
+
+func _sync_intro_hud_visibility() -> void:
+	if progression == null:
+		return
+	var in_r01 := str(progression.get("current_room_id")) == "Hanoi_R01"
+	var unlocked := bool(progression.get_meta("hud_unlocked", false)) or bool(progression.get_meta("s1_intro_shown", false)) or bool(progression.get_meta("s1_color_unlocked", false))
+	set_gameplay_hud_visible((not in_r01) or unlocked)
 
 func setup_player() -> void:
 	if not is_instance_valid(player):
@@ -53,19 +72,14 @@ func setup_player() -> void:
 		return
 	if player.has_signal("health_changed") and not player.health_changed.is_connected(update_health):
 		player.health_changed.connect(update_health)
-	if player.has_signal("internal_injury_changed") and not player.internal_injury_changed.is_connected(_on_internal_injury_changed):
-		player.internal_injury_changed.connect(_on_internal_injury_changed)
 	update_health(int(player.get("hp")), int(player.get("max_hp")))
-
-func _on_internal_injury_changed(_hp_pts: float, _injury_pts: float, _max_pts: float) -> void:
-	if is_instance_valid(player):
-		update_health(int(player.get("hp")), int(player.get("max_hp")))
-		update_progression()
 
 func _on_qi_changed(qi_val: float, max_qi: int) -> void:
 	energy_bar.max_value = float(max_qi)
 	energy_bar.value = qi_val
 	energy_bar.tooltip_text = "Khí Qi: %.1f/%d" % [qi_val, max_qi]
+	if is_instance_valid(sam_status_panel) and sam_status_panel.has_method("set_mana_data"):
+		sam_status_panel.call("set_mana_data", qi_val, float(max_qi))
 	update_progression()
 
 func update_health(current_hp: int, max_hp: int) -> void:
@@ -83,23 +97,20 @@ func update_health(current_hp: int, max_hp: int) -> void:
 		heart.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hearts.add_child(heart)
 	var filled: int = clampi(current_hp, 0, heart_count)
-	var injury_hearts := 0
-	if is_instance_valid(player) and "internal_injury" in player:
-		injury_hearts = int(ceil(float(player.get("internal_injury")) / 20.0 - 0.05))
 	for index in range(heart_count):
 		var heart: TextureRect = hearts.get_child(index)
 		heart.texture = HEART_FULL if index < filled else HEART_EMPTY
-		if index < filled and index >= filled - injury_hearts:
-			# Tint hearts affected by Nine Sols Internal Injury (Nội Thương) amber-crimson
-			heart.self_modulate = Color(1.0, 0.58, 0.25, 0.92)
-		else:
-			heart.self_modulate = Color.WHITE
+		heart.self_modulate = Color.WHITE
+	if is_instance_valid(sam_status_panel) and sam_status_panel.has_method("set_health_data"):
+		sam_status_panel.call("set_health_data", filled, heart_count)
 
 func update_energy(current: int, maximum: int) -> void:
 	energy_bar.max_value = float(maximum)
 	var qi_val: float = float(progression.get("qi_points")) if "qi_points" in progression else float(current)
 	energy_bar.value = qi_val
 	energy_bar.tooltip_text = "Khí Qi: %.1f/%d" % [qi_val, maximum]
+	if is_instance_valid(sam_status_panel) and sam_status_panel.has_method("set_mana_data"):
+		sam_status_panel.call("set_mana_data", qi_val, float(maximum))
 
 func _on_gold_changed(total: int) -> void:
 	update_gold(total)
@@ -107,15 +118,15 @@ func _on_gold_changed(total: int) -> void:
 
 func update_gold(total: int) -> void:
 	gold_label.text = str(total)
+	if is_instance_valid(sam_status_panel) and sam_status_panel.has_method("set_gold_data"):
+		sam_status_panel.call("set_gold_data", total)
 
 func update_progression() -> void:
 	var states: Array[String] = []
 	for skill in ["dash", "double_jump", "air_dash"]:
 		states.append(skill.to_upper().replace("_", " ") + (": MỞ" if progression.has_skill(skill) else ": KHÓA"))
 	var qi_val: float = float(progression.get("qi_points")) if "qi_points" in progression else float(progression.energy)
-	var injury_val: float = float(player.get("internal_injury")) if is_instance_valid(player) and "internal_injury" in player else 0.0
-	var pipes: int = int(player.get("pipe_charges")) if is_instance_valid(player) and "pipe_charges" in player else 2
-	$Margin/Rows/Progression.text = " · ".join(states) + "  |  Qi: %.1f/5  |  Nội thương: %.0f  |  Bình thuốc (H/Q): %d" % [qi_val, injury_val, pipes]
+	$Margin/Rows/Progression.text = " · ".join(states) + "  |  Qi: %.1f/5" % qi_val
 
 func show_notice(message: String) -> void:
 	$Margin/Rows/Notice.text = message
@@ -146,9 +157,8 @@ func _process(_dt: float) -> void:
 	var combat_node: Node = player.get_node_or_null("Combat")
 	var c_state: String = str(combat_node.get("current_state_name")) if combat_node != null else "NONE"
 	var hp_pts: float = float(player.get("hp_points")) if "hp_points" in player else 100.0
-	var inj_pts: float = float(player.get("internal_injury")) if "internal_injury" in player else 0.0
-	measurements.text = "FPS: %d (%.1f ms) | Nine Sols Vel: (%.1f, %.1f) u/s | Collider: 10×30 u | Hurtbox: 12×34 u | Idle Mesh: 27.1×39 u\nCamera FOV: %.0f° (Z=-240 u, ViewH=%.1f u, SmoothDamp=0.07s) | Combat: %s | HP: %.0f/100 (Nội thương: %.0f)" % [
-		fps, frame_ms, vx_u, vy_u, fov_deg, vis_h_u, c_state, hp_pts, inj_pts
+	measurements.text = "FPS: %d (%.1f ms) | Nine Sols Vel: (%.1f, %.1f) u/s | Collider: 10×30 u | Hurtbox: 12×34 u | Idle Mesh: 27.1×39 u\nCamera FOV: %.0f° (Z=-240 u, ViewH=%.1f u, SmoothDamp=0.07s) | Combat: %s | HP: %.0f/100" % [
+		fps, frame_ms, vx_u, vy_u, fov_deg, vis_h_u, c_state, hp_pts
 	]
 
 func apply_text_visibility() -> void:

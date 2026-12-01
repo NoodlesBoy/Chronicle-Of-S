@@ -50,7 +50,6 @@ const HEIGHT := 185.0
 const GRAVITY := 1450.0
 
 var health := 60
-var internal_injury := 0.0
 var contact_cooldown := 0.0
 var current_phase := 1
 var state: State = State.IDLE
@@ -97,7 +96,6 @@ func _ready() -> void:
 	_ray_query.collision_mask = 1
 	spawn_position = position
 	health = maximum_health
-	internal_injury = 0.0
 	hit_invulnerability_left = 0.0
 	current_phase = 1
 	update_label()
@@ -107,12 +105,6 @@ func _ready() -> void:
 
 	if not Engine.is_editor_hint():
 		load("res://scenes/vfx/boss_feedback.gd").attach(self)
-
-func add_internal_injury(amount: float) -> void:
-	if health <= 0 or amount <= 0.0:
-		return
-	internal_injury = minf(float(health), internal_injury + amount)
-	update_label()
 
 func _set_visual_modulate(col: Color) -> void:
 	if _last_modulate != col:
@@ -215,7 +207,6 @@ func receive_hit(amount: int, _direction: Vector2, _point: Vector2) -> bool:
 		return false
 	var actual_dmg := maxi(1, int(ceil(amount * 0.5))) if state == State.PHASE_TRANSITION else amount
 	health = maxi(0, health - actual_dmg)
-	internal_injury = minf(internal_injury, float(health))
 	hit_invulnerability_left = hit_invulnerability_duration
 	flash_left = 0.09
 	_set_visual_modulate(Color(3.0, 3.0, 3.0, 1.0))
@@ -237,7 +228,6 @@ func receive_hit(amount: int, _direction: Vector2, _point: Vector2) -> bool:
 func _enter_dead_state() -> void:
 	state = State.DEAD
 	velocity = Vector2.ZERO
-	internal_injury = 0.0
 	active_shockwaves.clear()
 	active_projectiles.clear()
 	roar_ring_alpha = 0.0
@@ -636,7 +626,6 @@ func update_label() -> void:
 	if has_node("HealthLabel"):
 		# Máu boss hiển thị ở thanh trên đầu màn hình (boss_bar.gd); chỉ giữ chữ khi xem trong editor.
 		$HealthLabel.visible = Engine.is_editor_hint()
-		var inj_str := (" [Nội thương: %.0f]" % internal_injury) if internal_injury > 0.1 and health > 0 else ""
 		if health <= 0:
 			$HealthLabel.text = "M8 · %d / %d" % [0, maximum_health]
 		else:

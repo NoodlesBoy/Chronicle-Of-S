@@ -13,7 +13,6 @@ signal phase_changed(new_phase: int)
 @export var arena_x_min: float = 0.0
 @export var arena_x_max: float = 0.0
 var current_hp: float = 300.0
-var internal_injury: float = 0.0
 
 var health: float:
 	get:
@@ -581,13 +580,12 @@ func die() -> void:
 	if gm:
 		gm.set_meta("boss_iphone6_defeated", true)
 		gm.set_meta("boss_iphone6_memory", true)
-		gm.fill_ultimate_full()
+		if gm.has_method("add_qi"):
+			gm.call("add_qi", 5.0)
 		var players := get_tree().get_nodes_in_group("player")
 		if players.size() > 0 and players[0].has_method("heal"):
 			players[0].heal(999)
-		gm.notice.emit("🏆 BOSS IPHONE 6 GỤC NGÃ (CONG GẬP ĐÔI & TÓE ĐIỆN)! Rơi Rương Báu Kẻ Canh Giữ + Hiện Mảnh Ký Ức S4 gần Điểm Lưu (+ Hồi đầy HP/Ultimate)!")
-		if gm.has_method("spawn_golden_essence_orbs"):
-			gm.spawn_golden_essence_orbs(global_position + Vector2(0, -60), 10)
+		gm.notice.emit("🏆 BOSS IPHONE 6 GỤC NGÃ (CONG GẬP ĐÔI & TÓE ĐIỆN)! Rơi Rương Báu Kẻ Canh Giữ + Hiện Mảnh Ký Ức S4 gần Điểm Lưu (+ Hồi đầy HP & Khí Qi)!")
 
 	var p := get_parent()
 	if p != null:

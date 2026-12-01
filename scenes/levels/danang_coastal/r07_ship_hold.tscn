@@ -88,13 +88,13 @@ deck_gap_start = 994.0
 deck_gap_end = 1046.0
 
 [node name="ShipUpperDeckLeft" parent="Khu_R07_TrenTauMoRuong" unique_id=268502343 instance=ExtResource("3")]
-polygon = PackedVector2Array(1536, 492, 2530, 492, 2530, 514, 1536, 514)
+polygon = PackedVector2Array(1536, 492, 2504, 492, 2504, 514, 1536, 514)
 fill_color = Color(0.14, 0.17, 0.22, 1)
 border_color = Color(0.46, 0.58, 0.68, 1)
 use_lab_overlay = false
 
 [node name="ShipUpperDeckRight" parent="Khu_R07_TrenTauMoRuong" unique_id=1804305942 instance=ExtResource("3")]
-polygon = PackedVector2Array(2582, 492, 3072, 492, 3072, 514, 2582, 514)
+polygon = PackedVector2Array(2608, 492, 3072, 492, 3072, 514, 2608, 514)
 fill_color = Color(0.14, 0.17, 0.22, 1)
 border_color = Color(0.46, 0.58, 0.68, 1)
 use_lab_overlay = false
@@ -120,7 +120,7 @@ border_color = Color(0.35, 0.48, 0.58, 1)
 use_lab_overlay = false
 
 [node name="ShipLowerHold" parent="Khu_R07_TrenTauMoRuong" unique_id=1097442967 instance=ExtResource("3")]
-polygon = PackedVector2Array(1536, 648, 3072, 648, 3072, 674, 1536, 674)
+polygon = PackedVector2Array(1536, 678, 3072, 678, 3072, 704, 1536, 704)
 fill_color = Color(0.09, 0.11, 0.15, 1)
 border_color = Color(0.36, 0.46, 0.56, 1)
 use_lab_overlay = false
@@ -186,7 +186,7 @@ banner_override = "✨ 🔮 ĐÃ THU NHẬN MẢNH KÝ ỨC S3 — LIÊN KẾT M
 position = Vector2(1661, 648)
 checkpoint_id = "DANANG_R07_S3"
 required_meta_flags = PackedStringArray("r07_soft_barrier_cut")
-locked_notice = "Hãy giữ Ultimate đầy và chém Combo 3 Đòn (J-J-J) phóng Vòng Cung Xanh phá Cổng Sắt vào Trạm Lưu!"
+locked_notice = "Hãy chém Combo 3 Đòn (J-J-J) bằng Gươm S-Beam để phá Cổng Sắt vào Trạm Lưu!"
 set_meta_on_save = "r07_checkpoint_s3_solved"
 set_meta_on_save_notice = "🔓 Đã lưu Trạm Lưu S3! Hãy đến thu thập Mảnh Ký Ức S3 để đọc hồ sơ liên kết từ Map 1!"
 question = "Giải mã Mảnh Ký Ức S3: Combo 3 đòn của Gươm S-Beam phá khiên & lưới thép ở đòn thứ mấy?"

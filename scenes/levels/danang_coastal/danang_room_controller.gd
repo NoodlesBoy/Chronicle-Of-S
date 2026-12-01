@@ -32,12 +32,6 @@ func _apply_map2_rules() -> void:
 			gm.skills_changed.emit()
 	if gm and room_id in ["Danang_R08", "Danang_R09", "Danang_R10", "Danang_Secret"]:
 		gm.set_meta("has_s_beam", true)
-		gm.has_ultimate_core = true
-		gm.set_meta("has_ultimate_core", true)
-		var target_cells: int = 2 if bool(gm.get_meta("danang_secret_energy_core", false)) else 1
-		gm.max_ultimate_cells = target_cells
-		gm.ultimate_charge = clampf(gm.ultimate_charge, 0.0, float(target_cells) * 100.0)
-		gm.ultimate_changed.emit(gm.ultimate_charge, gm.max_ultimate_cells, gm.has_ultimate_core)
 	var players = get_tree().get_nodes_in_group("player")
 	if players.size() > 0:
 		var sam = players[0]

@@ -8,6 +8,9 @@ var lifetime := 0.6
 var direction := Vector2.RIGHT
 var variant := "boss"
 const BOSS_ART := preload("res://scenes/vfx/boss_contact_art.gd")
+const WORLD_PROFILE := preload("res://assets/vfx/world/polished_world.tres")
+static var _shared_add_mat: CanvasItemMaterial
+static var _self_script: Script
 var attack_step := 1
 var armor_extent := Vector2(64,100)
 var armor_gain := 0.65
@@ -16,10 +19,17 @@ var follow_ref: WeakRef
 var follow_point := Vector2.ZERO
 var tint := Color(0.52,0.88,1.0)
 
+static func _get_shared_add_mat() -> CanvasItemMaterial:
+	if _shared_add_mat == null:
+		_shared_add_mat = CanvasItemMaterial.new()
+		_shared_add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		_shared_add_mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	return _shared_add_mat
+
 static func spawn(parent: Node, at: Vector2, cue: String, dimensions := Vector2(40,180), aim := Vector2.RIGHT, actor_variant := "boss") -> Node2D:
 	if parent == null or not parent.is_inside_tree() or Engine.is_editor_hint(): return null
 	if parent.get_tree().get_nodes_in_group("interaction_vfx").size() >= 24: return null
-	var profile: Resource = load("res://assets/vfx/world/polished_world.tres")
+	var profile: Resource = WORLD_PROFILE
 	var strength := 0.0
 	match cue:
 		"enemy_hit": strength = profile.enemy_hit_gain
@@ -31,8 +41,10 @@ static func spawn(parent: Node, at: Vector2, cue: String, dimensions := Vector2(
 		"boss_phase": strength = profile.boss_phase_gain
 		"boss_defeat": strength = profile.boss_defeat_gain
 	if strength <= 0.0: return null
+	if _self_script == null:
+		_self_script = load("res://scenes/vfx/event_vfx.gd")
 	var fx := Node2D.new()
-	fx.set_script(load("res://scenes/vfx/event_vfx.gd"))
+	fx.set_script(_self_script)
 	fx.direction = aim.normalized() if aim.length_squared() > 0.001 else Vector2.RIGHT
 	fx.variant = actor_variant
 	fx.kind = cue
@@ -48,10 +60,7 @@ func _ready() -> void:
 	add_to_group("interaction_vfx")
 	add_to_group("world_vfx_transients")
 	z_index = 55
-	var ink := CanvasItemMaterial.new()
-	ink.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	ink.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
-	material = ink
+	material = _get_shared_add_mat()
 	match kind:
 		"enemy_hit": lifetime = 0.16
 		"enemy_defeat": lifetime = 0.48

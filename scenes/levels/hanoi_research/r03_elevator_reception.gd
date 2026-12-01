@@ -5,6 +5,7 @@ extends Node2D
 ## Vẽ giếng thang máy và khung trạm tiếp nhận khớp chính xác với hệ thống thang nâng từ R02 lên
 
 var _time: float = 0.0
+var _redraw_accum: float = 0.0
 
 func _ready() -> void:
 	z_index = -2
@@ -12,12 +13,15 @@ func _ready() -> void:
 
 func _process(dt: float) -> void:
 	_time += dt
-	queue_redraw()
+	_redraw_accum += dt
+	if _redraw_accum >= 0.05:
+		_redraw_accum = 0.0
+		queue_redraw()
 
 func _draw() -> void:
 	var shaft_w: float = 72.0
 	var half_w: float = shaft_w * 0.5
-	var shaft_top: float = -20.0
+	var shaft_top: float = 36.0
 	var shaft_bot: float = 120.0
 	var h: float = shaft_bot - shaft_top
 	var pulse: float = 0.65 + 0.35 * sin(_time * 4.5)
@@ -60,22 +64,9 @@ func _draw() -> void:
 		var sx_right: float = 44.0 + float(s) * 12.0
 		draw_line(Vector2(sx_right, 18.0), Vector2(sx_right + 8.0, 4.0), Color(0.98, 0.82, 0.22, 0.85), 2.0)
 
-	# 5. Khung vòm tiếp nhận trên đỉnh (Top Arrival Arch & Sensors)
-	draw_rect(Rect2(-half_w - 6.0, shaft_top - 6.0, shaft_w + 12.0, 10.0), Color(0.10, 0.18, 0.28, 0.98), true)
-	draw_rect(Rect2(-half_w - 6.0, shaft_top - 6.0, shaft_w + 12.0, 10.0), cyan, false, 2.0)
+	# 5. Khung vòm tiếp nhận trên đỉnh (chạm sát đáy platform R03_StepLeft_4)
+	draw_rect(Rect2(-half_w - 6.0, shaft_top, shaft_w + 12.0, 10.0), Color(0.10, 0.18, 0.28, 0.98), true)
+	draw_rect(Rect2(-half_w - 6.0, shaft_top, shaft_w + 12.0, 10.0), cyan, false, 2.0)
 	# Đèn tín hiệu tiếp nhận xanh ngọc
-	draw_circle(Vector2(-half_w, shaft_top - 1.0), 4.0, emerald)
-	draw_circle(Vector2(half_w, shaft_top - 1.0), 4.0, emerald)
-
-	# 6. Biển hiệu Hologram "THANG MÁY R02"
-	var font := ThemeDB.fallback_font
-	if font != null:
-		draw_string(
-			font,
-			Vector2(-70.0, shaft_top - 14.0),
-			"THANG MÁY TỪ R02",
-			HORIZONTAL_ALIGNMENT_CENTER,
-			140.0,
-			11,
-			Color(0.4, 0.95, 1.0, 0.85 * pulse)
-		)
+	draw_circle(Vector2(-half_w, shaft_top + 5.0), 4.0, emerald)
+	draw_circle(Vector2(half_w, shaft_top + 5.0), 4.0, emerald)

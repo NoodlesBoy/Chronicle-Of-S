@@ -8,7 +8,6 @@ extends Node2D
 const TERRAIN := preload("res://scenes/world/prefabs/terrain_polygon.tscn")
 const PLATFORM := preload("res://scenes/world/platform/platform.tscn")
 const SPIKE := preload("res://scenes/world/prefabs/spike_hazard.tscn")
-const LASER := preload("res://scenes/levels/hanoi_research/timed_laser.tscn")
 const SECRET_SIDE_DOOR := preload("res://scenes/levels/hanoi_research/r03_secret_side_door.gd")
 
 const HTC_BOSS_ID := "r03_htc_one_m7"
@@ -33,7 +32,14 @@ var _chamber_alpha: float = 0.0
 class Layer extends Node2D:
 	var zone: Node2D
 	var is_front: bool = false
-	func _process(_dt: float) -> void:
+	var _accum: float = 0.0
+	func _process(dt: float) -> void:
+		if not is_instance_valid(zone):
+			return
+		_accum += dt
+		if _accum < 0.066:
+			return
+		_accum = 0.0
 		queue_redraw()
 	func _draw() -> void:
 		if not is_instance_valid(zone):
@@ -55,11 +61,13 @@ func _ready() -> void:
 	_back = Layer.new()
 	(_back as Layer).zone = self
 	_back.z_index = -12
+	_back.set_process(false)
 	add_child(_back)
 	_front = Layer.new()
 	(_front as Layer).zone = self
 	(_front as Layer).is_front = true
 	_front.z_index = 30
+	_front.set_process(false)
 	add_child(_front)
 
 	_build_passage()
@@ -163,32 +171,11 @@ func _build_chamber() -> void:
 	_platform(_chamber, Vector2(-90, -75), Vector2(160, 22))
 	_platform(_chamber, Vector2(-460, -180), Vector2(200, 24))
 
-	# Bẫy canh giữ: 2 dải gai tinh thể + 2 tia laser ngắt quãng
-	var spike1 := SPIKE.instantiate() as Node2D
-	spike1.position = Vector2(460, 206)
-	spike1.set("size", Vector2(280, 28))
-	_chamber.add_child(spike1)
-
-	var spike2 := SPIKE.instantiate() as Node2D
-	spike2.position = Vector2(-140, 206)
-	spike2.set("size", Vector2(420, 28))
-	_chamber.add_child(spike2)
-
-	var laser1 := LASER.instantiate() as Node2D
-	laser1.position = Vector2(100, -10)
-	laser1.set("size", Vector2(24, 180))
-	laser1.set("beam_length", 180.0)
-	laser1.set("on_duration", 1.5)
-	laser1.set("off_duration", 1.8)
-	_chamber.add_child(laser1)
-
-	var laser2 := LASER.instantiate() as Node2D
-	laser2.position = Vector2(-265, -110)
-	laser2.set("size", Vector2(24, 180))
-	laser2.set("beam_length", 180.0)
-	laser2.set("on_duration", 1.5)
-	laser2.set("off_duration", 1.8)
-	_chamber.add_child(laser2)
+	# Dải gai tinh thể từ tường trái (x = -660) đến điểm kết thúc của platform đầu tiên (x = 560)
+	var spike_full := SPIKE.instantiate() as Node2D
+	spike_full.position = Vector2(-50, 206)
+	spike_full.set("size", Vector2(1220, 28))
+	_chamber.add_child(spike_full)
 
 func _adopt_scene_terminals() -> void:
 	var parent := get_parent()

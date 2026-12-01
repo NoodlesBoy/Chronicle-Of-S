@@ -25,25 +25,12 @@ func _process(delta: float) -> void:
 		return
 	queue_redraw()
 
-func _ensure_r07_ultimate_ready() -> void:
-	var gm := get_node_or_null("/root/GameManager")
-	if gm == null:
-		return
-	if bool(gm.get_meta("has_s_beam", false)) and not bool(gm.get_meta("r07_soft_barrier_cut", false)):
-		gm.has_ultimate_core = true
-		gm.max_ultimate_cells = maxi(1, int(gm.max_ultimate_cells))
-		gm.set_meta("has_ultimate_core", true)
-		if float(gm.ultimate_charge) < 100.0 and gm.has_method("fill_ultimate_full"):
-			gm.call("fill_ultimate_full")
-
 func _on_body_entered(body: Node2D) -> void:
 	if not body.is_in_group("player"):
 		return
 	_player_inside = body
 	var gm := get_node_or_null("/root/GameManager")
 	var has_sword := gm != null and bool(gm.get_meta("has_s_beam", false))
-	if has_sword:
-		_ensure_r07_ultimate_ready()
 	if not _has_auto_shown and has_sword:
 		_has_auto_shown = true
 		open_tutorial_board()
@@ -63,7 +50,6 @@ func _unhandled_input(event: InputEvent) -> void:
 func open_tutorial_board() -> void:
 	if _modal_open:
 		return
-	_ensure_r07_ultimate_ready()
 	_modal_open = true
 	var modal := _TutorialModal.new()
 	get_tree().root.add_child(modal)
@@ -149,10 +135,8 @@ class _TutorialModal extends CanvasLayer:
 			"1. COMBO CHÉM 3 ĐÒN (Nhấn J / C liên tiếp 3 lần):\n" +
 			"   • Đòn 1 & 2: 0,22 giây  —  Sát thương: 10\n" +
 			"   • Đòn 3 (Chém Mạnh): 0,32 giây  —  Sát thương: 16 (Phá khiên Cua Máy!)\n\n" +
-			"2. VÒNG CUNG S-BEAM & PHÁ CỔNG SẮT VÀO TRẠM LƯU:\n" +
-			"   • Khi thanh Ultimate ĐẦY: Chém Đòn 3 (J-J-J) phóng VÒNG CUNG XANH lóe sáng sát thương cao (24 dmg, không tốn Ultimate)!\n" +
-			"   • Dùng phím [R] / [U] vẫn kích hoạt TUYỆT KỸ ULTIMATE riêng như cũ.\n" +
-			"   • Hãy thực hành COMBO 3 ĐÒN (J-J-J) phóng Vòng Cung Xanh để phá Cổng Sắt vào Trạm Lưu & mở Mảnh Ký Ức S3!"
+			"2. PHÁ CỔNG SẮT VÀO TRẠM LƯU:\n" +
+			"   • Hãy thực hành COMBO 3 ĐÒN (J-J-J) bằng Gươm S-Beam để chém mạnh phá Cổng Sắt vào Trạm Lưu & mở Mảnh Ký Ức S3!"
 		)
 		vbox.add_child(body)
 

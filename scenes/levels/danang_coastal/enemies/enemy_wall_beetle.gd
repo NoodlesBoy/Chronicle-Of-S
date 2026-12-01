@@ -86,9 +86,6 @@ func take_damage(dmg: float) -> void:
 func die() -> void:
 	state = 4
 	defeated.emit()
-	var gm := get_node_or_null("/root/GameManager")
-	if gm and gm.has_method("fill_ultimate"):
-		gm.call("fill_ultimate", 15.0)
 	var tw := create_tween()
 	tw.tween_property(self, "scale", Vector2(0.15, 0.15), 0.14)
 	tw.parallel().tween_property(self, "modulate:a", 0.0, 0.16)

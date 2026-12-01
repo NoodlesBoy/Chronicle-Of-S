@@ -26,6 +26,7 @@ var _saved_time_scale := 1.0
 var _applied_time_scale := 0.02
 var _stop_started_ms := 0
 var _flashes: Array[Dictionary] = []
+var _flash_mat_pool: Array[ShaderMaterial] = []
 var _hit_serial := 0
 var _impact_pool: Array[MeshInstance2D] = []
 var _pool_cursor := 0
@@ -37,6 +38,7 @@ func _ready() -> void:
 	if combat != null and combat.has_signal("hit_confirmed"):
 		combat.connect("hit_confirmed", _on_hit_confirmed)
 	_init_pool()
+	set_process(false)
 
 func _init_pool() -> void:
 	for i in range(IMPACT_POOL_SIZE):
@@ -71,26 +73,32 @@ func _process(_dt: float) -> void:
 	for i in range(_flashes.size() - 1, -1, -1):
 		var entry: Dictionary = _flashes[i]
 		if not is_instance_valid(entry.node):
+			_flash_mat_pool.append(entry.ink)
 			_flashes.remove_at(i)
 			continue
 		var node: CanvasItem = entry.node
 		var phase := float(now - int(entry.started)) / maxf(STYLE.flash_duration * 1000.0, 1.0)
 		if phase >= 1.0:
 			if node.material == entry.ink: node.material = entry.previous
+			_flash_mat_pool.append(entry.ink)
 			_flashes.remove_at(i)
 		else:
 			entry.ink.set_shader_parameter("white_flash", STYLE.flash_gain * (1.0 - smoothstep(0.45, 1.0, phase)))
+	if not _frozen and _flashes.is_empty():
+		set_process(false)
 
 func _clear_flashes() -> void:
 	for entry in _flashes:
 		if is_instance_valid(entry.node) and entry.node.material == entry.ink:
 			entry.node.material = entry.previous
+		_flash_mat_pool.append(entry.ink)
 	_flashes.clear()
 
 func reset_feedback() -> void:
 	# A discontinuity must not carry a contact flash or hit-stop into the next life/room.
 	_release()
 	_clear_flashes()
+	set_process(false)
 	for fx in _impact_pool:
 		if is_instance_valid(fx): fx.cancel()
 	_death_seen.clear()
@@ -110,7 +118,7 @@ func _on_hit_confirmed(receiver: Node, direction: Vector2) -> void:
 		return
 	var boss_specific := not preload("res://scenes/vfx/boss_feedback.gd").capture_contact(receiver).is_empty()
 	var state_name := str(combat.get("current_state_name"))
-	var heavy := state_name in ["ATTACK3", "CHARGED_ATTACK", "UNBOUNDED_COUNTER"]
+	var heavy := state_name in ["ATTACK3", "CHARGED_ATTACK"]
 	var rays := 3 if heavy else (2 if state_name == "ATTACK2" else 1)
 	_hit_stop(STYLE.heavy_hitstop if heavy else STYLE.normal_hitstop)
 	if not boss_specific: _flash_enemy(target)
@@ -119,7 +127,7 @@ func _on_hit_confirmed(receiver: Node, direction: Vector2) -> void:
 		cam.call("trigger_impulse", STYLE.heavy_shake if heavy else STYLE.normal_shake, 0.10 if heavy else 0.065, direction)
 	if not boss_specific:
 		_spawn_impact(_contact_point(receiver), direction, 88.0 if heavy else 72.0, rays,
-			state_name == "CHARGED_ATTACK", _hit_serial)
+			state_name == "CHARGED_ATTACK", _hit_serial, combat.slash.active_weapon == 1)
 	_hit_serial += 1
 	if WORLD_STYLE.death_enabled and not target.has_node("BossVFX") and _is_killed(receiver) and not _death_seen.has(target.get_instance_id()):
 		_death_seen.append(target.get_instance_id())
@@ -138,11 +146,14 @@ func _flash_enemy(target: Node) -> void:
 			entry.started = Time.get_ticks_msec()
 			entry.ink.set_shader_parameter("white_flash", STYLE.flash_gain)
 			return
-	var ink := ShaderMaterial.new()
-	ink.shader = FLASH_SHADER
+	var ink: ShaderMaterial = _flash_mat_pool.pop_back() if not _flash_mat_pool.is_empty() else null
+	if ink == null:
+		ink = ShaderMaterial.new()
+		ink.shader = FLASH_SHADER
 	ink.set_shader_parameter("white_flash", STYLE.flash_gain)
 	_flashes.append({"node": visual, "previous": visual.material, "ink": ink, "started": Time.get_ticks_msec()})
 	visual.material = ink
+	set_process(true)
 
 func _is_killed(receiver: Node) -> bool:
 	var target: Node = receiver.get_parent() if receiver != null else null
@@ -184,8 +195,9 @@ func _hit_stop(seconds: float) -> void:
 		_frozen = true
 		Engine.time_scale = _applied_time_scale
 	_stop_until_ms = mini(maxi(_stop_until_ms, now + int(seconds * 1000.0)), _stop_started_ms + int(MAX_HITSTOP_SEC * 1000.0))
+	set_process(true)
 
-func _spawn_impact(pos: Vector2, direction: Vector2, length: float, rays: int, charged: bool, variation: int) -> void:
+func _spawn_impact(pos: Vector2, direction: Vector2, length: float, rays: int, charged: bool, variation: int, metal_hit: bool = false) -> void:
 	var scene := get_tree().current_scene
 	if scene == null:
 		return
@@ -201,5 +213,5 @@ func _spawn_impact(pos: Vector2, direction: Vector2, length: float, rays: int, c
 		if fx.get_parent() != null:
 			fx.get_parent().remove_child(fx)
 		scene.add_child(fx)
-	fx.setup(direction, length, rays, charged, variation)
+	fx.setup(direction, length, rays, charged, variation, STYLE, metal_hit)
 	fx.global_position = pos

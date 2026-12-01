@@ -2,9 +2,13 @@ extends Node
 ## Prototype adapter: observes movement; never writes Sam's physics state.
 
 const WORLD_STYLE := preload("res://assets/vfx/world/polished_world.tres")
+const FALLBACK_SAM_GHOST := preload("res://assets/characters/sam/idle/Sam_sprite_transparent.png")
 @export var style: Resource = WORLD_STYLE
 const FACTORY := preload("res://scenes/vfx/particles/particle_factory.gd")
 const DUST_POOL_SIZE := 4
+const HIGH_DROP_DISTANCE := 110.0
+const BrushDust := preload("res://scenes/vfx/particles/brush_dust.gd")
+const Thrusters := preload("res://scenes/vfx/particles/dash_thrusters.gd")
 @export var actor_path := NodePath("../Actors/Sam")
 @export var ambient_enabled := true
 @export var dust_enabled := true
@@ -17,10 +21,15 @@ var _ghost_ages: Array[float] = []
 var _ghost_cursor := 0
 var _ghost_clock := 0.0
 var _mote_clock := 1.0
+var _last_mote_pos := Vector2(INF, INF)
+var _mote_image: Image
+var _mote_texture: ImageTexture
+var _mote_last_count := 0
 var _point_query := PhysicsPointQueryParameters2D.new()
 var dust_events := 0
 var _grounded := false
 var _fall_speed := 0.0
+var _air_apex_y := 0.0
 var _last_position := Vector2.ZERO
 var _dust_pool: Array[GPUParticles2D] = []
 var _dust_cursor := 0
@@ -28,7 +37,11 @@ var _progression: Node
 var _room_id := ""
 var _was_dead := false
 var ground: Node2D
-var _dash_wake_clock := 1.0
+var _was_dashing := false
+var _dash_age := 0.0
+var _thrusters: Node2D
+var _rig_parts: Array[Node] = []
+var _ghost_parts: Dictionary = {}
 var motion_audio: Node
 var jump_feedback: Node2D
 var _run_dust_pool: Array[GPUParticles2D] = []
@@ -54,7 +67,18 @@ func _ready() -> void:
 	process_physics_priority = 1
 	dash = FACTORY.dash_trail()
 	actor.add_child(dash)
-	dash.modulate.a = style.dash_gain
+	dash.amount = 6
+	dash.lifetime = 0.13
+	dash.texture = FACTORY.soft_texture()
+	dash.process_material = dash.process_material.duplicate()
+	dash.process_material.emission_box_extents = Vector3(5.0, 7.0, 0.0)
+	dash.process_material.scale_min = 0.07
+	dash.process_material.scale_max = 0.135
+	_thrusters = Thrusters.new()
+	actor.add_child(_thrusters)
+	var run_rig := actor.get_node_or_null("Visuals/SamRun")
+	if run_rig != null:
+		_rig_parts = run_rig.find_children("*", "Sprite2D", true, false)
 	if ambient_enabled:
 		ambient = FACTORY.spawn(actor, FACTORY.ambient_motes(), actor.global_position)
 		ambient.z_index = -1
@@ -86,10 +110,19 @@ func _ready() -> void:
 		ghost.visible = false
 		add_child(ghost)
 		_ghost_pool.append(ghost)
+		var parts: Array[Sprite2D] = []
+		for source in _rig_parts:
+			var part := Sprite2D.new()
+			part.use_parent_material = true
+			part.texture_filter = source.texture_filter
+			ghost.add_child(part)
+			parts.append(part)
+		_ghost_parts[ghost] = parts
 		_ghost_ages.append(style.ghost_lifetime)
 	_init_dust_pool()
 	_grounded = actor.is_on_floor()
 	_last_position = actor.global_position
+	_air_apex_y = _last_position.y
 	ground = preload("res://scenes/vfx/environment/ground_response.gd").new()
 	ground.name = "GroundResponse"
 	ground.style = style
@@ -121,7 +154,8 @@ func _exit_tree() -> void:
 			else:
 				fx.queue_free()
 	_dust_pool.clear()
-	for fx in [dash, ambient, ambient_far, motion_audio, jump_feedback]:
+	_run_dust_pool.clear()
+	for fx in [dash, ambient, ambient_far, motion_audio, jump_feedback, _thrusters]:
 		if is_instance_valid(fx):
 			fx.queue_free()
 
@@ -143,6 +177,7 @@ func _spawn_pooled_dust(world_position: Vector2, strength: float = 1.0) -> void:
 		scene.add_child(fx)
 	fx.global_position = world_position
 	last_dust_position = world_position
+	fx.modulate.a = 0.25
 	for layer in [fx, fx.get_child(0)]:
 		# self_modulate updates each side without multiplying the child's tint twice.
 		layer.self_modulate = Color(style.dust_tint,style.dust_tint.a*clampf(strength,0.0,1.0))
@@ -166,9 +201,20 @@ func _physics_process(dt: float) -> void:
 	_was_dead = actor.is_dead
 	_room_id = room_now
 	var active: bool = actor.dash_left > 0.00001 and not actor.is_dead
-	dash.position = Vector2(-actor.facing * 14.0, 25.0)
+	dash.position = Vector2(-actor.facing * 20.0, 43.0)
+	dash.modulate.a = style.dash_gain * 0.22
+	_dash_age = (_dash_age + dt) if active and _was_dashing else 0.0
+	_thrusters.facing = actor.facing
+	_thrusters.age = _dash_age
+	var next_gain: float = style.dash_gain * 1.55 * (1.0 - smoothstep(0.13, 0.25, _dash_age)) if active and not discontinuity else 0.0
+	if next_gain > 0.0 or _thrusters.gain > 0.0:
+		_thrusters.gain = next_gain
+		_thrusters.queue_redraw()
+	dash.position = Vector2(-actor.facing * 17.0, 43.0)
 	dash.emitting = active and not discontinuity
 	_update_ghosts(dt, active and not discontinuity)
+	if room_changed or teleported:
+		_last_mote_pos = Vector2(INF, INF)
 	_mote_clock += dt
 	if ambient != null and _mote_clock >= 0.5:
 		_mote_clock = 0.0
@@ -176,23 +222,32 @@ func _physics_process(dt: float) -> void:
 	if discontinuity:
 		if teleported or room_changed or dead_started: _reset_transient_feedback()
 		ground.reset_response()
-		_dash_wake_clock = 1.0
 		for i in _ghost_pool.size():
 			_ghost_pool[i].visible = false
 			_ghost_ages[i] = style.ghost_lifetime
 		_ghost_clock = 0.0
 		if teleported or room_changed or dead_started: dash.restart()
 		dash.emitting = false
-	_dash_wake_clock += dt
-	if active and grounded and not discontinuity and _dash_wake_clock >= 0.10:
-		ground.emit_wake(actor.global_position+Vector2(0,55.625),0.65)
-		_dash_wake_clock = 0.0
+	if active and not _was_dashing and grounded and not discontinuity and dust_enabled:
+		_spawn_brush_dust(_last_position + Vector2(-actor.facing * 12.0, 55.625), 1.01, actor.facing)
+	_was_dashing = active and not discontinuity
 	if dust_enabled and not discontinuity:
-		if (_grounded and not grounded and actor.velocity.y < -40.0) or (not _grounded and grounded and _fall_speed > 80.0):
-			var foot := (actor.global_position if grounded else _last_position)+Vector2(0,55.625)
-			_spawn_pooled_dust(foot, style.dust_gain * (0.65 if not grounded else clampf(_fall_speed / 500.0, 0.55, 1.4)))
-			if grounded:
-				ground.emit_wake(actor.global_position+Vector2(0,55.625),style.landing_gain*clampf(_fall_speed/500.0,0.45,1.4))
+		var high_drop := actor.global_position.y - _air_apex_y >= HIGH_DROP_DISTANCE
+		var landed := grounded and not _grounded and (_fall_speed > 40.0 or high_drop)
+		var took_off := _grounded and not grounded and actor.velocity.y < -40.0
+		if landed:
+			var foot := actor.global_position + Vector2(0.0, 55.625)
+			var impact := clampf(_fall_speed / 500.0, 0.85 if high_drop else 0.55, 1.4)
+			_spawn_pooled_dust(foot, style.dust_gain * impact)
+			_spawn_brush_dust(foot, impact, 0.0, false, high_drop)
+			ground.emit_wake(foot, style.landing_gain * impact)
+			if _progression != null and _progression.has_method("play_sfx"):
+				_progression.play_sfx("land", 0.03, foot)
+			dust_events += 1
+		elif took_off:
+			var foot := _last_position + Vector2(0.0, 55.625)
+			_spawn_pooled_dust(foot, style.dust_gain * 0.65)
+			_spawn_brush_dust(foot, 0.74, actor.facing, true)
 			dust_events += 1
 	if dust_enabled and style.run_dust_enabled and style.run_dust_gain > 0.0 and grounded and not active and not discontinuity and absf(actor.velocity.x)>60.0:
 		_run_distance += absf(actor.global_position.x-_last_position.x)
@@ -201,6 +256,8 @@ func _physics_process(dt: float) -> void:
 			_run_distance = fmod(_run_distance,stride)
 			_spawn_run_dust(actor.global_position+Vector2(-actor.facing*6.0,55.625))
 	else: _run_distance = 0.0
+	var actor_y := actor.global_position.y
+	_air_apex_y = actor_y if grounded or discontinuity else minf(actor_y, _air_apex_y)
 	_grounded = grounded
 	_fall_speed = actor.velocity.y
 	_last_position = actor.global_position
@@ -215,10 +272,15 @@ func _reset_ground_response() -> void:
 	if is_instance_valid(dash):
 		dash.restart()
 		dash.emitting = false
-	_dash_wake_clock = 1.0
+	_was_dashing = false
+	_dash_age = 0.0
+	if is_instance_valid(_thrusters):
+		_thrusters.gain = 0.0
+		_thrusters.queue_redraw()
 	_grounded = actor.is_on_floor()
 	_fall_speed = 0.0
 	_last_position = actor.global_position
+	_air_apex_y = _last_position.y
 
 func _reset_transient_feedback() -> void:
 	_run_distance = 0.0
@@ -240,6 +302,16 @@ func _reset_transient_feedback() -> void:
 	if _progression != null and _progression.has_node("GameAudio"):
 		_progression.get_node("GameAudio").stop_cues()
 
+func _spawn_brush_dust(at: Vector2, strength: float, facing: float = 0.0,
+		takeoff: bool = false, high_drop: bool = false) -> void:
+	var gain: float = strength * style.dust_gain
+	if gain <= 0.0:
+		return
+	var fx := BrushDust.new()
+	add_child(fx)
+	fx.launch(at, clampf(strength * style.dust_size, 0.52, 1.55), style.dust_tint,
+		gain * minf(1.20, style.dust_tint.a * 3.45), actor, facing, takeoff, high_drop)
+
 func _spawn_run_dust(at: Vector2) -> void:
 	var scene := get_tree().current_scene
 	if scene == null: return
@@ -249,9 +321,9 @@ func _spawn_run_dust(at: Vector2) -> void:
 		if fx.get_parent() != null: fx.get_parent().remove_child(fx)
 		scene.add_child(fx)
 	fx.global_position = at
-	fx.self_modulate = Color(style.dust_tint,style.dust_tint.a*style.run_dust_gain)
-	fx.process_material.scale_min = 0.28*clampf(style.dust_size,0.5,1.6)
-	fx.process_material.scale_max = 0.38*clampf(style.dust_size,0.5,1.6)
+	fx.self_modulate = Color(style.dust_tint,minf(1.0, style.dust_tint.a*style.run_dust_gain*1.28))
+	fx.process_material.scale_min = 0.34*clampf(style.dust_size,0.5,1.6)
+	fx.process_material.scale_max = 0.46*clampf(style.dust_size,0.5,1.6)
 	fx.process_material.direction = Vector3(-signf(actor.velocity.x),-0.15,0)
 	fx.restart(); fx.emitting = true
 	last_run_position = at; run_dust_events += 1
@@ -260,8 +332,13 @@ func _update_ghosts(dt: float, dashing: bool) -> void:
 	for i in _ghost_pool.size():
 		_ghost_ages[i] += dt
 		var t: float = _ghost_ages[i] / maxf(0.02, style.ghost_lifetime)
-		_ghost_pool[i].visible = t < 1.0 and style.dash_ghosts
-		_ghost_pool[i].modulate = Color(0.48, 0.78, 0.90, pow(maxf(0.0, 1.0 - t), 1.6) * style.ghost_opacity)
+		var ghost := _ghost_pool[i]
+		ghost.visible = t < 1.0 and style.dash_ghosts
+		if ghost.visible:
+			var age := smoothstep(0.02, 1.0, t)
+			var alpha: float = (1.0 - age) * style.ghost_opacity
+			ghost.modulate = Color(0.54, 0.79, 0.91, alpha)
+			(ghost.material as ShaderMaterial).set_shader_parameter("dissolve", smoothstep(0.20, 1.0, t))
 	var interval: float = maxf(style.ghost_interval,0.01)
 	if not dashing or not style.dash_ghosts:
 		_ghost_clock = interval
@@ -269,39 +346,66 @@ func _update_ghosts(dt: float, dashing: bool) -> void:
 	_ghost_clock += dt
 	if _ghost_clock < interval: return
 	_ghost_clock = fmod(_ghost_clock,interval)
-	var source: AnimatedSprite2D = actor.visuals.sprite
 	var ghost := _ghost_pool[_ghost_cursor]
-	ghost.texture = source.sprite_frames.get_frame_texture(source.animation, source.frame)
-	ghost.flip_h = source.flip_h
-	ghost.global_transform = source.global_transform
-	ghost.z_index = -1
-	ghost.modulate = Color(0.48,0.78,0.90,style.ghost_opacity)
+	if not _rig_parts.is_empty():
+		ghost.texture = null
+		ghost.global_transform = Transform2D(0.0, actor.global_position)
+		var parts: Array = _ghost_parts[ghost]
+		for i in _rig_parts.size():
+			var source: Sprite2D = _rig_parts[i]
+			var part: Sprite2D = parts[i]
+			part.visible = source.visible
+			part.texture = source.texture
+			part.centered = source.centered
+			part.offset = source.offset
+			part.flip_h = source.flip_h
+			part.flip_v = source.flip_v
+			part.z_index = clampi(source.z_index, -1, 11)
+			part.global_transform = source.global_transform
+	else:
+		ghost.texture = FALLBACK_SAM_GHOST
+		ghost.flip_h = float(actor.get("facing")) < 0.0
+		ghost.global_position = actor.global_position + Vector2(0.0, 6.0)
+		ghost.rotation = 0.0
+		ghost.scale = Vector2(0.089, 0.089)
+	ghost.z_index = -12
+	ghost.modulate = Color(0.54, 0.79, 0.91, style.ghost_opacity)
+	(ghost.material as ShaderMaterial).set_shader_parameter("dissolve", 0.0)
 	ghost.visible = true
 	_ghost_ages[_ghost_cursor] = 0.0
 	_ghost_cursor = (_ghost_cursor + 1) % _ghost_pool.size()
 
 func _update_open_space_motes() -> void:
-	# 48 spawn candidates, sampled twice a second. Reject solid geometry before
-	# uploading the point cloud; existing particles remain in world coordinates.
+	# 48 spawn candidates, sampled twice a second when Sam moves. Reuse ImageTexture in-place to avoid GPU churn.
+	if _mote_texture != null and actor.global_position.distance_squared_to(_last_mote_pos) < 256.0:
+		return
+	_last_mote_pos = actor.global_position
 	_point_query.collision_mask = 1
 	_point_query.collide_with_areas = false
 	var points := PackedColorArray()
+	var space := actor.get_world_2d().direct_space_state
 	for i in 48:
 		var local := Vector2((fmod(float(i) * 0.618034, 1.0) - 0.5) * style.ambient_area.x, (fmod(float(i) * 0.414214, 1.0) - 0.65) * style.ambient_area.y)
 		_point_query.position = actor.global_position + local
-		if actor.get_world_2d().direct_space_state.intersect_point(_point_query, 1).is_empty():
+		if space.intersect_point(_point_query, 1).is_empty():
 			points.append(Color(local.x, local.y, 0.0, 1.0))
 	if points.is_empty():
 		ambient.emitting = false
 		ambient_far.emitting = false
 		return
-	var image := Image.create(points.size(), 1, false, Image.FORMAT_RGBAF)
-	for i in points.size(): image.set_pixel(i, 0, points[i])
-	var texture := ImageTexture.create_from_image(image)
-	for layer in [ambient, ambient_far]:
-		var pm := layer.process_material as ParticleProcessMaterial
-		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_POINTS
-		pm.emission_point_texture = texture
-		pm.emission_point_count = points.size()
+	var count := points.size()
+	if _mote_image == null or _mote_last_count != count:
+		_mote_image = Image.create(count, 1, false, Image.FORMAT_RGBAF)
+		for i in count: _mote_image.set_pixel(i, 0, points[i])
+		_mote_texture = ImageTexture.create_from_image(_mote_image)
+		_mote_last_count = count
+		for layer in [ambient, ambient_far]:
+			var pm := layer.process_material as ParticleProcessMaterial
+			pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_POINTS
+			pm.emission_point_texture = _mote_texture
+			pm.emission_point_count = count
+	else:
+		for i in count: _mote_image.set_pixel(i, 0, points[i])
+		_mote_texture.update(_mote_image)
 	ambient.emitting = style.near_motes > 0
 	ambient_far.emitting = style.far_motes > 0

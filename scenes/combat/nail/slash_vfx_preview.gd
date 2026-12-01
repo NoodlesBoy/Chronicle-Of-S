@@ -3,7 +3,7 @@ extends Node2D
 ## Open slash_vfx_preview.tscn in 2D. Edit Style while the flash is held still.
 
 const IMPACT := preload("res://scenes/combat/nail/flow_impact.gd")
-const SAM := preload("res://resources/characters/sam_frames.tres")
+const SAM_TEX := preload("res://assets/characters/sam/idle/Sam_sprite_transparent.png")
 const ROBOT := preload("res://resources/characters/robot_frames.tres")
 
 @export var style: Resource = preload("res://assets/vfx/sam/hollow_knight_style.tres")
@@ -21,7 +21,8 @@ var _title: Label
 
 func _ready() -> void:
 	_sam = Sprite2D.new()
-	_sam.texture = SAM.get_frame_texture(&"Attack", 1)
+	_sam.texture = SAM_TEX
+	_sam.scale = Vector2(0.064, 0.064)
 	_sam.position = Vector2(540.0, 350.0)
 	_sam.scale = Vector2.ONE * 0.9616
 	_sam.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

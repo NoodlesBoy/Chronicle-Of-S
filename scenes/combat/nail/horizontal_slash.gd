@@ -29,9 +29,9 @@ func _ready() -> void:
 	material = _shader_material
 	visible = false
 
-func begin(origin: Vector2, direction: Vector2, alternate: bool, style: String, swing_time: float, delay: float, torn: bool = false) -> void:
+func begin(origin: Vector2, direction: Vector2, alternate: bool, style: String, swing_time: float, delay: float, torn: bool = false, weapon: int = 0) -> void:
 	var use_clean: bool = style == "CLEAN_FIRST" and _style.clean_first_enabled
-	use_clean = use_clean or (_style.clean_combo_enabled and style in ["SECOND", "THIRD", "CHARGED", "COUNTER", "AIR"])
+	use_clean = use_clean or weapon != 0 or (_style.clean_combo_enabled and style in ["SECOND", "THIRD", "CHARGED", "COUNTER", "AIR"])
 	_shader_material.shader = CLEAN_SHADER if use_clean else SLASH_SHADER
 	global_position = origin
 	global_rotation = direction.angle()
@@ -68,10 +68,30 @@ func begin(origin: Vector2, direction: Vector2, alternate: bool, style: String, 
 			"COUNTER": dimensions = _style.counter_size
 			"AIR": dimensions = _style.air_size
 		var heavy: bool = style in ["THIRD", "CHARGED", "COUNTER"]
+		var belly: float = _style.heavy_belly if heavy else _style.clean_belly
+		var glow: float = _style.heavy_glow if heavy else _style.clean_glow
+		var pitch := 0.0
+		if weapon != 0:
+			var tool := weapon == 1
+			var reach := 0.77 if tool else 0.86
+			if style == "THIRD":
+				reach = 0.56 if tool else 0.62
+			dimensions *= Vector2(reach, 0.87 if tool else 0.98)
+			if direction.y != 0.0:
+				dimensions.x = minf(dimensions.x, 90.0)
+			pitch = -0.12 if style == "CLEAN_FIRST" else (0.21 if style == "SECOND" else 0.0)
+			if style == "THIRD":
+				pitch = 0.06 if tool else -0.045
+			belly = (0.34 if heavy else 0.27) if tool else (0.32 if heavy else 0.23)
+			glow = 0.12 if tool else (0.24 if heavy else 0.17)
+			edge = Color(0.96, 0.61, 0.32) if tool else Color(0.37, 0.81, 1.0)
+		_shader_material.set_shader_parameter("edge_color", edge)
+		_shader_material.set_shader_parameter("weapon_style", weapon)
+		_shader_material.set_shader_parameter("sweep_pitch", pitch)
 		_shader_material.set_shader_parameter("core_size", dimensions)
 		_shader_material.set_shader_parameter("hand_offset", _style.clean_offset)
-		_shader_material.set_shader_parameter("belly", _style.heavy_belly if heavy else _style.clean_belly)
-		_shader_material.set_shader_parameter("halo_gain", _style.heavy_glow if heavy else _style.clean_glow)
+		_shader_material.set_shader_parameter("belly", belly)
+		_shader_material.set_shader_parameter("halo_gain", glow)
 		_shader_material.set_shader_parameter("halo_width", _style.clean_glow_width)
 		_shader_material.set_shader_parameter("draw_end", _style.clean_draw_end)
 		_shader_material.set_shader_parameter("erase_start", _style.clean_erase_start)

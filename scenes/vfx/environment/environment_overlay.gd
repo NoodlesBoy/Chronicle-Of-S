@@ -22,13 +22,15 @@ var _poll := 0.0
 var _signature := 0
 var _owned_inks: Dictionary = {}
 var _bound_clips: Array = []
+static var _shared_add_mat: CanvasItemMaterial
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
-	var ink := CanvasItemMaterial.new()
-	ink.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	ink.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
-	material = ink
+	if _shared_add_mat == null:
+		_shared_add_mat = CanvasItemMaterial.new()
+		_shared_add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		_shared_add_mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	material = _shared_add_mat
 	clock = phase_offset
 	$CeilingDust.draw.connect(_draw_flow_dust)
 	refresh()

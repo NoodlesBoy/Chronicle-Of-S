@@ -6,9 +6,9 @@ extends Node2D
 # 3. Standing Idle Visual Bounds (HoHoYee_Standingidle0: 27.125 x 39.0 u = 48.825 x 70.2 px)
 # 4. CameraAnchor (TargetOffset = (0, 16.0) u above feet -> y = 26.825)
 
-func _process(_dt: float) -> void:
-	if visible:
-		queue_redraw()
+func _ready() -> void:
+	set_process(false)
+	queue_redraw()
 
 func _draw() -> void:
 	# 3. Visual Standing Idle Mesh Bounds (27.125 x 39.0 u)

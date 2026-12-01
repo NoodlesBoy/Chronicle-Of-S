@@ -5,8 +5,10 @@
 [ext_resource type="PackedScene" path="res://scenes/world/prefabs/terrain_polygon.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/world/prefabs/boss_gate.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://scenes/progression/checkpoint/checkpoint.tscn" id="12"]
-[ext_resource type="PackedScene" path="res://scenes/monster/security_crawler.tscn" id="18_crawler"]
-[ext_resource type="PackedScene" path="res://scenes/monster/patrol_eye.tscn" id="19_eye"]
+[ext_resource type="PackedScene" path="res://scenes/monster/patrol_bot.tscn" id="18_bot"]
+[ext_resource type="PackedScene" path="res://scenes/monster/volt_mantis.tscn" id="19_mantis"]
+[ext_resource type="PackedScene" path="res://scenes/monster/phantom_moth.tscn" id="20_moth"]
+[ext_resource type="PackedScene" path="res://scenes/monster/watcher_turret.tscn" id="21_turret"]
 [ext_resource type="PackedScene" path="res://scenes/levels/hanoi_research/climb_ladder.tscn" id="35_lad"]
 [ext_resource type="PackedScene" path="res://scenes/levels/hanoi_research/moving_platform.tscn" id="36_mplat"]
 [ext_resource type="PackedScene" path="res://scenes/world/prefabs/spike_hazard.tscn" id="38_spike"]
@@ -15,7 +17,14 @@
 [ext_resource type="Script" uid="uid://doo7c5ivvvf7r" path="res://scenes/levels/hanoi_research/r03_hidden_zone.gd" id="46_r03hz"]
 [ext_resource type="Script" uid="uid://hu8eb3awcbxh" path="res://scenes/levels/hanoi_research/r03_elevator_reception.gd" id="53_elevrec"]
 [ext_resource type="Script" uid="uid://dwxddmcfwdu3y" path="res://scenes/levels/hanoi_research/r03_data_gate.gd" id="55_datagate"]
+[ext_resource type="Texture2D" uid="uid://tasgm4fdpglf" path="res://assets/props/r03_exit_west_sign.png" id="exit_west_sign"]
+[ext_resource type="Texture2D" uid="uid://uuegc0sba3xq" path="res://assets/Background/R03/R03_Dark_Data_Core_Backdrop.png" id="foundry_art"]
 [ext_resource type="PackedScene" path="res://scenes/world/prefabs/room_portal.tscn" id="portal_prefab"]
+[ext_resource type="Script" uid="uid://cbglfvy1f35fy" path="res://scenes/levels/hanoi_research/rnd_observation_bays.gd" id="rnd_bays"]
+[ext_resource type="Texture2D" uid="uid://c0ags2rvcqi1t" path="res://scenes/levels/hanoi_research/r01_clean_bulkhead.svg" id="rnd_bulkhead"]
+[ext_resource type="Texture2D" uid="uid://qxpngkwbge8x" path="res://scenes/levels/hanoi_research/r01_clean_deck.svg" id="rnd_deck"]
+[ext_resource type="Texture2D" uid="uid://c61jla5heawvh" path="res://scenes/levels/hanoi_research/r01_clean_trim.svg" id="rnd_trim"]
+[ext_resource type="Script" uid="uid://dgjehy01dnp" path="res://scenes/levels/hanoi_research/r03_storage_sign.gd" id="storage_sign_script"]
 
 [node name="Hanoi_R03" type="Node2D" unique_id=2009659892]
 script = ExtResource("1")
@@ -32,6 +41,8 @@ camera_bounds = Rect2(-660, -820, 5260, 1180)
 script = ExtResource("46_r03hz")
 
 [node name="R03_CustomBackdrop" type="Node2D" parent="Khu_R03_TrungTamDuLieu" unique_id=1698642180]
+process_priority = 20
+visible = false
 z_index = -15
 texture_filter = 1
 script = ExtResource("43_zbg")
@@ -50,48 +61,78 @@ text = "R03 — TRUNG TÂM DỮ LIỆU"
 
 [node name="R03_FloorLeft" parent="Khu_R03_TrungTamDuLieu" unique_id=1391611675 instance=ExtResource("4")]
 polygon = PackedVector2Array(-660, 220, 1280, 220, 1280, 320, -660, 320)
-fill_color = Color(0.06, 0.14, 0.22, 1)
-border_color = Color(0.28, 0.88, 0.68, 1)
+fill_color = Color(0.93, 0.96, 0.99, 1)
+border_color = Color(0.24, 0.62, 0.84, 1)
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
 
 [node name="R03_UpperFloorLeft_ToR05" parent="Khu_R03_TrungTamDuLieu" unique_id=1391611676 instance=ExtResource("4")]
 polygon = PackedVector2Array(-660, -390, 880, -390, 880, -340, -660, -340)
-fill_color = Color(0.06, 0.14, 0.22, 1)
-border_color = Color(0.28, 0.88, 0.68, 1)
+fill_color = Color(0.93, 0.96, 0.99, 1)
+border_color = Color(0.24, 0.62, 0.84, 1)
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
+
+[node name="R03_ExitWestSign" type="Sprite2D" parent="Khu_R03_TrungTamDuLieu" unique_id=218280576]
+z_index = -3
+texture_filter = 1
+position = Vector2(795, -459.1)
+scale = Vector2(0.72, 0.72)
+texture = ExtResource("exit_west_sign")
 
 [node name="R03_LeftWall_Upper" parent="Khu_R03_TrungTamDuLieu" unique_id=1391611677 instance=ExtResource("4")]
 polygon = PackedVector2Array(-720, -820, -660, -820, -660, -580, -720, -580)
-fill_color = Color(0.06, 0.14, 0.22, 1)
-border_color = Color(0.28, 0.88, 0.68, 1)
+fill_color = Color(0.93, 0.96, 0.99, 1)
+border_color = Color(0.24, 0.62, 0.84, 1)
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
 
 [node name="R03_LeftWall_Lower" parent="Khu_R03_TrungTamDuLieu" unique_id=1391611678 instance=ExtResource("4")]
 polygon = PackedVector2Array(-720, -390, -660, -390, -660, 320, -720, 320)
-fill_color = Color(0.06, 0.14, 0.22, 1)
-border_color = Color(0.28, 0.88, 0.68, 1)
+fill_color = Color(0.93, 0.96, 0.99, 1)
+border_color = Color(0.24, 0.62, 0.84, 1)
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
 
 [node name="R03_CeilingLeft" parent="Khu_R03_TrungTamDuLieu" unique_id=1391611679 instance=ExtResource("4")]
 polygon = PackedVector2Array(-720, -820, 4400, -820, 4400, -760, -720, -760)
-fill_color = Color(0.06, 0.14, 0.22, 1)
-border_color = Color(0.28, 0.88, 0.68, 1)
+fill_color = Color(0.93, 0.96, 0.99, 1)
+border_color = Color(0.24, 0.62, 0.84, 1)
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
 
 [node name="R03_CeilingRight" parent="Khu_R03_TrungTamDuLieu" unique_id=1391611680 instance=ExtResource("4")]
 polygon = PackedVector2Array(4560, -820, 4620, -820, 4620, -760, 4560, -760)
-fill_color = Color(0.06, 0.14, 0.22, 1)
-border_color = Color(0.28, 0.88, 0.68, 1)
+fill_color = Color(0.93, 0.96, 0.99, 1)
+border_color = Color(0.24, 0.62, 0.84, 1)
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
 
 [node name="R03_RightWall_Upper" parent="Khu_R03_TrungTamDuLieu" unique_id=1391611681 instance=ExtResource("4")]
 polygon = PackedVector2Array(4560, -760, 4620, -760, 4620, 30, 4560, 30)
-fill_color = Color(0.06, 0.14, 0.22, 1)
-border_color = Color(0.28, 0.88, 0.68, 1)
+fill_color = Color(0.93, 0.96, 0.99, 1)
+border_color = Color(0.24, 0.62, 0.84, 1)
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
+
+[node name="R03_StorageSign" type="Node2D" parent="Khu_R03_TrungTamDuLieu" unique_id=913801940]
+z_index = -3
+texture_filter = 1
+script = ExtResource("storage_sign_script")
 
 [node name="R03_RightWall_Lower" parent="Khu_R03_TrungTamDuLieu" unique_id=1391611682 instance=ExtResource("4")]
 polygon = PackedVector2Array(4560, 220, 4620, 220, 4620, 320, 4560, 320)
-fill_color = Color(0.06, 0.14, 0.22, 1)
-border_color = Color(0.28, 0.88, 0.68, 1)
+fill_color = Color(0.93, 0.96, 0.99, 1)
+border_color = Color(0.24, 0.62, 0.84, 1)
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
 
 [node name="R03_FloorRight" parent="Khu_R03_TrungTamDuLieu" unique_id=836795531 instance=ExtResource("4")]
 polygon = PackedVector2Array(1440, 220, 2480, 220, 2480, 320, 1440, 320)
-fill_color = Color(0.06, 0.14, 0.22, 1)
-border_color = Color(0.28, 0.88, 0.68, 1)
+fill_color = Color(0.93, 0.96, 0.99, 1)
+border_color = Color(0.24, 0.62, 0.84, 1)
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
 
 [node name="R03_EastSpikePitBase" parent="Khu_R03_TrungTamDuLieu" unique_id=121159281 instance=ExtResource("4")]
 polygon = PackedVector2Array(2480, 255, 3240, 255, 3240, 340, 2480, 340)
@@ -104,8 +145,10 @@ size = Vector2(740, 28)
 
 [node name="R03_FloorFarRight" parent="Khu_R03_TrungTamDuLieu" unique_id=1563401536 instance=ExtResource("4")]
 polygon = PackedVector2Array(3240, 220, 4560, 220, 4560, 320, 3240, 320)
-fill_color = Color(0.06, 0.14, 0.22, 1)
-border_color = Color(0.28, 0.88, 0.68, 1)
+fill_color = Color(0.93, 0.96, 0.99, 1)
+border_color = Color(0.24, 0.62, 0.84, 1)
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
 
 [node name="R03_ElevatorReception" type="Node2D" parent="Khu_R03_TrungTamDuLieu" unique_id=177764694]
 z_index = -2
@@ -115,22 +158,38 @@ script = ExtResource("53_elevrec")
 [node name="R03_StepLeft_1" parent="Khu_R03_TrungTamDuLieu" unique_id=647347594 instance=ExtResource("3")]
 position = Vector2(1660, 120)
 size = Vector2(170, 22)
-fill_color = Color(0.14, 0.24, 0.36, 1)
+fill_color = Color(0.86, 0.92, 0.97, 1)
+edge_color = Color(0.22, 0.64, 0.86, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 
 [node name="R03_StepLeft_2" parent="Khu_R03_TrungTamDuLieu" unique_id=1239026023 instance=ExtResource("3")]
 position = Vector2(1300, 15)
 size = Vector2(170, 22)
-fill_color = Color(0.14, 0.24, 0.36, 1)
+fill_color = Color(0.86, 0.92, 0.97, 1)
+edge_color = Color(0.22, 0.64, 0.86, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 
 [node name="R03_StepLeft_3" parent="Khu_R03_TrungTamDuLieu" unique_id=1622812217 instance=ExtResource("3")]
 position = Vector2(1680, -90)
 size = Vector2(170, 22)
-fill_color = Color(0.14, 0.24, 0.36, 1)
+fill_color = Color(0.86, 0.92, 0.97, 1)
+edge_color = Color(0.22, 0.64, 0.86, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 
 [node name="R03_Platform_Term1_HighLeft" parent="Khu_R03_TrungTamDuLieu" unique_id=1070055896 instance=ExtResource("3")]
 position = Vector2(1240, -195)
 size = Vector2(280, 24)
-fill_color = Color(0.16, 0.28, 0.42, 1)
+fill_color = Color(0.86, 0.92, 0.97, 1)
+edge_color = Color(0.22, 0.64, 0.86, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 
 [node name="R03_MovingPlatform_Mid" parent="Khu_R03_TrungTamDuLieu" unique_id=1383989124 instance=ExtResource("36_mplat")]
 position = Vector2(2866, 102)
@@ -138,26 +197,45 @@ move_offset = Vector2(240, 0)
 cycle_duration = 3.0
 platform_size = Vector2(150, 22)
 size = Vector2(150, 22)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 
 [node name="R03_StepRight_2" parent="Khu_R03_TrungTamDuLieu" unique_id=171046296 instance=ExtResource("3")]
 position = Vector2(3740, 10)
 size = Vector2(170, 22)
-fill_color = Color(0.14, 0.24, 0.36, 1)
+fill_color = Color(0.86, 0.92, 0.97, 1)
+edge_color = Color(0.22, 0.64, 0.86, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 
 [node name="R03_StepRight_3" parent="Khu_R03_TrungTamDuLieu" unique_id=1780938022 instance=ExtResource("3")]
 position = Vector2(3360, -95)
 size = Vector2(170, 22)
-fill_color = Color(0.14, 0.24, 0.36, 1)
+fill_color = Color(0.86, 0.92, 0.97, 1)
+edge_color = Color(0.22, 0.64, 0.86, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 
 [node name="R03_Platform_Term3_HighRight" parent="Khu_R03_TrungTamDuLieu" unique_id=1608276938 instance=ExtResource("3")]
 position = Vector2(3740, -200)
 size = Vector2(280, 24)
-fill_color = Color(0.16, 0.28, 0.42, 1)
+fill_color = Color(0.86, 0.92, 0.97, 1)
+edge_color = Color(0.22, 0.64, 0.86, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 
 [node name="R03_Platform_GateToR04" parent="Khu_R03_TrungTamDuLieu" unique_id=790152257 instance=ExtResource("3")]
 position = Vector2(4260, -200)
 size = Vector2(620, 28)
-fill_color = Color(0.18, 0.32, 0.48, 1)
+fill_color = Color(0.86, 0.92, 0.97, 1)
+edge_color = Color(0.22, 0.64, 0.86, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 
 [node name="R03_Checkpoint_FirstSave" parent="Khu_R03_TrungTamDuLieu" unique_id=1275893889 instance=ExtResource("12")]
 position = Vector2(980, 220)
@@ -178,16 +256,6 @@ position = Vector2(3740, -236)
 terminal_index = 3
 custom_pickup_lines = PackedStringArray()
 
-[node name="R03_HTC_DoorLabel" type="Label" parent="Khu_R03_TrungTamDuLieu" unique_id=960613327]
-offset_left = 4180.0
-offset_top = 24.0
-offset_right = 4490.0
-offset_bottom = 52.0
-theme_override_colors/font_color = Color(1, 0.45, 0.5, 0.92)
-theme_override_font_sizes/font_size = 12
-text = "VÀO PHÒNG LƯU TRỮ HTC ONE M7 →"
-horizontal_alignment = 2
-
 [node name="R03_LockedGate_ToR04" parent="Khu_R03_TrungTamDuLieu" unique_id=1961669610 instance=ExtResource("6")]
 texture_filter = 1
 position = Vector2(4040, -330)
@@ -203,25 +271,44 @@ height = 650.0
 ladder_height = 650.0
 
 [node name="R03_StepLeft_4" parent="Khu_R03_TrungTamDuLieu" unique_id=109920285 instance=ExtResource("3")]
-position = Vector2(1354, 245)
-fill_color = Color(0.14, 0.24, 0.36, 1)
+position = Vector2(1360, 232)
+size = Vector2(168, 24)
+drop_through_enabled = false
+visual_offset = Vector2(0, -8)
+fill_color = Color(0.86, 0.92, 0.97, 1)
+edge_color = Color(0.22, 0.64, 0.86, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 
 [node name="R03_StepLeft_5" parent="Khu_R03_TrungTamDuLieu" unique_id=1964531366 instance=ExtResource("3")]
 position = Vector2(3371, 108)
 size = Vector2(170, 22)
-fill_color = Color(0.14, 0.24, 0.36, 1)
+fill_color = Color(0.86, 0.92, 0.97, 1)
+edge_color = Color(0.22, 0.64, 0.86, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 
 [node name="MonsterPlacements" type="Node2D" parent="." unique_id=1926164799]
 
-[node name="SecurityCrawler" parent="MonsterPlacements" unique_id=1128447998 instance=ExtResource("18_crawler")]
-position = Vector2(3620, 202)
+[node name="PatrolBot_R03_LeftHigh" parent="MonsterPlacements" unique_id=2063217406 instance=ExtResource("18_bot")]
+position = Vector2(1240, -215)
+patrol_distance = 110.0
 
-[node name="PatrolEye_R03_Mid" parent="MonsterPlacements" unique_id=1574171270 instance=ExtResource("19_eye")]
-position = Vector2(2260, 40)
-scale = Vector2(1.25, 1.25)
-patrol_distance = 320.0
-detection_range = 260.0
-dash_distance = 280.0
+[node name="PatrolBot_R03_MidFloor" parent="MonsterPlacements" unique_id=1681477629 instance=ExtResource("18_bot")]
+position = Vector2(2160, 200)
+patrol_distance = 200.0
+
+[node name="PhantomMoth_R03_MidAir" parent="MonsterPlacements" unique_id=1172690671 instance=ExtResource("20_moth")]
+position = Vector2(2320, 40)
+
+[node name="VoltMantis_R03_EastFloor" parent="MonsterPlacements" unique_id=1399605892 instance=ExtResource("19_mantis")]
+position = Vector2(3620, 202)
+patrol_distance = 220.0
+
+[node name="WatcherTurret_R03_High" parent="MonsterPlacements" unique_id=910497394 instance=ExtResource("21_turret")]
+position = Vector2(3366, -106)
 
 [node name="Spawns" type="Node2D" parent="." unique_id=2126224310]
 
@@ -265,3 +352,9 @@ position = Vector2(-640, -490)
 target_room = "Hanoi_R05"
 entry_marker = "from_r03"
 size = Vector2(80, 200)
+
+[node name="LabPanorama" type="Node2D" parent="." unique_id=1536638878]
+z_index = -12
+script = ExtResource("rnd_bays")
+bounds = Rect2(-660, -820, 5260, 1180)
+painting = ExtResource("foundry_art")

@@ -43,8 +43,8 @@ func _ready() -> void:
 	_kcd_sprite.name = "KcdMap1Sprite"
 	_kcd_sprite.texture = TEX_KCD_SPRITE
 	_kcd_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_kcd_sprite.position = Vector2(42.0, -43.0)
-	_kcd_sprite.scale = Vector2(0.0928, 0.0928)
+	_kcd_sprite.position = Vector2(42.0, -60.2)
+	_kcd_sprite.scale = Vector2(0.12992, 0.12992)
 	_kcd_sprite.visible = Engine.is_editor_hint() or _kcd_visible
 	add_child(_kcd_sprite)
 	if prompt_label:
@@ -148,16 +148,16 @@ func _play_kcd_neo_dialogue(gm: Node) -> void:
 	if not is_inside_tree():
 		return
 	var lines := PackedStringArray([
-		"KCD: \"Chào Sam! Trả lời rất chuẩn, IP67 đúng là chuẩn kháng nước ở độ sâu 1m trong 30 phút!\"",
-		"KCD: \"Phải mất %d$ vàng để mình sửa chữa và lắp ráp bộ Giáp Ngực S4 này nhé!\"" % cost_gold,
+		"Kiên Cún Con: \"Chào Sam! Trả lời rất chuẩn, IP67 đúng là chuẩn kháng nước ở độ sâu 1m trong 30 phút!\"",
+		"Kiên Cún Con: \"Phải mất %d$ vàng để mình sửa chữa và lắp ráp bộ Giáp Ngực S4 này nhé!\"" % cost_gold,
 		"Sam: \"Được thôi, cứ làm sao dùng được là ok.\"",
-		"KCD: \"Xong rồi! Bộ giáp này sẽ giúp cô chịu đòn tốt hơn. Nhưng tránh được thì cứ tránh.\"",
+		"Kiên Cún Con: \"Xong rồi! Bộ giáp này sẽ giúp cô chịu đòn tốt hơn. Nhưng tránh được thì cứ tránh.\"",
 		"Neo: \"Nhất là đạn của tôi. Đừng chạy ngang lúc tôi đang ngắm.\"",
 	])
 	var box := DIALOGUE_BOX_SCRIPT.new()
 	box.custom_final_button_text = "NHẬN GIÁP (J / Space) [OK]"
 	get_tree().root.add_child(box)
-	box.open_dialogue("KCD & NEO — TRẠM ĐÊ S4", lines, TEX_KCD_PORTRAIT, _player_near)
+	box.open_dialogue("Kiên Cún Con & NEO — TRẠM ĐÊ S4", lines, TEX_KCD_PORTRAIT, _player_near)
 	box.closed.connect(func():
 		_apply_armor_upgrade(gm)
 	)
@@ -201,25 +201,25 @@ func _play_kcd_chat_dialogue() -> void:
 	if not is_inside_tree():
 		return
 	var lines := PackedStringArray([
-		"KCD: \"Bộ Giáp S4 đang hoạt động hoàn hảo! Nó giúp giảm 20% sát thương từ mọi đòn đánh, kể cả Boss iPhone 6 phía trước đấy!\"",
+		"Kiên Cún Con: \"Bộ Giáp S4 đang hoạt động hoàn hảo! Nó giúp giảm 20% sát thương từ mọi đòn đánh, kể cả Boss iPhone 6 phía trước đấy!\"",
 		"Neo: \"Đường phía trước dẫn thẳng tới Đấu trường Đầu Rồng ở Khu 9 đấy Sam.\"",
 	])
 	var box := DIALOGUE_BOX_SCRIPT.new()
 	box.custom_final_button_text = "TIẾP TỤC (J / Space) [OK]"
 	get_tree().root.add_child(box)
-	box.open_dialogue("KCD — TRẠM ĐÊ S4", lines, TEX_KCD_PORTRAIT, _player_near)
+	box.open_dialogue("Kiên Cún Con — TRẠM ĐÊ S4", lines, TEX_KCD_PORTRAIT, _player_near)
 
 func _play_kcd_need_gold_dialogue(gm: Node) -> void:
 	gm.notice.emit("💰 Đã qua bài test nhưng chưa đủ %d$ vàng (Hiện có: %d$)." % [cost_gold, gm.gold])
 	if not is_inside_tree():
 		return
 	var lines := PackedStringArray([
-		"KCD: \"Phải mất %d$ vàng để mình lắp giúp bộ Giáp Ngực S4! Hiện cô mới có %d$, kiếm đủ rồi quay lại nhé.\"" % [cost_gold, gm.gold],
+		"Kiên Cún Con: \"Phải mất %d$ vàng để mình lắp giúp bộ Giáp Ngực S4! Hiện cô mới có %d$, kiếm đủ rồi quay lại nhé.\"" % [cost_gold, gm.gold],
 	])
 	var box := DIALOGUE_BOX_SCRIPT.new()
 	box.custom_final_button_text = "ĐÃ HIỂU (J / Space) [OK]"
 	get_tree().root.add_child(box)
-	box.open_dialogue("KCD — TRẠM ĐÊ S4", lines, TEX_KCD_PORTRAIT, _player_near)
+	box.open_dialogue("Kiên Cún Con — TRẠM ĐÊ S4", lines, TEX_KCD_PORTRAIT, _player_near)
 
 func _draw() -> void:
 	# Bệ bê tông Trạm Đê & nhà sửa chữa dã chiến bên đê biển
@@ -291,4 +291,4 @@ func _draw() -> void:
 	if _kcd_visible or Engine.is_editor_hint():
 		draw_circle(Vector2(42.0, -34.0), 28.0, Color(0.22, 0.92, 0.85, 0.16))
 		if font:
-			draw_string(font, Vector2(22.0, -90.0), "KCD", HORIZONTAL_ALIGNMENT_CENTER, 40, 12, Color(0.42, 0.98, 0.92))
+			draw_string(font, Vector2(-12.0, -124.0), "Kiên Cún Con", HORIZONTAL_ALIGNMENT_CENTER, 108, 12, Color(0.42, 0.98, 0.92))

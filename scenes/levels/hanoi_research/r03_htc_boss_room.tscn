@@ -1,66 +1,153 @@
-[gd_scene load_steps=13 format=3 uid="uid://dhtcm7bossrm"]
+[gd_scene load_steps=16 format=3 uid="uid://dhtcm7bossrm"]
 
-[ext_resource type="Script" path="res://scenes/levels/m7_boss/m7_boss_room.gd" id="1"]
-[ext_resource type="Texture2D" path="res://scenes/levels/m7_boss/m7_research_vault.png" id="2"]
-[ext_resource type="PackedScene" path="res://scenes/actors/sam/sam.tscn" id="3"]
-[ext_resource type="PackedScene" path="res://scenes/ui/hud/hud.tscn" id="4"]
-[ext_resource type="Script" path="res://scenes/levels/m7_boss/m7_rig.gd" id="5"]
+[ext_resource type="Script" path="res://scenes/levels/htc_boss/htc_boss_room.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/Background/R03/R03_M7_Lab_Storage_Backdrop.png" id="2_bg"]
+[ext_resource type="PackedScene" path="res://scenes/world/prefabs/terrain_polygon.tscn" id="3_terr"]
+[ext_resource type="PackedScene" path="res://scenes/world/platform/platform.tscn" id="4_plat"]
+[ext_resource type="Script" path="res://scenes/levels/htc_boss/htc_scrap_visual.gd" id="5"]
 [ext_resource type="PackedScene" path="res://scenes/combat/hurtbox/hurtbox.tscn" id="6"]
 [ext_resource type="AudioStream" path="res://scenes/levels/m7_boss/m7_impact.wav" id="7"]
 [ext_resource type="PackedScene" path="res://scenes/world/prefabs/room_portal.tscn" id="portal_prefab"]
-
-[sub_resource type="RectangleShape2D" id="Floor"]
-size = Vector2(1280, 100)
-
-[sub_resource type="RectangleShape2D" id="Wall"]
-size = Vector2(80, 960)
+[ext_resource type="Script" path="res://scenes/levels/htc_boss/htc_camera_pickup.gd" id="cam_pickup"]
+[ext_resource type="PackedScene" path="res://scenes/monster/patrol_bot.tscn" id="patrol_bot"]
+[ext_resource type="PackedScene" path="res://scenes/monster/volt_mantis.tscn" id="volt_mantis"]
+[ext_resource type="PackedScene" path="res://scenes/monster/phantom_moth.tscn" id="phantom_moth"]
+[ext_resource type="Texture2D" uid="uid://qxpngkwbge8x" path="res://scenes/levels/hanoi_research/r01_clean_deck.svg" id="rnd_deck"]
+[ext_resource type="Texture2D" uid="uid://c0ags2rvcqi1t" path="res://scenes/levels/hanoi_research/r01_clean_bulkhead.svg" id="rnd_bulkhead"]
+[ext_resource type="Texture2D" uid="uid://c61jla5heawvh" path="res://scenes/levels/hanoi_research/r01_clean_trim.svg" id="rnd_trim"]
 
 [sub_resource type="RectangleShape2D" id="BossHurtbox"]
-size = Vector2(85, 170)
+size = Vector2(384, 282)
 
-[sub_resource type="RectangleShape2D" id="RefugeDeck"]
-size = Vector2(132, 12)
+[sub_resource type="RectangleShape2D" id="CameraShape"]
+size = Vector2(68, 68)
 
-[node name="M7BossRoom" type="Node2D" groups=["bosses"]]
+[sub_resource type="RectangleShape2D" id="ArenaGateShape"]
+size = Vector2(32, 620)
+
+[node name="M7BossRoom" type="Node2D"]
 process_physics_priority = 1
 script = ExtResource("1")
 room_id = "Hanoi_R03_HTC"
-room_title = "R03-B — M7 / HỆ THỐNG ÂM ẢNH"
-camera_bounds = Rect2(0, 0, 1280, 720)
+room_title = "R03-B — KHO LINH KIỆN HTC M7"
+camera_bounds = Rect2(0, 0, 2680, 720)
 
-[node name="Chamber" type="Sprite2D" parent="."]
-z_index = -3
-scale = Vector2(0.76555, 0.785)
-texture = ExtResource("2")
-centered = false
+[node name="Backdrop" type="Node2D" parent="."]
+z_index = -15
 
-[node name="Terrain" type="StaticBody2D" parent="."]
+[node name="BaseFill" type="ColorRect" parent="Backdrop"]
+offset_left = -80.0
+offset_top = -80.0
+offset_right = 2760.0
+offset_bottom = 780.0
+mouse_filter = 2
+color = Color(0.02, 0.04, 0.09, 1)
+
+[node name="LabSprite" type="Sprite2D" parent="Backdrop"]
+texture_filter = 1
+texture_repeat = 2
+position = Vector2(1340, 305)
+scale = Vector2(0.76, 0.76)
+texture = ExtResource("2_bg")
+region_enabled = true
+region_rect = Rect2(0, 0, 3540, 768)
+
+[node name="Terrain" type="Node2D" parent="."]
+
+[node name="Floor" parent="Terrain" instance=ExtResource("3_terr")]
+polygon = PackedVector2Array(0, 590, 2680, 590, 2680, 760, 0, 760)
+fill_color = Color(0.93, 0.96, 0.99, 1)
+border_color = Color(0.24, 0.62, 0.84, 1)
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
+
+[node name="Ceiling" parent="Terrain" instance=ExtResource("3_terr")]
+polygon = PackedVector2Array(0, -60, 2680, -60, 2680, 20, 0, 20)
+fill_color = Color(0.88, 0.92, 0.96, 1)
+border_color = Color(0.26, 0.56, 0.76, 1)
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
+
+[node name="WestWall" parent="Terrain" instance=ExtResource("3_terr")]
+polygon = PackedVector2Array(-60, -60, 0, -60, 0, 760, -60, 760)
+fill_color = Color(0.88, 0.92, 0.96, 1)
+border_color = Color(0.26, 0.56, 0.76, 1)
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
+
+[node name="EastWall" parent="Terrain" instance=ExtResource("3_terr")]
+polygon = PackedVector2Array(2680, -60, 2740, -60, 2740, 760, 2680, 760)
+fill_color = Color(0.88, 0.92, 0.96, 1)
+border_color = Color(0.26, 0.56, 0.76, 1)
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
+
+[node name="Platform_1" parent="Terrain" instance=ExtResource("4_plat")]
+platform_texture = ExtResource("rnd_deck")
+position = Vector2(420, 475)
+size = Vector2(220, 24)
+fill_color = Color(0.88, 0.93, 0.98, 1)
+edge_color = Color(0.24, 0.66, 0.88, 1)
+
+[node name="Platform_2" parent="Terrain" instance=ExtResource("4_plat")]
+platform_texture = ExtResource("rnd_deck")
+position = Vector2(740, 375)
+size = Vector2(240, 24)
+fill_color = Color(0.88, 0.93, 0.98, 1)
+edge_color = Color(0.24, 0.66, 0.88, 1)
+
+[node name="Platform_3" parent="Terrain" instance=ExtResource("4_plat")]
+platform_texture = ExtResource("rnd_deck")
+position = Vector2(1060, 465)
+size = Vector2(220, 24)
+fill_color = Color(0.88, 0.93, 0.98, 1)
+edge_color = Color(0.24, 0.66, 0.88, 1)
+
+[node name="WestRefuge" parent="Terrain" instance=ExtResource("4_plat")]
+platform_texture = ExtResource("rnd_deck")
+position = Vector2(1548, 436)
+size = Vector2(140, 24)
+fill_color = Color(0.88, 0.93, 0.98, 1)
+edge_color = Color(0.24, 0.66, 0.88, 1)
+
+[node name="EastRefuge" parent="Terrain" instance=ExtResource("4_plat")]
+platform_texture = ExtResource("rnd_deck")
+position = Vector2(2532, 436)
+size = Vector2(140, 24)
+fill_color = Color(0.88, 0.93, 0.98, 1)
+edge_color = Color(0.24, 0.66, 0.88, 1)
+
+[node name="ArenaLeftGate" type="StaticBody2D" parent="Terrain"]
+position = Vector2(1384, 300)
 collision_mask = 0
 
-[node name="Floor" type="CollisionShape2D" parent="Terrain"]
-position = Vector2(640, 640)
-shape = SubResource("Floor")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Terrain/ArenaLeftGate"]
+shape = SubResource("ArenaGateShape")
+disabled = true
 
-[node name="WestWall" type="CollisionShape2D" parent="Terrain"]
-position = Vector2(-4, 280)
-shape = SubResource("Wall")
+[node name="Monsters" type="Node2D" parent="."]
 
-[node name="EastWall" type="CollisionShape2D" parent="Terrain"]
-position = Vector2(1284, 280)
-shape = SubResource("Wall")
+[node name="PatrolBot_1" parent="Monsters" instance=ExtResource("patrol_bot")]
+position = Vector2(580, 576)
+patrol_distance = 160.0
 
-[node name="WestRefuge" type="CollisionShape2D" parent="Terrain"]
-position = Vector2(148, 436)
-shape = SubResource("RefugeDeck")
-one_way_collision = true
+[node name="VoltMantis_1" parent="Monsters" instance=ExtResource("volt_mantis")]
+position = Vector2(740, 350)
+patrol_distance = 90.0
 
-[node name="EastRefuge" type="CollisionShape2D" parent="Terrain"]
-position = Vector2(1132, 436)
-shape = SubResource("RefugeDeck")
-one_way_collision = true
+[node name="PhantomMoth_1" parent="Monsters" instance=ExtResource("phantom_moth")]
+position = Vector2(1080, 330)
+
+[node name="CameraPickup" type="Area2D" parent="."]
+position = Vector2(2440, 540)
+script = ExtResource("cam_pickup")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="CameraPickup"]
+shape = SubResource("CameraShape")
 
 [node name="Boss" type="Node2D" parent="."]
-position = Vector2(680, 590)
+visible = false
+position = Vector2(2080, 590)
 z_index = 1
 
 [node name="Rig" type="Node2D" parent="Boss"]
@@ -71,34 +158,26 @@ stream = ExtResource("7")
 volume_db = -7.0
 
 [node name="Hurtbox" parent="Boss" node_paths=PackedStringArray("receiver") instance=ExtResource("6")]
-position = Vector2(0, -89)
+position = Vector2(0, -141)
 receiver = NodePath("../..")
 pogo_enabled = false
 
 [node name="CollisionShape2D" parent="Boss/Hurtbox" index="0"]
 shape = SubResource("BossHurtbox")
 
-[node name="Sam" parent="." instance=ExtResource("3")]
-z_index = 2
-position = Vector2(480, 534)
-respawn_position = Vector2(480, 534)
-
-[node name="HUD" parent="." node_paths=PackedStringArray("player") instance=ExtResource("4")]
-player = NodePath("../Sam")
-
 [node name="Spawns" type="Node2D" parent="."]
 
 [node name="default" type="Marker2D" parent="Spawns"]
-position = Vector2(480, 534)
+position = Vector2(140, 534)
 
 [node name="from_r03" type="Marker2D" parent="Spawns"]
-position = Vector2(480, 534)
+position = Vector2(140, 534)
 
 [node name="Portals" type="Node2D" parent="."]
 
 [node name="Portal_To_R03" parent="Portals" instance=ExtResource("portal_prefab")]
-position = Vector2(56, 510)
-size = Vector2(60, 160)
+position = Vector2(46, 500)
+size = Vector2(72, 180)
 target_room = "Hanoi_R03"
 entry_marker = "from_htc"
 

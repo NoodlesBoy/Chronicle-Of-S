@@ -17,6 +17,11 @@ var state: int = 0 # 0=Patrol, 1=Lunge, 2=Stunned, 3=Dead
 var stun_timer: float = 0.0
 var lunge_timer: float = 0.0
 var lunge_cooldown: float = 0.0
+var _knockback_left: float = 0.0
+var _knockback_vel_x: float = 0.0
+var _player_ref: Node2D = null
+var _ray_query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.new()
+var _redraw_accum: float = 0.0
 
 @onready var hurtbox: Area2D = $Hurtbox
 @onready var hitbox: Area2D = $Hitbox
@@ -29,6 +34,8 @@ func _ready() -> void:
 	add_to_group("enemies")
 	current_hp = max_hp
 	start_x = global_position.x
+	_ray_query.collision_mask = 1
+	_ray_query.exclude = [get_rid()]
 	if hitbox:
 		hitbox.body_entered.connect(_on_hitbox_body_entered)
 
@@ -41,6 +48,15 @@ func _physics_process(delta: float) -> void:
 	if lunge_cooldown > 0.0:
 		lunge_cooldown -= delta
 
+	if _knockback_left > 0.0:
+		_knockback_left = maxf(0.0, _knockback_left - delta)
+		velocity.x = _knockback_vel_x
+		_knockback_vel_x = move_toward(_knockback_vel_x, 0.0, 1200.0 * delta)
+		move_and_slide()
+		start_x = global_position.x
+		queue_redraw()
+		return
+
 	match state:
 		0: # Patrol
 			velocity.x = facing * patrol_speed
@@ -48,12 +64,12 @@ func _physics_process(delta: float) -> void:
 				facing = -facing
 				velocity.x = facing * patrol_speed
 
-			# Detect Sam in front within 180px
-			var players = get_tree().get_nodes_in_group("player")
-			if players.size() > 0 and lunge_cooldown <= 0.0:
-				var p = players[0]
-				var dx = p.global_position.x - global_position.x
-				if signf(dx) == facing and absf(dx) < 180.0 and absf(p.global_position.y - global_position.y) < 50.0 and _has_ground_ahead(facing):
+			# Detect Sam in front within 180px (cached player ref)
+			if not is_instance_valid(_player_ref):
+				_player_ref = get_tree().get_first_node_in_group("player") as Node2D
+			if is_instance_valid(_player_ref) and lunge_cooldown <= 0.0:
+				var dx := _player_ref.global_position.x - global_position.x
+				if signf(dx) == facing and absf(dx) < 180.0 and absf(_player_ref.global_position.y - global_position.y) < 50.0 and _has_ground_ahead(facing):
 					state = 1
 					lunge_timer = 0.45
 					velocity.x = facing * lunge_speed
@@ -76,7 +92,10 @@ func _physics_process(delta: float) -> void:
 				state = 0
 
 	move_and_slide()
-	queue_redraw()
+	_redraw_accum += delta
+	if _redraw_accum >= 0.05:
+		_redraw_accum = 0.0
+		queue_redraw()
 
 
 func _has_ground_ahead(check_facing: float) -> bool:
@@ -84,13 +103,9 @@ func _has_ground_ahead(check_facing: float) -> bool:
 	if space == null:
 		return true
 	var probe_x := global_position.x + check_facing * 20.0
-	var query := PhysicsRayQueryParameters2D.create(
-		Vector2(probe_x, global_position.y - 6.0),
-		Vector2(probe_x, global_position.y + 26.0),
-		1,
-		[get_rid()]
-	)
-	var hit := space.intersect_ray(query)
+	_ray_query.from = Vector2(probe_x, global_position.y - 6.0)
+	_ray_query.to = Vector2(probe_x, global_position.y + 26.0)
+	var hit := space.intersect_ray(_ray_query)
 	return not hit.is_empty()
 
 func is_dead() -> bool:
@@ -121,7 +136,7 @@ func apply_electric_stun(duration: float = 2.0) -> void:
 	tw.tween_property(self, "modulate", Color(0.3, 0.9, 1.8, 1.0), 0.1)
 	tw.tween_property(self, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.15)
 
-func take_hit(damage: float, _hit_dir: Vector2) -> void:
+func take_hit(damage: float, hit_dir: Vector2) -> void:
 	if state == 3: return
 
 	current_hp -= damage
@@ -132,6 +147,12 @@ func take_hit(damage: float, _hit_dir: Vector2) -> void:
 
 	if current_hp <= 0.0:
 		die()
+		return
+	var kb_dir := signf(hit_dir.x) if absf(hit_dir.x) > 0.01 else -facing
+	var mult := 1.35 if damage >= 5.0 else (1.15 if damage >= 3.0 else 1.0)
+	_knockback_vel_x = kb_dir * 230.0 * mult
+	_knockback_left = 0.18
+	velocity.y = minf(velocity.y, -80.0 * mult)
 
 func take_damage(dmg: float) -> void:
 	take_hit(dmg, Vector2(-facing, 0.0))
@@ -147,14 +168,6 @@ func die() -> void:
 	if gm:
 		if not set_meta_on_defeat.is_empty():
 			gm.set_meta(set_meta_on_defeat, true)
-			if set_meta_on_defeat == "r07_practice_crab_defeated" and not bool(gm.get_meta("r07_soft_barrier_cut", false)):
-				gm.has_ultimate_core = true
-				gm.max_ultimate_cells = maxi(1, int(gm.max_ultimate_cells))
-				gm.set_meta("has_ultimate_core", true)
-				if gm.has_method("fill_ultimate_full"):
-					gm.call("fill_ultimate_full")
-		if gm.has_method("spawn_golden_essence_orbs"):
-			gm.spawn_golden_essence_orbs(global_position, 3)
 
 	var tw = create_tween()
 	tw.tween_property(self, "scale", Vector2(1.3, 0.4), 0.15)

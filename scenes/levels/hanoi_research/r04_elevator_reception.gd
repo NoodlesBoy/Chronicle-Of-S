@@ -5,6 +5,7 @@ extends Node2D
 ## Giếng thang máy tiếp nối từ R03 lên sàn R04, nằm an toàn trên nền sàn vững chãi
 
 var _time: float = 0.0
+var _redraw_accum: float = 0.0
 
 func _ready() -> void:
 	z_index = -2
@@ -12,7 +13,10 @@ func _ready() -> void:
 
 func _process(dt: float) -> void:
 	_time += dt
-	queue_redraw()
+	_redraw_accum += dt
+	if _redraw_accum >= 0.05:
+		_redraw_accum = 0.0
+		queue_redraw()
 
 func _draw() -> void:
 	var shaft_w: float = 72.0

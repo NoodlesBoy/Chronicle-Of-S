@@ -37,6 +37,10 @@ func show_region_title(title: String, play_secret_chime: bool = false) -> void:
 	set_process(true)
 	if play_secret_chime:
 		_play_secret_discovery_chime()
+	elif "Viện" in _title_text or "HÀ NỘI" in _title_text.to_upper():
+		var gm := get_node_or_null("/root/GameManager")
+		if gm != null and gm.has_method("play_sfx"):
+			gm.call("play_sfx", "map_reveal_lab", 0.0)
 	if is_instance_valid(_canvas):
 		_canvas.queue_redraw()
 

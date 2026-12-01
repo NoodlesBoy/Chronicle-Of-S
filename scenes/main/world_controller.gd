@@ -9,9 +9,9 @@ const ROOM_PATHS := {
 	"Hanoi_R02": "res://scenes/levels/hanoi_research/r02_analysis_lab.tscn",
 	"Hanoi_R02_Secret": "res://scenes/levels/hanoi_research/r02_secret_archive.tscn",
 	"Hanoi_R03": "res://scenes/levels/hanoi_research/r03_data_core.tscn",
-	"Hanoi_R03_HTC": "res://scenes/levels/m7_boss/m7_boss_room.tscn",
-	"R03_HTC": "res://scenes/levels/m7_boss/m7_boss_room.tscn",
-	"M7_Boss": "res://scenes/levels/m7_boss/m7_boss_room.tscn",
+	"Hanoi_R03_HTC": "res://scenes/levels/hanoi_research/r03_htc_boss_room.tscn",
+	"R03_HTC": "res://scenes/levels/hanoi_research/r03_htc_boss_room.tscn",
+	"M7_Boss": "res://scenes/levels/hanoi_research/r03_htc_boss_room.tscn",
 	"Hanoi_R04": "res://scenes/levels/hanoi_research/r04_advanced_testing.tscn",
 	"Hanoi_R05": "res://scenes/levels/hanoi_research/r05_deployment_arena.tscn",
 	"Hanoi_R06": "res://scenes/levels/hanoi_research/r06_transfer_shaft.tscn",
@@ -27,9 +27,8 @@ const ROOM_PATHS := {
 }
 # Explicit registrations must survive cache eviction (standalone room previews).
 var custom_room_scenes := {}
-# Four-room bound avoids reparsing the measured main-room tour after each eviction.
-# PackedScene resources only: every entry still instantiates fresh enemy/checkpoint state.
-const ROOM_CACHE_LIMIT := 6
+# Keep current + previous room cached (1 on Web) so backtracking is instant without pinning 6 rooms in RAM/VRAM.
+const ROOM_CACHE_LIMIT := 2
 var _room_scene_cache: Dictionary = {}
 var _progression_ref: Node
 var progression: Node:
@@ -52,12 +51,15 @@ var debug_view := false
 
 func _ready() -> void:
 	add_to_group("world_controller")
+	if OS.has_feature("web"):
+		Engine.max_physics_steps_per_frame = 4
+		call_deferred("_warmup_web_shaders")
 	var mb1_uid := ResourceUID.text_to_id("uid://c7m8b1x2r9q4k")
 	if mb1_uid != ResourceUID.INVALID_ID and not ResourceUID.has_id(mb1_uid):
 		ResourceUID.add_id(mb1_uid, "res://scenes/levels/mini_boss_1/mini_boss_1.tscn")
 	var htc_uid := ResourceUID.text_to_id("uid://dhtcm7bossrm")
 	if htc_uid != ResourceUID.INVALID_ID and not ResourceUID.has_id(htc_uid):
-		ResourceUID.add_id(htc_uid, "res://scenes/levels/m7_boss/m7_boss_room.tscn")
+		ResourceUID.add_id(htc_uid, "res://scenes/levels/hanoi_research/r03_htc_boss_room.tscn")
 	MetSys.set_save_data()
 	player.respawned.connect(func(): camera.snap_to_target(player.global_position))
 	var start_room := str(get_tree().get_meta("opening_start_room", "Hanoi_R01"))
@@ -73,6 +75,62 @@ func _ready() -> void:
 	if not ROOM_PATHS.has(start_room) and not custom_room_scenes.has(start_room):
 		start_room = "Hanoi_R01"
 	load_room(start_room)
+
+func _warmup_web_shaders() -> void:
+	# Pre-render tiny 2x2 in-viewport quads inside a hidden-alpha CanvasLayer so WebGL2 actually
+	# compiles every gameplay/VFX shader at boot (offscreen positions like -99999 get frustum-culled
+	# and never trigger compilation).
+	var shader_paths := [
+		"res://scenes/combat/nail/clean_crescent.gdshader",
+		"res://scenes/combat/nail/flow_impact.gdshader",
+		"res://scenes/combat/nail/horizontal_slash.gdshader",
+		"res://scenes/vfx/dash_ghost.gdshader",
+		"res://scenes/vfx/hit_flash.gdshader",
+		"res://scenes/vfx/environment/map_surface_activity.gdshader",
+		"res://scenes/vfx/environment/lab_mist.gdshader",
+		"res://scenes/vfx/environment/lab_shafts.gdshader",
+		"res://scenes/vfx/environment/lab_spill.gdshader",
+		"res://scenes/vfx/environment/ground_wisp.gdshader",
+		"res://scenes/vfx/environment/flow_vfx_flipbook.gdshader",
+		"res://scenes/vfx/particles/soft_wisp.gdshader",
+		"res://scenes/vfx/particles/dash_dust_palette.gdshader",
+		"res://scenes/vfx/particles/thruster_palette.gdshader",
+		"res://scenes/levels/hanoi_research/r01_parallax.gdshader",
+		"res://scenes/levels/hanoi_research/r03_parallax.gdshader",
+		"res://scenes/levels/htc_boss/scrap_tint.gdshader",
+		"res://scenes/actors/sam/sam_sprite.gdshader",
+	]
+	var layer := CanvasLayer.new()
+	layer.name = "WebShaderWarmupLayer"
+	layer.layer = -100
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(layer)
+	for path in shader_paths:
+		if not ResourceLoader.exists(path):
+			continue
+		var rect := ColorRect.new()
+		rect.position = Vector2(2.0, 2.0)
+		rect.size = Vector2(2.0, 2.0)
+		rect.modulate = Color(1.0, 1.0, 1.0, 0.005)
+		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var mat := ShaderMaterial.new()
+		mat.shader = load(path) as Shader
+		rect.material = mat
+		layer.add_child(rect)
+	# Also warm up WebGL2 GPUParticles2D transform-feedback pipeline once at boot
+	var gpu_p := GPUParticles2D.new()
+	gpu_p.position = Vector2(4.0, 4.0)
+	gpu_p.amount = 1
+	gpu_p.lifetime = 0.08
+	gpu_p.one_shot = true
+	gpu_p.modulate = Color(1.0, 1.0, 1.0, 0.005)
+	gpu_p.process_material = ParticleProcessMaterial.new()
+	gpu_p.emitting = true
+	layer.add_child(gpu_p)
+	for _i in range(3):
+		await get_tree().process_frame
+	if is_instance_valid(layer):
+		layer.queue_free()
 
 func _physics_process(dt: float) -> void:
 	if transition_cooldown > 0.0:
@@ -194,7 +252,8 @@ func return_from_skill_trial(room_id: String, return_pos: Vector2) -> void:
 func _cache_room_scene(id: String, packed: PackedScene) -> void:
 	_room_scene_cache.erase(id)
 	_room_scene_cache[id] = packed
-	while _room_scene_cache.size() > ROOM_CACHE_LIMIT:
+	var cap := 1 if OS.has_feature("web") else ROOM_CACHE_LIMIT
+	while _room_scene_cache.size() > cap:
 		_room_scene_cache.erase(_room_scene_cache.keys()[0])
 
 func _resolve_room_scene(id: String) -> PackedScene:
@@ -233,6 +292,9 @@ func load_room(id: String, entry := "default", travel_info := {}) -> void:
 	current_room = room_scene.instantiate()
 	current_room_id = id
 	progression.current_room_id = id
+	if "visited_rooms" in progression:
+		var vr: Dictionary = progression.get("visited_rooms")
+		vr[id] = true
 	if not id.begins_with("Trial_") and progression.has_method("clear_trial_temp_skills"):
 		progression.clear_trial_temp_skills()
 	$RoomContainer.add_child(current_room)
@@ -271,6 +333,9 @@ func load_room(id: String, entry := "default", travel_info := {}) -> void:
 	camera.snap_to_target(player.global_position)
 	transition_cooldown = 0.7
 	hud.get_node("Margin/Rows/Title").text = current_room.room_title + "  /  NINE SOLS SAM"
+	if hud.has_method("set_gameplay_hud_visible"):
+		var hud_unlocked := id != "Hanoi_R01" or bool(progression.get_meta("hud_unlocked", false)) or bool(progression.get_meta("s1_intro_shown", false)) or bool(progression.get_meta("s1_color_unlocked", false))
+		hud.call("set_gameplay_hud_visible", hud_unlocked)
 	_check_and_trigger_major_region_banner(id, current_room)
 	if progression != null and progression.has_method("update_room_bgm"):
 		progression.call("update_room_bgm", id, current_room.scene_file_path)
@@ -282,7 +347,7 @@ func load_room(id: String, entry := "default", travel_info := {}) -> void:
 	else:
 		MetSys.save_data.explore_cell(map_cells[0])
 	if arrival.is_empty():
-		progression.notice.emit("K/V: Parry · J/C: Chém (giữ để tụ lực) · U/I: Cung · H/Q: Bình thuốc · Phím 7: Opening")
+		progression.notice.emit("K/V: Parry · J/C: Chém (giữ để tụ lực) · U/I: Cung · F: Hồi máu Qi · Phím 7: Opening")
 
 func _resolve_major_region(id: String, room_node: Node) -> Dictionary:
 	if is_instance_valid(room_node):
@@ -298,15 +363,17 @@ func _resolve_major_region(id: String, room_node: Node) -> Dictionary:
 	if id.begins_with("Danang_") or "/danang_coastal/" in scene_path:
 		return {"id": "DANANG_COAST", "title": "Đà Nẵng · Bờ Biển & Cầu Rồng"}
 	if id == "Hanoi_R02_Secret" or scene_path.ends_with("/r02_secret_archive.tscn"):
-		return {"id": "HANOI_R02_SECRET", "title": "Hà Nội RND Center\nKhu vực ẩn"}
+		return {"id": "HANOI_R02_SECRET", "title": "Hà Nội R&D Center\nKhu vực ẩn"}
 	if (
 		id.begins_with("Hanoi_")
 		or id in ["Mini_Boss_1", "MiniBoss1", "R03_HTC", "M7_Boss"]
 		or "/hanoi_research/" in scene_path
 		or "/mini_boss_1/" in scene_path
 		or "/m7_boss/" in scene_path
+		or "/htc_boss/" in scene_path
+		or "r03_htc_boss_room" in scene_path
 	):
-		return {"id": "HANOI_RND", "title": "Hà Nội RND Center"}
+		return {"id": "HANOI_RND", "title": "Hà Nội R&D Center"}
 	return {"id": "", "title": ""}
 
 func _check_and_trigger_major_region_banner(id: String, room_node: Node) -> void:

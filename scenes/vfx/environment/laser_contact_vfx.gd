@@ -1,4 +1,5 @@
 extends RefCounted
+const Brush := preload("res://scenes/vfx/brush_stroke.gd")
 const STYLE := preload("res://assets/vfx/world/polished_world.tres")
 
 static func filaments(size: Vector2, clock: float) -> Array[PackedVector2Array]:
@@ -6,7 +7,7 @@ static func filaments(size: Vector2, clock: float) -> Array[PackedVector2Array]:
 	var axis := Vector2.DOWN if size.y >= size.x else Vector2.RIGHT
 	var cross := axis.orthogonal()
 	var half := maxf(size.x,size.y)*0.5
-	var span := minf(24.0,half*0.32)
+	var span := minf(34.0,half*0.42)
 	for direction in [-1.0,1.0]:
 		var inward: Vector2 = -axis*direction
 		var anchor: Vector2 = axis*(half-minf(10.0,half*0.2))*direction
@@ -25,15 +26,24 @@ static func filaments(size: Vector2, clock: float) -> Array[PackedVector2Array]:
 static func draw_contacts(canvas: CanvasItem,size: Vector2,clock: float,tint: Color) -> void:
 	var gain: float = STYLE.laser_contact_gain
 	if gain <= 0.0: return
-	var index := 0
-	for pts in filaments(size,clock):
-		var pulse := 0.75+0.25*sin(clock*19.0+float(index)*1.8)
-		var previous: Vector2 = pts[0]
-		for segment in range(1,9):
-			var t := float(segment)/8.0
-			var point: Vector2 = pts[0].bezier_interpolate(pts[1],pts[2],pts[3],t)
-			var fade := (1.0-t*0.78)*gain*pulse
-			canvas.draw_line(previous,point,Color(tint,fade*0.07),lerpf(3.2,1.4,t),true)
-			canvas.draw_line(previous,point,Color(0.79,0.96,1.0,fade*0.8),lerpf(1.0,0.25,t),true)
-			previous = point
-		index += 1
+	var axis := Vector2.DOWN if size.y >= size.x else Vector2.RIGHT
+	var paths := filaments(size, clock)
+	var reach := minf(maxf(size.x, size.y) * 0.19, 30.0)
+	var span := minf(size.x, size.y) * 1.74
+	for i in 2:
+		var outward := -axis if i == 0 else axis
+		var anchor := paths[i * 3][0] + outward * 1.5
+		var pulse := 0.94 + 0.06 * sin(clock * 16.0 + i * 2.1)
+		Brush.flare(canvas, anchor, outward, reach * pulse, span * pulse,
+			tint, gain * pulse * 1.48)
+
+static func draw_cooldown(canvas: CanvasItem, size: Vector2, elapsed: float, tint: Color) -> void:
+	var gain: float = (1.0 - smoothstep(0.0, 0.18, elapsed)) * STYLE.laser_contact_gain
+	if gain <= 0.0:
+		return
+	var axis := Vector2.DOWN if size.y >= size.x else Vector2.RIGHT
+	var half := maxf(size.x, size.y) * 0.5
+	for i in 2:
+		var outward := axis if i == 0 else -axis
+		var anchor := outward * (half - minf(10.0, half * 0.2))
+		Brush.flare(canvas, anchor, outward, minf(half * 0.30, 17.0), 15.0, tint, gain * 1.35)

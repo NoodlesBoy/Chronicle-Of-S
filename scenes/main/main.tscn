@@ -7,7 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/touch/touch_controls.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://scenes/ui/settings/settings_menu.tscn" id="6"]
 [ext_resource type="Script" path="res://scenes/ui/hud/text_overlay.gd" id="text_overlay"]
-[ext_resource type="Script" path="res://scenes/ui/world_map.gd" id="world_map"]
+[ext_resource type="Script" path="res://scenes/ui/minimap/map_tracker_menu.gd" id="world_map"]
 [node name="Game" type="Node"]
 script = ExtResource("1")
 [node name="RoomContainer" type="Node2D" parent="."]
@@ -27,7 +27,7 @@ camera = NodePath("../../CameraRig/FollowCamera")
 [node name="TouchControls" parent="." instance=ExtResource("5")]
 [node name="WorldMap" type="CanvasLayer" parent="UI"]
 process_mode = 3
-layer = 24
+layer = 40
 visible = false
 script = ExtResource("world_map")
 [node name="SettingsMenu" parent="." instance=ExtResource("6")]
@@ -61,7 +61,7 @@ text = "Trial ▾"
 layout_mode = 2
 custom_minimum_size = Vector2(150, 36)
 flat = false
-text = "Ha Noi RND ▾"
+text = "Ha Noi R&D ▾"
 
 [node name="DanangGroupBtn" type="MenuButton" parent="RoomNavigation/Buttons"]
 layout_mode = 2

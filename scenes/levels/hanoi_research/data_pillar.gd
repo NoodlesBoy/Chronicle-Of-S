@@ -14,6 +14,9 @@ var _stand_still_time: float = 0.0
 var _last_charge_tick: int = 0
 var _player_inside: Node2D = null
 var _pulse_time: float = 0.0
+var _redraw_accum: float = 0.0
+var _label_node: Label = null
+var _last_label_text: String = ""
 
 func _ready() -> void:
 	collision_layer = 0
@@ -37,17 +40,24 @@ func _ready() -> void:
 func _process(dt: float) -> void:
 	_pulse_time += dt
 	if Engine.is_editor_hint():
-		queue_redraw()
+		_redraw_accum += dt
+		if _redraw_accum >= 0.066:
+			_redraw_accum = 0.0
+			queue_redraw()
 		return
 
 	if _cooldown_left > 0.0:
 		_cooldown_left = maxf(0.0, _cooldown_left - dt)
 		_stand_still_time = 0.0
 		_refresh_label()
-		queue_redraw()
+		_redraw_accum += dt
+		if _redraw_accum >= 0.066:
+			_redraw_accum = 0.0
+			queue_redraw()
 		return
 
-	if is_instance_valid(_player_inside):
+	var charging := is_instance_valid(_player_inside)
+	if charging:
 		var vel := Vector2.ZERO
 		if "velocity" in _player_inside:
 			vel = _player_inside.get("velocity") as Vector2
@@ -71,7 +81,11 @@ func _process(dt: float) -> void:
 		_last_charge_tick = 0
 
 	_refresh_label()
-	queue_redraw()
+	_redraw_accum += dt
+	var step := 0.033 if charging else 0.066
+	if _redraw_accum >= step:
+		_redraw_accum = 0.0
+		queue_redraw()
 
 func _on_body_entered(body: Node2D) -> void:
 	if not body.is_in_group("player"):
@@ -98,8 +112,6 @@ func _trigger_full_heal(player: Node2D) -> void:
 	_cooldown_left = cooldown_duration
 	if player.has_method("heal"):
 		player.call("heal", 999)
-	if "pipe_charges" in player and "max_pipe_charges" in player:
-		player.set("pipe_charges", int(player.get("max_pipe_charges")))
 
 	var vfx := Node2D.new()
 	vfx.set_script(SAM_HEAL_VFX)
@@ -120,24 +132,31 @@ func _trigger_full_heal(player: Node2D) -> void:
 	queue_redraw()
 
 func _refresh_label() -> void:
-	var lbl := get_node_or_null("TitleLabel") as Label
-	if lbl == null:
-		lbl = get_node_or_null("Label") as Label
-	if lbl == null:
-		return
-	lbl.position = Vector2(-95.0, -165.0)
-	lbl.size = Vector2(190.0, 32.0)
-	lbl.add_theme_font_size_override("font_size", 12)
+	if not is_instance_valid(_label_node):
+		_label_node = get_node_or_null("TitleLabel") as Label
+		if _label_node == null:
+			_label_node = get_node_or_null("Label") as Label
+		if _label_node == null:
+			return
+		_label_node.position = Vector2(-95.0, -165.0)
+		_label_node.size = Vector2(190.0, 32.0)
+		_label_node.add_theme_font_size_override("font_size", 12)
 
+	var next_text: String
+	var next_col: Color
 	if _cooldown_left > 0.0:
-		lbl.text = "Lu Hồi Máu (Nạp: %ds)" % int(ceil(_cooldown_left))
-		lbl.modulate = Color(1.0, 0.72, 0.35, 0.95)
+		next_text = "Lu Hồi Máu (Nạp: %ds)" % int(ceil(_cooldown_left))
+		next_col = Color(1.0, 0.72, 0.35, 0.95)
 	elif is_instance_valid(_player_inside):
-		lbl.text = "Đang hồi phục: %.1fs / %.0fs" % [_stand_still_time, stand_still_duration]
-		lbl.modulate = Color(0.4, 1.0, 0.75, 1.0)
+		next_text = "Đang hồi phục: %.1fs / %.0fs" % [_stand_still_time, stand_still_duration]
+		next_col = Color(0.4, 1.0, 0.75, 1.0)
 	else:
-		lbl.text = "Lu Hồi Máu (Đứng yên 3s)"
-		lbl.modulate = Color(0.45, 0.95, 0.88, 0.95)
+		next_text = "Lu Hồi Máu (Đứng yên 3s)"
+		next_col = Color(0.45, 0.95, 0.88, 0.95)
+	if next_text != _last_label_text:
+		_last_label_text = next_text
+		_label_node.text = next_text
+		_label_node.modulate = next_col
 
 func _draw() -> void:
 	var pulse: float = 0.70 + 0.30 * sin(_pulse_time * 3.8)

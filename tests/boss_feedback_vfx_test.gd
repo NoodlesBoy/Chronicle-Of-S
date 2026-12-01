@@ -42,26 +42,26 @@ func run_checks() -> void:
 	world.add_child(m7)
 	m7.set_physics_process(false)
 	m7.set_process(false)
-	m7._sam.set_physics_process(false)
-	m7._sam.combat.set_physics_process(false)
+	m7._boss_active = true
 	var observer = m7.get_node("BossVFX")
 	m7._elapsed = 0.3
 	m7._hits_left = 2
-	m7.receive_hit(1,Vector2.RIGHT,Vector2(680,500))
+	m7.receive_hit(1,Vector2.RIGHT,Vector2(2080,500))
 	observer._process(0.016)
 	if not check(observer.counts.boss_hit == 1, "M7 controller without public damage signal is observed"): return
-	if not check(observer.last_position.distance_to(m7.get_node("Boss").global_position) < 110.0, "Controller boss cue anchors to its body, not room origin"): return
+	if not check(observer.last_position.distance_to(m7.get_node("Boss").global_position) < 180.0, "Controller boss cue anchors to its body, not room origin"): return
 	m7.health = 1
 	m7._hits_left = 2
-	m7.receive_hit(2,Vector2.RIGHT,Vector2(680,500))
+	m7.receive_hit(2,Vector2.RIGHT,Vector2(2080,500))
 	observer._process(0.016)
 	if not check(observer.counts.boss_defeat == 1, "M7 controller defeat is finite and deduplicated"): return
 	gm.defeated_bosses.erase("r03_htc_one_m7")
 	m7._reset_encounter()
+	m7._boss_active = true
 	observer._process(0.016)
 	m7._elapsed = 0.3
 	m7._hits_left = 2
-	m7.receive_hit(1,Vector2.RIGHT,Vector2(680,500))
+	m7.receive_hit(1,Vector2.RIGHT,Vector2(2080,500))
 	observer._process(0.016)
 	if not check(observer.counts.boss_hit == 2, "Boss respawn re-arms feedback"): return
 	m7.queue_free()

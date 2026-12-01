@@ -7,6 +7,8 @@ const LAB := preload("res://scenes/vfx/environment/lab_atmosphere.tscn")
 const RESPONSE := preload("res://scenes/vfx/environment/room_response_vfx.gd")
 const ATMOSPHERE := preload("res://scenes/vfx/environment/map_atmosphere.gd")
 @export var enabled := true
+@export var electrical_accents_enabled := false
+const ARC_LAYER := 2
 var _room: Node
 var _effects: Node2D
 var _electrical: Node2D
@@ -37,7 +39,8 @@ func sync_room() -> void:
 		_clear()
 		_room = null
 		return
-	if _room == room and is_instance_valid(_effects) and _effects.is_inside_tree(): return
+	if _room == room and is_instance_valid(_effects) and _effects.is_inside_tree() \
+			and is_instance_valid(_electrical) == electrical_accents_enabled: return
 	_clear()
 	_room = room
 	_effects = Node2D.new()
@@ -50,7 +53,7 @@ func sync_room() -> void:
 		zone.name = item["name"]
 		zone.position = item["origin"]
 		zone.style = profile
-		zone.layers = item["layers"]
+		zone.layers = item["layers"] if electrical_accents_enabled else (int(item["layers"]) & ~ARC_LAYER)
 		zone.phase_offset = float(index)*0.73
 		zone.area = Rect2(-10,-500,float(item["span"]),500)
 		zone.floor_mist_enabled = item["floor"]
@@ -59,11 +62,12 @@ func sync_room() -> void:
 		zone.dust_source = Vector2(minf(float(item["span"])*0.5,400.0),float(item["ceiling"])+2)
 		_effects.add_child(zone)
 		index += 1
-	_electrical = Node2D.new()
-	_electrical.set_script(ELECTRICAL)
-	_electrical.name = "ElectricalAccents"
-	room.add_child(_electrical)
-	_electrical.bind_room(room,LAYOUTS.ROOMS[id])
+	if electrical_accents_enabled:
+		_electrical = Node2D.new()
+		_electrical.set_script(ELECTRICAL)
+		_electrical.name = "ElectricalAccents"
+		room.add_child(_electrical)
+		_electrical.bind_room(room,LAYOUTS.ROOMS[id])
 	if id == "Hanoi_R02" and not room.has_node("LabAtmosphere"):
 		_lab = LAB.instantiate()
 		_lab.name = "LabAtmosphere"

@@ -134,8 +134,8 @@ var _active_dialogue_box: CanvasLayer
 var busy: bool = false
 var greeted_this_visit: bool = false
 var anim_time: float = 0.0
-var base_sprite_y: float = -43.0
-var base_sprite_scale: Vector2 = Vector2(0.0928, 0.0928)
+var base_sprite_y: float = -60.2
+var base_sprite_scale: Vector2 = Vector2(0.12992, 0.12992)
 
 func _ready() -> void:
 	if has_node("Sprite2D"):
@@ -163,7 +163,7 @@ func _process(dt: float) -> void:
 	if has_node("Sprite2D"):
 		var breathe := sin(anim_time * 3.2) * 0.018
 		$Sprite2D.scale = Vector2(base_sprite_scale.x * (1.0 - breathe * 0.4), base_sprite_scale.y * (1.0 + breathe))
-		$Sprite2D.position.y = base_sprite_y - breathe * 43.0
+		$Sprite2D.position.y = base_sprite_y - breathe * absf(base_sprite_y)
 		if is_instance_valid(player):
 			$Sprite2D.flip_h = player.global_position.x > global_position.x + 12.0
 

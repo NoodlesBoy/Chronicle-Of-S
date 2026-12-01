@@ -11,6 +11,8 @@ var current_hp: float = 22.0
 var shoot_timer: float = 0.0
 var is_dead := false
 var _touch_cooldown := 0.0
+var _player_ref: Node2D = null
+var _redraw_accum: float = 0.0
 
 @onready var hurtbox: Area2D = $Hurtbox
 
@@ -40,7 +42,10 @@ func _physics_process(delta: float) -> void:
 	if shoot_timer <= 0.0:
 		shoot_timer = fire_interval
 		_shoot_cannon_ball()
-	queue_redraw()
+	_redraw_accum += delta
+	if _redraw_accum >= 0.10:
+		_redraw_accum = 0.0
+		queue_redraw()
 
 func _on_touch_player(b: Node2D) -> void:
 	if is_dead or _touch_cooldown > 0.0:
@@ -56,11 +61,11 @@ func _on_touch_player(b: Node2D) -> void:
 			b.take_damage(1)
 
 func _shoot_cannon_ball() -> void:
-	var players = get_tree().get_nodes_in_group("player")
+	if not is_instance_valid(_player_ref):
+		_player_ref = get_tree().get_first_node_in_group("player") as Node2D
 	var dir = shoot_direction.normalized()
-	if players.size() > 0:
-		var p = players[0]
-		dir = (p.global_position - global_position).normalized()
+	if is_instance_valid(_player_ref):
+		dir = (_player_ref.global_position - global_position).normalized()
 		dir.y -= 0.35 # Arc upwards
 
 	var ball = CannonBullet.new()
@@ -84,9 +89,6 @@ func take_damage(dmg: float) -> void:
 func die() -> void:
 	is_dead = true
 	defeated.emit()
-	var gm = get_node_or_null("/root/GameManager")
-	if gm and gm.has_method("spawn_golden_essence_orbs"):
-		gm.spawn_golden_essence_orbs(global_position, 3)
 
 	var tw = create_tween()
 	tw.tween_property(self, "scale", Vector2(0.2, 0.2), 0.15)

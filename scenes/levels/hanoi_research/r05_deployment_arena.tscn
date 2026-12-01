@@ -1,5 +1,9 @@
 [gd_scene format=3 uid="uid://oucbak6hvexk"]
 
+[ext_resource type="Texture2D" path="res://assets/Background/HanoiFoundry/r05.png" id="foundry_art"]
+[ext_resource type="Script" path="res://scenes/levels/hanoi_research/rnd_observation_bays.gd" id="rnd_bays"]
+[ext_resource type="Texture2D" path="res://scenes/levels/hanoi_research/rnd_bulkhead.svg" id="rnd_bulkhead"]
+[ext_resource type="Texture2D" path="res://scenes/levels/hanoi_research/rnd_trim.svg" id="rnd_trim"]
 [ext_resource type="Script" path="res://scenes/levels/hanoi_research/hanoi_room_controller.gd" id="1"]
 [ext_resource type="Texture2D" uid="uid://m3op2cfmiu6" path="res://assets/Background/R01/R01_Background_FAR.png" id="2_tmnd8"]
 [ext_resource type="PackedScene" path="res://scenes/world/prefabs/terrain_polygon.tscn" id="4"]
@@ -23,6 +27,7 @@ camera_bounds = Rect2(-680, -1520, 2960, 720)
 [node name="Khu_R05_SanhThoat" type="Node2D" parent="."]
 
 [node name="R05_CustomBackdrop" type="Node2D" parent="Khu_R05_SanhThoat"]
+visible = false
 z_index = -15
 script = ExtResource("43_zbg")
 zone_type = "R05"
@@ -47,31 +52,43 @@ theme_override_font_sizes/font_size = 24
 text = "R05 — SẢNH THOÁT"
 
 [node name="R05_Floor" parent="Khu_R05_SanhThoat" instance=ExtResource("4")]
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
 polygon = PackedVector2Array(-620, -1000, 2220, -1000, 2220, -880, -620, -880)
 fill_color = Color(0.08, 0.13, 0.2, 1)
 border_color = Color(0.28, 0.76, 0.96, 1)
 
 [node name="R05_Ceiling" parent="Khu_R05_SanhThoat" instance=ExtResource("4")]
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
 polygon = PackedVector2Array(-680, -1520, 2280, -1520, 2280, -1460, -680, -1460)
 fill_color = Color(0.08, 0.13, 0.2, 1)
 border_color = Color(0.28, 0.76, 0.96, 1)
 
 [node name="R05_LeftWall_Upper" parent="Khu_R05_SanhThoat" instance=ExtResource("4")]
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
 polygon = PackedVector2Array(-680, -1460, -620, -1460, -620, -1220, -680, -1220)
 fill_color = Color(0.08, 0.13, 0.2, 1)
 border_color = Color(0.28, 0.76, 0.96, 1)
 
 [node name="R05_LeftWall_Lower" parent="Khu_R05_SanhThoat" instance=ExtResource("4")]
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
 polygon = PackedVector2Array(-680, -1000, -620, -1000, -620, -880, -680, -880)
 fill_color = Color(0.08, 0.13, 0.2, 1)
 border_color = Color(0.28, 0.76, 0.96, 1)
 
 [node name="R05_RightWall_Upper" parent="Khu_R05_SanhThoat" instance=ExtResource("4")]
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
 polygon = PackedVector2Array(2220, -1460, 2280, -1460, 2280, -1190, 2220, -1190)
 fill_color = Color(0.08, 0.13, 0.2, 1)
 border_color = Color(0.28, 0.76, 0.96, 1)
 
 [node name="R05_RightWall_Lower" parent="Khu_R05_SanhThoat" instance=ExtResource("4")]
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
 polygon = PackedVector2Array(2220, -1000, 2280, -1000, 2280, -880, 2220, -880)
 fill_color = Color(0.08, 0.13, 0.2, 1)
 border_color = Color(0.28, 0.76, 0.96, 1)
@@ -112,3 +129,9 @@ position = Vector2(2180, -1090)
 size = Vector2(80, 200)
 target_room = "Hanoi_R03"
 entry_marker = "from_r05"
+
+[node name="LabPanorama" type="Node2D" parent="."]
+z_index = -12
+script = ExtResource("rnd_bays")
+bounds = Rect2(-680, -1520, 2960, 720)
+painting = ExtResource("foundry_art")

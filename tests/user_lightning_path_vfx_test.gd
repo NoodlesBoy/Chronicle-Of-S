@@ -22,6 +22,7 @@ func run() -> void:
 	for i in 3: await process_frame
 	game.player.set_physics_process(false)
 	var adapter = game.get_node("ParticlePrototype/EnvironmentOverlays")
+	adapter.electrical_accents_enabled = true
 	for id in ["Hanoi_R01","Hanoi_R02","Hanoi_R03"]:
 		game.load_room(id); adapter.sync_room()
 		await process_frame; await process_frame

@@ -5,6 +5,7 @@ const HORIZONTAL_SLASH := preload("res://scenes/combat/nail/horizontal_slash.gd"
 const STROKE_POOL_SIZE := 3
 
 var playing := false
+var active_weapon := 0
 var _horizontal_pool: Array[MeshInstance2D] = []
 var _next_stroke := 0
 var _active_stroke: MeshInstance2D
@@ -24,7 +25,9 @@ func play_slash(direction: Vector2, alt: bool, slash_style: String = "NORMAL", c
 	var torn := slash_style == "THIRD"
 	var gm := get_node_or_null("/root/GameManager")
 	if gm != null: gm.play_sfx("slash_3" if slash_style in ["THIRD","CHARGED","COUNTER"] else ("slash_2" if alt else "slash_1"),0.025)
-	stroke.begin(global_position, direction, alt, slash_style, custom_duration, startup_delay, torn)
+	var combat := get_parent()
+	active_weapon = int(combat.slash_weapon()) if combat.has_method("slash_weapon") else 0
+	stroke.begin(global_position, direction, alt, slash_style, custom_duration, startup_delay, torn, active_weapon)
 	_active_stroke = stroke
 	playing = true
 	visible = true

@@ -52,38 +52,19 @@ const CROWBAR_PIXEL_GRID: Array[String] = [
 	"33333...........................",
 ]
 
+static var _baked_grid_tex: ImageTexture
 var _time := 0.0
+var _redraw_accum := 0.0
 
-func _ready() -> void:
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	queue_redraw()
-	if Engine.is_editor_hint():
-		set_process(true)
-		return
-	var gm := get_node_or_null("/root/GameManager")
-	if gm != null and bool(gm.get("has_crowbar")):
-		queue_free()
-		return
-	set_process(true)
-	body_entered.connect(_collect)
 
-func _process(dt: float) -> void:
-	_time += dt
-	queue_redraw()
-
-func _draw() -> void:
-	var pulse: float = 0.80 + 0.20 * sin(_time * 4.2)
-	var bob_y: float = sin(_time * 3.4) * 3.5 if not Engine.is_editor_hint() else 0.0
-	var center := Vector2(0.0, bob_y)
-	var p: float = 1.9
-
-	# 1. Hào quang nền xung quanh Xà Beng
-	draw_circle(center, 34.0 * pulse, Color(0.95, 0.22, 0.18, 0.14))
-	draw_circle(center, 22.0 * pulse, Color(1.0, 0.55, 0.25, 0.18))
-
-	# 2. Vẽ chính xác từng ô Pixel 32x32 theo ảnh mẫu
-	var origin := center - Vector2(16.0 * p, 16.0 * p)
-	for ry in range(CROWBAR_PIXEL_GRID.size()):
+static func _get_baked_crowbar_texture() -> ImageTexture:
+	if _baked_grid_tex != null:
+		return _baked_grid_tex
+	var h := CROWBAR_PIXEL_GRID.size()
+	var w := CROWBAR_PIXEL_GRID[0].length()
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.0, 0.0, 0.0, 0.0))
+	for ry in range(h):
 		var row_str: String = CROWBAR_PIXEL_GRID[ry]
 		for rx in range(row_str.length()):
 			var ch: String = row_str[rx]
@@ -100,7 +81,46 @@ func _draw() -> void:
 				"6": col = Color("#c00000")
 				"7": col = Color("#800000")
 				_: continue
-			draw_rect(Rect2(origin.x + float(rx) * p, origin.y + float(ry) * p, p, p), col, true)
+			img.set_pixel(rx, ry, col)
+	_baked_grid_tex = ImageTexture.create_from_image(img)
+	return _baked_grid_tex
+
+
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	queue_redraw()
+	if Engine.is_editor_hint():
+		set_process(true)
+		return
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null and bool(gm.get("has_crowbar")):
+		queue_free()
+		return
+	set_process(true)
+	body_entered.connect(_collect)
+
+func _process(dt: float) -> void:
+	_time += dt
+	_redraw_accum += dt
+	if _redraw_accum >= 0.05:
+		_redraw_accum = 0.0
+		queue_redraw()
+
+func _draw() -> void:
+	var pulse: float = 0.80 + 0.20 * sin(_time * 4.2)
+	var bob_y: float = sin(_time * 3.4) * 3.5 if not Engine.is_editor_hint() else 0.0
+	var center := Vector2(0.0, bob_y)
+	var p: float = 1.9
+
+	# 1. Hào quang nền xung quanh Xà Beng
+	draw_circle(center, 34.0 * pulse, Color(0.95, 0.22, 0.18, 0.14))
+	draw_circle(center, 22.0 * pulse, Color(1.0, 0.55, 0.25, 0.18))
+
+	# 2. Vẽ bằng 1 texture 32x32 đã bake sẵn (thay ~250 draw_rect mỗi frame)
+	var tex := _get_baked_crowbar_texture()
+	if tex != null:
+		var draw_size := Vector2(32.0 * p, 32.0 * p)
+		draw_texture_rect(tex, Rect2(center - draw_size * 0.5, draw_size), false)
 
 func _collect(body: Node2D) -> void:
 	var gm := get_node_or_null("/root/GameManager")

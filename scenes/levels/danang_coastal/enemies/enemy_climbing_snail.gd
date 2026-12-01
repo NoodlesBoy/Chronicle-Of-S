@@ -99,9 +99,6 @@ func is_dead_enemy() -> bool:
 func die() -> void:
 	is_dead = true
 	defeated.emit()
-	var gm = get_node_or_null("/root/GameManager")
-	if gm and gm.has_method("spawn_golden_essence_orbs"):
-		gm.spawn_golden_essence_orbs(global_position, 2)
 	var tw = create_tween()
 	tw.tween_property(self, "scale", Vector2(0.2, 0.2), 0.2)
 	tw.parallel().tween_property(self, "modulate:a", 0.0, 0.2)

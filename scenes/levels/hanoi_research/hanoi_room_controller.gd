@@ -30,6 +30,8 @@ var _bw_rect: ColorRect
 var _bw_mat: ShaderMaterial
 var _gm_ref: Node
 var _player_ref: Node2D
+var _antenna_ref: Node2D
+var _antenna_looked_up := false
 var _bgm_poll_timer := 0.0
 var _last_zone_bgm := ""
 
@@ -177,7 +179,7 @@ func _spawn_world_far_backdrop() -> void:
 	# Y: -2300 .. -530 (Tâm Y = -1420.0)
 	var par_far := Parallax2D.new()
 	par_far.name = "GlobalBackdrop_FarSky"
-	par_far.scroll_scale = Vector2(0.12, 0.08)
+	par_far.scroll_scale = Vector2(0.06, 0.04)
 	par_far.z_index = -36
 	var tex_far := NEW_BG_TEXTURES.get_zone_texture("GLOBAL_FAR")
 	if tex_far != null:
@@ -197,7 +199,7 @@ func _spawn_world_far_backdrop() -> void:
 	# Y: -920 .. +820 (Tâm Y = -50.0, Gối đầu lên Tầng 1 tới 390px!)
 	var par_mid := Parallax2D.new()
 	par_mid.name = "GlobalBackdrop_MidInstitute"
-	par_mid.scroll_scale = Vector2(0.20, 0.12)
+	par_mid.scroll_scale = Vector2(0.10, 0.06)
 	par_mid.z_index = -28
 	var tex_mid := NEW_BG_TEXTURES.get_zone_texture("GLOBAL_MID")
 	if tex_mid != null:
@@ -217,7 +219,7 @@ func _spawn_world_far_backdrop() -> void:
 	# Y: +230 .. +1930 (Tâm Y = +1080.0, Gối đầu lên Tầng 2 tới 590px!)
 	var par_near := Parallax2D.new()
 	par_near.name = "GlobalBackdrop_NearRays"
-	par_near.scroll_scale = Vector2(0.26, 0.16)
+	par_near.scroll_scale = Vector2(0.13, 0.08)
 	par_near.z_index = -20
 	var tex_near := NEW_BG_TEXTURES.get_zone_texture("GLOBAL_NEAR")
 	if tex_near != null:
@@ -353,11 +355,13 @@ func _update_s1_aura_shader() -> void:
 	var vp := get_viewport()
 	if vp == null:
 		return
-	var ant := find_child("AntennaPickup_S1", true, false) as Node2D
-	if is_instance_valid(ant) and ant.is_visible_in_tree():
+	if not _antenna_looked_up:
+		_antenna_looked_up = true
+		_antenna_ref = find_child("AntennaPickup_S1", true, false) as Node2D
+	if is_instance_valid(_antenna_ref) and _antenna_ref.is_visible_in_tree():
 		var vp_rect := vp.get_visible_rect()
 		var vp_size := vp_rect.size if vp_rect.size.x > 0.0 else Vector2(1280.0, 720.0)
-		var screen_pos: Vector2 = vp.get_canvas_transform() * ant.global_position
+		var screen_pos: Vector2 = vp.get_canvas_transform() * _antenna_ref.global_position
 		var uv := Vector2(screen_pos.x / vp_size.x, screen_pos.y / vp_size.y)
 		_bw_mat.set_shader_parameter("s1_aura_uv", uv)
 		_bw_mat.set_shader_parameter("s1_aura_active", 1.0)
@@ -367,7 +371,8 @@ func _update_s1_aura_shader() -> void:
 func _process(dt: float) -> void:
 	if Engine.is_editor_hint() or not is_inside_tree():
 		return
-	_update_s1_aura_shader()
+	if _bw_mat != null:
+		_update_s1_aura_shader()
 	var tree := get_tree()
 	if tree == null or tree.paused:
 		return
@@ -422,7 +427,7 @@ func _setup_monochrome_overlay() -> void:
 	var sh := Shader.new()
 	sh.code = """
 shader_type canvas_item;
-uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
 uniform float wave_progress : hint_range(0.0, 2.0) = 0.0;
 uniform vec2 wave_center = vec2(0.5, 0.5);
 uniform vec2 s1_aura_uv = vec2(-2.0, -2.0);

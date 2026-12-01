@@ -16,15 +16,8 @@ const TEXTURE_PATHS: Dictionary = {
 	"WORLD_FAR": "res://assets/Background/GlobalSet/global_far.jpg",
 }
 
-static var _tex_cache: Dictionary = {}
-
 static func get_zone_texture(zone_id: String) -> Texture2D:
-	if _tex_cache.has(zone_id):
-		return _tex_cache[zone_id] as Texture2D
 	if TEXTURE_PATHS.has(zone_id):
 		var path: String = TEXTURE_PATHS[zone_id]
-		var tex: Texture2D = load(path) as Texture2D
-		if tex != null:
-			_tex_cache[zone_id] = tex
-			return tex
+		return load(path) as Texture2D
 	return null

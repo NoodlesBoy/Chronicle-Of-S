@@ -532,7 +532,7 @@ func _enter_state(new_state: State) -> void:
 			velocity = Vector2.ZERO
 			_spawn_hornet_barbs()
 			_state_timer = 0.28
-			_play_sfx("htc_prophecy", 0.03)
+			_play_sfx("boss_warning", 0.03)
 		State.COUNTER_STANCE:
 			_face_player()
 			_counter_triggered = false

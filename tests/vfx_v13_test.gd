@@ -51,7 +51,7 @@ func run_checks() -> void:
 	p.menu_input_lock = 0.0
 	if not check(p.is_on_floor(), "Physics fixture settled at %s, velocity %s" % [p.global_position, p.velocity]): return
 	var c = p.combat
-	var enemy = load("res://scenes/monster/scrap_mite.tscn").instantiate()
+	var enemy = load("res://scenes/monster/patrol_bot.tscn").instantiate()
 	enemy.contact_damage = 0
 	game.add_child(enemy)
 	enemy.set_physics_process(false)
@@ -60,7 +60,7 @@ func run_checks() -> void:
 	for expected in [1, 2, 3]:
 		p.facing = 1.0
 		p.velocity = Vector2.ZERO
-		enemy.global_position = p.global_position + Vector2(60, 40)
+		enemy.global_position = p.global_position + Vector2(45, 0)
 		c.start_attack()
 		var wanted: String = ["clean_first", "clean_second", "clean_third"][expected-1]
 		if not check(c.slash._active_stroke.variant_name == wanted, "Actual combo selects the clean profile: " + wanted): return
@@ -72,8 +72,7 @@ func run_checks() -> void:
 		for burst in fx:
 			if burst.get_parent() != null and burst.ray_count == expected:
 				seen = true
-		var pic_damage: int = [3,3,5][expected-1]
-		if not check(seen and enemy._hits_remaining == damage_before - pic_damage, "Hit %d: seen=%s health=%d->%d state=%s age=%.3f paused=%s" % [expected, seen, damage_before, enemy._hits_remaining, c.current_state_name, c.attack_age, paused]): return
+		if not check(seen and enemy._hits_remaining == damage_before - 1, "Hit %d: seen=%s health=%d->%d state=%s age=%.3f paused=%s" % [expected, seen, damage_before, enemy._hits_remaining, c.current_state_name, c.attack_age, paused]): return
 		await create_timer(0.16, true, false, true).timeout
 	c.reset_combat()
 	c._start_charged_attack()

@@ -101,7 +101,7 @@ position = Vector2(3240, 600)
 script = ExtResource("30")
 
 [node name="ShipSternDeck" parent="Khu_R08_DuongDaTramDe" instance=ExtResource("3")]
-polygon = PackedVector2Array(2496, 480, 2736, 480, 2736, 502, 2496, 502)
+polygon = PackedVector2Array(2496, 438, 2736, 438, 2736, 460, 2496, 460)
 fill_color = Color(0.14, 0.17, 0.22, 0)
 border_color = Color(0.46, 0.58, 0.68, 0)
 use_lab_overlay = false

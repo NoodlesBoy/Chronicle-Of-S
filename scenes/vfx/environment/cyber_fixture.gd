@@ -11,16 +11,20 @@ const FACTORY := preload("res://scenes/vfx/particles/particle_factory.gd")
 @export_range(2.0, 40.0, 1.0) var halo_width := 12.0
 @export_range(0.4, 6.0, 0.1) var flash_period := 2.4
 @export var surface_light := true
+static var _shared_add_mat: CanvasItemMaterial = null
 var _age := 0.0
 var _redraw_clock := 0.0
 var _light: PointLight2D
+var _was_zero := false
+var _arc_was_visible := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
-	var ink := CanvasItemMaterial.new()
-	ink.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	ink.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
-	material = ink
+	if _shared_add_mat == null:
+		_shared_add_mat = CanvasItemMaterial.new()
+		_shared_add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		_shared_add_mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	material = _shared_add_mat
 	_light = PointLight2D.new()
 	_light.name = "SurfaceLight"
 	_light.texture = FACTORY.soft_texture()
@@ -31,11 +35,29 @@ func _ready() -> void:
 
 func _process(dt: float) -> void:
 	_age += dt
+	if not Engine.is_editor_hint() and intensity <= 0.0:
+		if not _was_zero:
+			_was_zero = true
+			_refresh_light()
+			queue_redraw()
+		return
+	_was_zero = false
 	_redraw_clock += dt
-	if _redraw_clock < 0.04: return
+	var interval := 0.066 if mode == 0 else 0.04
+	if _redraw_clock < interval: return
 	_redraw_clock = 0.0
-	_refresh_light()
-	queue_redraw()
+	if Engine.is_editor_hint():
+		_refresh_light()
+		queue_redraw()
+		return
+	if mode == 0:
+		queue_redraw()
+	else:
+		var arc_now := _arc_visible()
+		if arc_now or _arc_was_visible:
+			_arc_was_visible = arc_now
+			_refresh_light()
+			queue_redraw()
 
 func _arc_visible() -> bool:
 	var phase := fmod(_age, maxf(0.4, flash_period))

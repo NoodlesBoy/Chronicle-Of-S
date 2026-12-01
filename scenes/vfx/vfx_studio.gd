@@ -4,7 +4,7 @@ const FACTORY := preload("res://scenes/vfx/particles/particle_factory.gd")
 const CUE := preload("res://scenes/vfx/transient_cue.gd")
 const STROKE := preload("res://scenes/combat/nail/horizontal_slash.gd")
 const IMPACT := preload("res://scenes/combat/nail/flow_impact.gd")
-const SAM := preload("res://resources/characters/sam_frames.tres")
+const SAM_TEX := preload("res://assets/characters/sam/idle/Sam_sprite_transparent.png")
 const WORLD := preload("res://assets/vfx/world/polished_world.tres")
 @export var combat_style: Resource = preload("res://assets/vfx/sam/hollow_knight_style.tres")
 @export var world_style: Resource = WORLD
@@ -16,7 +16,7 @@ var _clock := 1.9
 var _age := 0.0
 var _stroke: MeshInstance2D
 var _impact: MeshInstance2D
-var _sam: AnimatedSprite2D
+var _sam: Sprite2D
 var _dash: GPUParticles2D
 var _impact_pending := false
 
@@ -28,10 +28,9 @@ func _ready() -> void:
 	_label("DASH · TIA TỐC ĐỘ", Vector2(420, 435), 17)
 	_label("THIẾT BỊ · LED / ĐIỆN", Vector2(845, 435), 17)
 	_label("Local → root VFXStudio → Combat Style / World Style → mở resource và lưu → F6", Vector2(35, 670), 16)
-	_sam = AnimatedSprite2D.new()
-	_sam.sprite_frames = SAM
-	_sam.animation = &"Attack"
-	_sam.frame = 1
+	_sam = Sprite2D.new()
+	_sam.texture = SAM_TEX
+	_sam.scale = Vector2(0.064, 0.064)
 	_sam.position = Vector2(360, 282)
 	_sam.texture_filter = TEXTURE_FILTER_NEAREST
 	var sprite_ink := ShaderMaterial.new()
@@ -40,7 +39,7 @@ func _ready() -> void:
 	_sam.material = sprite_ink
 	add_child(_sam)
 	# A real flying PIC target makes contact rays easy to judge against a silhouette.
-	var target = load("res://scenes/monster/patrol_eye.tscn").instantiate()
+	var target = load("res://scenes/monster/volt_mantis.tscn").instantiate()
 	target.position = Vector2(480, 282)
 	target.contact_damage = 0
 	add_child(target)
@@ -111,7 +110,6 @@ func _process(dt: float) -> void:
 		_impact.position = Vector2(480,280)
 		_impact.set_process(false)
 	if _impact.visible: _impact._process(step)
-	_sam.frame = 0 if _age < 0.04 else (1 if _age < 0.10 else (2 if _age < 0.19 else 3))
 	var phase := fmod(_clock, 1.8) / 1.8
 	_dash.position = Vector2(450 + phase * 320.0, 565)
 	_dash.emitting = phase < 0.65

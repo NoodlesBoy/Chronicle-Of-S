@@ -2,7 +2,7 @@ extends Node
 
 const DIALOGUE_BOX_SCRIPT := preload("res://scenes/actors/npc_kien/npc_dialogue_box.gd")
 const TEX_NEO_PORTRAIT: Texture2D = preload("res://assets/characters/boss_neo/boss_neo.png")
-const TEX_SAM_PORTRAIT: Texture2D = preload("res://assets/characters/sam/source/sam_base_idle_transparent_cropped.png")
+const TEX_SAM_PORTRAIT: Texture2D = preload("res://assets/characters/sam/idle/Sam_sprite_transparent.png")
 
 const GATE_POS := Vector2(-565.0, -1110.0)
 const GATE_OPEN_OFFSET_Y := -225.0
@@ -92,7 +92,7 @@ func _show_intro_dialogue() -> void:
 	box.open_dialogue(
 		"Neo",
 		PackedStringArray([
-			"Người là ai? Tại sao có thể vào được RND Center! Muốn trộm cắp gì phải không ?",
+			"Người là ai? Tại sao có thể vào được R&D Center! Muốn trộm cắp gì phải không ?",
 			"Đừng hòng thoát khỏi đây"
 		]),
 		TEX_NEO_PORTRAIT,

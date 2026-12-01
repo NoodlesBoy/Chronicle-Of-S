@@ -2,7 +2,7 @@ extends Node
 
 const SAM_HEAL_VFX = preload("res://systems/progression/sam_heal_vfx.gd")
 const VORTEX_TRANSITION = preload("res://systems/progression/vortex_transition.gd")
-const HANOI_R01_R06_BGM_PATH := "res://assets/audio/bgm/hanoi_r01_r06_bgm.wav"
+const HANOI_R01_R06_BGM_PATH := "res://assets/audio/gameplay/music_lab.mp3"
 
 signal settings_changed
 var hud_text_enabled := false
@@ -18,16 +18,12 @@ signal skills_changed
 signal gold_changed(total: int)
 signal energy_changed(current: int, maximum: int)
 signal qi_changed(current_qi: float, max_qi: int)
-signal ultimate_changed(charge: float, max_cells: int, has_core: bool)
 signal checkpoint_changed
 signal notice(message: String)
 
 const MAX_ENERGY: int = 5
 var energy: int = 0
 var qi_points: float = 0.0
-var has_ultimate_core := false
-var max_ultimate_cells := 1
-var ultimate_charge := 0.0
 var bonus_max_hp: int = 0
 
 var unlocked_skills: Dictionary = {}
@@ -40,6 +36,7 @@ var upgrade_dialog_open := false:
 var shop_dialog_open := false
 var gold := 0
 var current_room_id := "Hanoi_R01"
+var visited_rooms: Dictionary = {"Hanoi_R01": true}
 var has_crowbar := false
 var checkpoint_room := ""
 var has_checkpoint := false
@@ -47,7 +44,6 @@ var checkpoint_position := Vector2.ZERO
 var checkpoint_id := ""
 var checkpoint_cooldowns: Dictionary = {}
 var defeated_bosses: Dictionary = {}
-var htc_memory_collected := false
 var in_skill_trial := false
 var met_npc_kien := false
 var trial_skill := ""
@@ -176,9 +172,6 @@ func set_checkpoint(id: String, point: Vector2) -> void:
 	has_checkpoint = true
 	checkpoint_id = id
 	checkpoint_position = point
-	var player := get_tree().get_first_node_in_group("player")
-	if is_instance_valid(player) and "pipe_charges" in player:
-		player.set("pipe_charges", int(player.get("max_pipe_charges")))
 	checkpoint_changed.emit()
 	notice.emit("CHECKPOINT: " + id)
 
@@ -258,10 +251,6 @@ func complete_skill_trial() -> void:
 			get_tree().change_scene_to_file("res://scenes/main/main.tscn")
 	)
 
-func register_htc_memory() -> void:
-	htc_memory_collected = true
-	set_meta("htc_memory_collected", true)
-
 func reset_level_progress() -> void:
 	has_crowbar = false
 	bonus_max_hp = 0
@@ -275,15 +264,16 @@ func reset_level_progress() -> void:
 	checkpoint_id = ""
 	checkpoint_cooldowns.clear()
 	defeated_bosses.clear()
-	htc_memory_collected = false
-	if has_meta("htc_memory_collected"):
-		remove_meta("htc_memory_collected")
 	if has_meta(&"r02_checkpoint_intro_shown"):
 		remove_meta(&"r02_checkpoint_intro_shown")
 	if has_meta(&"r03_entry_intro_shown"):
 		remove_meta(&"r03_entry_intro_shown")
 	if has_meta(&"m7_kcc_intro_shown"):
 		remove_meta(&"m7_kcc_intro_shown")
+	if has_meta(&"r01_awakening_done"):
+		remove_meta(&"r01_awakening_done")
+	if has_meta(&"s1_intro_shown"):
+		remove_meta(&"s1_intro_shown")
 	upgrade_dialog_open = false
 	shop_dialog_open = false
 	in_skill_trial = false
@@ -342,6 +332,8 @@ func is_hanoi_r01_r06_room(room_id: String, scene_path: String = "") -> bool:
 		or "/hanoi_research/" in scene_path
 		or "/mini_boss_1/" in scene_path
 		or "/m7_boss/" in scene_path
+		or "/htc_boss/" in scene_path
+		or "r03_htc_boss_room" in scene_path
 	):
 		return true
 	return false
@@ -375,15 +367,3 @@ func set_hud_text_enabled(enabled: bool) -> void:
 	for overlay in get_tree().get_nodes_in_group("hud_text_overlay"):
 		overlay.visible = enabled
 	settings_changed.emit()
-
-
-func fill_ultimate(amount: float) -> void:
-	var cap := float(maxi(1, max_ultimate_cells)) * 100.0
-	ultimate_charge = clampf(ultimate_charge + amount, 0.0, cap)
-	ultimate_changed.emit(ultimate_charge, max_ultimate_cells, has_ultimate_core)
-
-
-func fill_ultimate_full() -> void:
-	max_ultimate_cells = maxi(1, max_ultimate_cells)
-	ultimate_charge = float(max_ultimate_cells) * 100.0
-	ultimate_changed.emit(ultimate_charge, max_ultimate_cells, has_ultimate_core)

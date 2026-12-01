@@ -14,6 +14,7 @@ var portrait_tex: Texture2D
 var player: Node
 var previous_pause: bool = false
 var _center_text := false
+var _is_closed := false
 var _reveal: Tween
 
 # Các thông số tùy chỉnh giao diện Textbox được truyền từ Inspector của NPC
@@ -48,18 +49,7 @@ func _init() -> void:
 func apply_style_config(cfg: Dictionary) -> void:
 	if cfg.is_empty():
 		return
-	box_width = float(cfg.get("box_width", box_width))
-	box_height = float(cfg.get("box_height", box_height))
-	box_bottom_margin = float(cfg.get("box_bottom_margin", box_bottom_margin))
-	bg_color = cfg.get("bg_color", bg_color)
-	border_color = cfg.get("border_color", border_color)
-	border_width = int(cfg.get("border_width", border_width))
-	corner_radius = int(cfg.get("corner_radius", corner_radius))
-	backdrop_color = cfg.get("backdrop_color", backdrop_color)
-	speaker_font_size = int(cfg.get("speaker_font_size", speaker_font_size))
-	speaker_color = cfg.get("speaker_color", speaker_color)
-	body_font_size = int(cfg.get("body_font_size", body_font_size))
-	body_color = cfg.get("body_color", body_color)
+	# Keep a single unified visual frame across the entire project; callers only adjust content/layout flags.
 	typing_speed = maxf(1.0, float(cfg.get("typing_speed", typing_speed)))
 	show_portrait = bool(cfg.get("show_portrait", show_portrait))
 	portrait_size = float(cfg.get("portrait_size", portrait_size))
@@ -197,7 +187,24 @@ func _build_ui() -> void:
 	next_button = Button.new()
 	next_button.text = next_button_text
 	next_button.custom_minimum_size = Vector2(240, 38)
-	next_button.add_theme_font_size_override("font_size", 17)
+	next_button.add_theme_font_size_override("font_size", 16)
+	next_button.add_theme_color_override("font_color", Color(0.88, 0.98, 1.0, 1.0))
+	next_button.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0, 1.0))
+	next_button.add_theme_color_override("font_focus_color", Color(1.0, 1.0, 1.0, 1.0))
+	var btn_normal := StyleBoxFlat.new()
+	btn_normal.bg_color = Color(0.06, 0.14, 0.24, 0.95)
+	btn_normal.set_border_width_all(2)
+	btn_normal.border_color = border_color
+	btn_normal.set_corner_radius_all(8)
+	var btn_hover := btn_normal.duplicate() as StyleBoxFlat
+	btn_hover.bg_color = Color(0.11, 0.25, 0.40, 0.98)
+	btn_hover.border_color = border_color.lightened(0.22)
+	var btn_pressed := btn_normal.duplicate() as StyleBoxFlat
+	btn_pressed.bg_color = Color(0.04, 0.10, 0.18, 1.0)
+	next_button.add_theme_stylebox_override("normal", btn_normal)
+	next_button.add_theme_stylebox_override("hover", btn_hover)
+	next_button.add_theme_stylebox_override("focus", btn_hover)
+	next_button.add_theme_stylebox_override("pressed", btn_pressed)
 	next_button.pressed.connect(advance)
 	footer.add_child(next_button)
 	next_button.grab_focus()
@@ -235,6 +242,9 @@ func _input(event: InputEvent) -> void:
 		close()
 
 func close() -> void:
+	if _is_closed:
+		return
+	_is_closed = true
 	remove_from_group("gameplay_modal")
 	if progression != null:
 		if progression.has_method("isolate_menu_input"):
@@ -248,5 +258,5 @@ func close() -> void:
 func _exit_tree() -> void:
 	if is_instance_valid(progression):
 		progression.upgrade_dialog_open = false
-	if is_inside_tree():
+	if not _is_closed and is_inside_tree():
 		get_tree().paused = previous_pause

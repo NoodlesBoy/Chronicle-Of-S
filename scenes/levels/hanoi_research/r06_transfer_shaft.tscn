@@ -1,5 +1,9 @@
 [gd_scene format=3 uid="uid://disnl4jaxm2en"]
 
+[ext_resource type="Texture2D" path="res://assets/Background/HanoiFoundry/r06.png" id="foundry_art"]
+[ext_resource type="Script" path="res://scenes/levels/hanoi_research/rnd_observation_bays.gd" id="rnd_bays"]
+[ext_resource type="Texture2D" path="res://scenes/levels/hanoi_research/rnd_bulkhead.svg" id="rnd_bulkhead"]
+[ext_resource type="Texture2D" path="res://scenes/levels/hanoi_research/rnd_trim.svg" id="rnd_trim"]
 [ext_resource type="Script" uid="uid://bjlbjpwbr47tq" path="res://scenes/levels/hanoi_research/hanoi_room_controller.gd" id="1"]
 [ext_resource type="Script" uid="uid://bedbfdjfgo802" path="res://scenes/world/room_backdrop.gd" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/world/prefabs/room_portal.tscn" id="4"]
@@ -14,6 +18,7 @@ room_title = "GIẾNG CHUYỂN TIẾP TRUNG TÂM"
 camera_bounds = Rect2(0, 0, 960, 1400)
 
 [node name="Backdrop" type="Node2D" parent="." unique_id=170625678]
+visible = false
 z_index = -100
 texture_repeat = 2
 script = ExtResource("2")
@@ -23,11 +28,15 @@ bounds = Rect2(0, 0, 960, 1400)
 [node name="Terrain" type="Node2D" parent="." unique_id=1544554016]
 
 [node name="ShaftWallLeft" parent="Terrain" unique_id=1812420059 instance=ExtResource("6")]
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
 polygon = PackedVector2Array(0, 0, 240, 0, 240, 1400, 0, 1400)
 fill_color = Color(0.06, 0.12, 0.2, 1)
 border_color = Color(0.28, 0.76, 0.96, 1)
 
 [node name="ShaftWallRight" parent="Terrain" unique_id=1484748812 instance=ExtResource("6")]
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
 polygon = PackedVector2Array(720, 0, 960, 0, 960, 1400, 720, 1400)
 fill_color = Color(0.06, 0.12, 0.2, 1)
 border_color = Color(0.28, 0.76, 0.96, 1)
@@ -62,3 +71,9 @@ position = Vector2(480, 20)
 target_room = "Hanoi_R04"
 entry_marker = "from_r06"
 size = Vector2(400, 40)
+
+[node name="LabPanorama" type="Node2D" parent="."]
+z_index = -12
+script = ExtResource("rnd_bays")
+bounds = Rect2(0, 0, 960, 1400)
+painting = ExtResource("foundry_art")

@@ -2,12 +2,13 @@
 extends "res://scenes/levels/hanoi_research/zone_backdrop_art.gd"
 
 const ATLAS_PATH := "res://assets/Background/R03/R03_Parallax_Atlas.png"
-const FAR_PATH := "res://assets/Background/R03/R03_Far_Lab_Crisp.png"
+const FAR_PATH := "res://assets/Background/R03/R03_Lab_Corridor_Pixel.png"
 const PARALLAX_SHADER = preload("res://scenes/levels/hanoi_research/r03_parallax.gdshader")
-const SPEEDS := [0.15, 0.40, 0.70]
+const SPEEDS := [0.075, 0.20, 0.35]
 const BRIGHTNESS := [0.72, 0.60, 0.48]
 var _layers: Array[ColorRect] = []
 var _last_bounds := Rect2()
+var _last_offset_x := INF
 
 func _ready() -> void:
  process_priority = 20
@@ -41,12 +42,18 @@ func _build_layers() -> void:
  queue_redraw()
 
 func _process(_delta: float) -> void:
+ if not visible and not Engine.is_editor_hint():
+  return
  if zone_rect != _last_bounds:
   _build_layers()
+  _last_offset_x = INF
  var offset := Vector2.ZERO
  var camera := get_viewport().get_camera_2d()
  if camera != null and not Engine.is_editor_hint():
   offset = to_local(camera.get_screen_center_position()) - zone_rect.get_center()
+ if is_equal_approx(offset.x, _last_offset_x):
+  return
+ _last_offset_x = offset.x
  for i in range(_layers.size()):
   _layers[i].visible = use_new_concept_bg
   # Horizontal parallax keeps ceiling and floor trim aligned to room geometry without quantized judder.

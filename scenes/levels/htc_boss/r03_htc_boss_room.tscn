@@ -1,0 +1,91 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scenes/levels/htc_boss/htc_boss_room.gd" id="1"]
+[ext_resource type="Script" path="res://scenes/levels/htc_boss/scrap_foundry.gd" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/actors/sam/sam.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud/hud.tscn" id="4"]
+[ext_resource type="Script" path="res://scenes/levels/htc_boss/htc_scrap_visual.gd" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/combat/hurtbox/hurtbox.tscn" id="6"]
+[ext_resource type="AudioStream" path="res://scenes/levels/m7_boss/m7_impact.wav" id="7"]
+
+[sub_resource type="RectangleShape2D" id="Floor"]
+size = Vector2(1280, 100)
+
+[sub_resource type="RectangleShape2D" id="Wall"]
+size = Vector2(80, 960)
+
+[sub_resource type="RectangleShape2D" id="BossHurtbox"]
+size = Vector2(384, 282)
+
+[sub_resource type="RectangleShape2D" id="RefugeDeck"]
+size = Vector2(132, 12)
+
+[node name="HTCBossRoom" type="Node2D" groups=["bosses"]]
+process_physics_priority = 1
+script = ExtResource("1")
+
+[node name="Chamber" type="Node2D" parent="."]
+z_index = -3
+
+script = ExtResource("2")
+
+
+[node name="Terrain" type="StaticBody2D" parent="."]
+collision_mask = 0
+
+[node name="Floor" type="CollisionShape2D" parent="Terrain"]
+position = Vector2(640, 640)
+shape = SubResource("Floor")
+
+[node name="WestWall" type="CollisionShape2D" parent="Terrain"]
+position = Vector2(-4, 280)
+shape = SubResource("Wall")
+
+[node name="EastWall" type="CollisionShape2D" parent="Terrain"]
+position = Vector2(1284, 280)
+shape = SubResource("Wall")
+
+[node name="WestRefuge" type="CollisionShape2D" parent="Terrain"]
+position = Vector2(148, 436)
+shape = SubResource("RefugeDeck")
+one_way_collision = true
+
+[node name="EastRefuge" type="CollisionShape2D" parent="Terrain"]
+position = Vector2(1132, 436)
+shape = SubResource("RefugeDeck")
+one_way_collision = true
+
+[node name="Boss" type="Node2D" parent="."]
+position = Vector2(680, 590)
+z_index = 1
+
+[node name="Rig" type="Node2D" parent="Boss"]
+script = ExtResource("5")
+
+[node name="ImpactSound" type="AudioStreamPlayer2D" parent="Boss"]
+stream = ExtResource("7")
+volume_db = -7.0
+
+[node name="Hurtbox" parent="Boss" node_paths=PackedStringArray("receiver") instance=ExtResource("6")]
+position = Vector2(0, -141)
+receiver = NodePath("../..")
+pogo_enabled = false
+
+[node name="CollisionShape2D" parent="Boss/Hurtbox" index="0"]
+shape = SubResource("BossHurtbox")
+
+[node name="Sam" parent="." instance=ExtResource("3")]
+z_index = 2
+position = Vector2(480, 534)
+respawn_position = Vector2(480, 534)
+
+[node name="HUD" parent="." node_paths=PackedStringArray("player") instance=ExtResource("4")]
+player = NodePath("../Sam")
+
+[editable path="Boss/Hurtbox"]
+
+
+
+
+
+

@@ -40,6 +40,11 @@ extends StaticBody2D
 		if is_node_ready():
 			refresh_geometry()
 			queue_redraw()
+@export var visual_offset := Vector2.ZERO:
+	set(value):
+		visual_offset = value
+		if is_node_ready():
+			refresh_geometry()
 const DEFAULT_PLATFORM_TEX := preload("res://assets/environment/lab_tiles/platform.png")
 const DEFAULT_FILL_TEX := preload("res://assets/environment/lab_tiles/terrain_fill.png")
 const DEFAULT_EDGE_TEX := preload("res://assets/environment/lab_tiles/floor_trim.png")
@@ -106,6 +111,7 @@ func refresh_geometry() -> void:
 			$Visuals/TopEdge.width = 2.0
 			$Visuals/TopEdge.default_color = edge_color
 	elif tex_plat != null:
+		$Visuals.position = visual_offset
 		$Visuals/Fill.visible = true
 		var draw_h := maxf(size.y, 44.0)
 		$Visuals/Fill.polygon = PackedVector2Array([

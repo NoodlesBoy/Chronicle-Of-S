@@ -1,6 +1,8 @@
 extends Node2D
 ## Presentation adapter: reads real attack states; never changes AI, damage or timers.
 const FX := preload("res://scenes/vfx/event_vfx.gd")
+const PROFILE := preload("res://assets/vfx/world/polished_world.tres")
+static var _shared_add_mat: CanvasItemMaterial
 var actor: Node2D
 var role := ""
 var profile: Resource
@@ -12,8 +14,20 @@ var counts := {"hit":0,"defeat":0,"attack":0}
 var _state_key := ""
 var _entry_remaining := 0.01
 var _was_active := false
+var _had_draw := false
 var _trail: Array[Vector2] = []
 var _last := Vector2.ZERO
+var _player_ref: Node
+var _anchor_node: Node2D
+var _anchor_resolved := false
+var _const_map: Dictionary = {}
+
+static func _get_shared_add_mat() -> CanvasItemMaterial:
+	if _shared_add_mat == null:
+		_shared_add_mat = CanvasItemMaterial.new()
+		_shared_add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		_shared_add_mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	return _shared_add_mat
 
 static func attach(source: Node, actor_role := "") -> Node2D:
 	if Engine.is_editor_hint() or not source is Node2D or source.is_queued_for_deletion(): return null
@@ -28,19 +42,24 @@ static func attach(source: Node, actor_role := "") -> Node2D:
 
 func _ready() -> void:
 	actor = get_parent() as Node2D
-	profile = load("res://assets/vfx/world/polished_world.tres")
+	profile = PROFILE
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	z_index = 8
-	var ink := CanvasItemMaterial.new()
-	ink.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	ink.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
-	material = ink
+	material = _get_shared_add_mat()
+	if is_instance_valid(actor) and actor.get_script() != null:
+		_const_map = actor.get_script().get_script_constant_map()
 	_last = anchor()
 
 func anchor() -> Vector2:
-	for path in ["Boss/Hurtbox/CollisionShape2D","Hurtbox/CollisionShape2D"]:
-		var shape := actor.get_node_or_null(path) as Node2D
-		if shape != null: return shape.global_position
+	if not _anchor_resolved and is_instance_valid(actor):
+		_anchor_resolved = true
+		for path in ["Boss/Hurtbox/CollisionShape2D","Hurtbox/CollisionShape2D"]:
+			var shape := actor.get_node_or_null(path) as Node2D
+			if shape != null:
+				_anchor_node = shape
+				break
+	if is_instance_valid(_anchor_node):
+		return _anchor_node.global_position
 	return actor.global_position+Vector2(0,-12)
 
 func small() -> bool:
@@ -56,7 +75,9 @@ func accepted_hit(direction: Vector2, point: Vector2, lethal: bool) -> void:
 		counts["defeat" if lethal else "hit"] += 1
 
 func _state_name(enum_name: String, property: String) -> String:
-	var values: Dictionary = actor.get_script().get_script_constant_map().get(enum_name,{})
+	if _const_map.is_empty() and is_instance_valid(actor) and actor.get_script() != null:
+		_const_map = actor.get_script().get_script_constant_map()
+	var values: Dictionary = _const_map.get(enum_name,{})
 	return str(values.find_key(int(actor.get(property))))
 
 func sample() -> Dictionary:
@@ -117,24 +138,32 @@ func _process(_dt: float) -> void:
 	if alive and "_intro_playing" in actor: alive = not bool(actor.get("_intro_playing"))
 	if alive and "_intro_active" in actor: alive = not bool(actor.get("_intro_active"))
 	if alive and role == "boss_iphone6": alive = float(actor.get("stunned_timer")) <= 0.0
-	var player := get_tree().get_first_node_in_group("player")
-	if alive and is_instance_valid(player) and player.get("is_dead") == true: alive = false
+	if not is_instance_valid(_player_ref):
+		_player_ref = get_tree().get_first_node_in_group("player")
+	if alive and is_instance_valid(_player_ref) and _player_ref.get("is_dead") == true: alive = false
 	if not alive:
-		windup = false; active = false; _was_active = false; _trail.clear(); _state_key = ""; queue_redraw(); return
+		windup = false; active = false; _was_active = false; _trail.clear(); _state_key = ""
+		if _had_draw:
+			_had_draw = false
+			queue_redraw()
+		return
 	var data := sample()
 	windup = data.windup; active = data.active; progress = data.progress
 	var at := anchor()
-	if at.distance_to(_last) > 220.0: _trail.clear()
+	if at.distance_squared_to(_last) > 220.0 * 220.0: _trail.clear()
 	if active:
 		if not _was_active:
 			var kind := "enemy_attack" if small() else "boss_attack"
 			var owner_node: Node = actor if actor.has_node("Boss") else actor.get_parent()
 			if FX.spawn(owner_node,at,kind,Vector2(32,24) if small() else Vector2(70,44),aim,role) != null: counts.attack += 1
-		if _trail.is_empty() or _trail.back().distance_to(at) > 2.0: _trail.append(at)
+		if _trail.is_empty() or _trail.back().distance_squared_to(at) > 4.0: _trail.append(at)
 		while _trail.size() > 7: _trail.pop_front()
-	else: _trail.clear()
+	elif not _trail.is_empty(): _trail.clear()
 	_last = at; _was_active = active
-	queue_redraw()
+	var needs_draw := windup or (active and _trail.size() > 1)
+	if needs_draw or _had_draw:
+		_had_draw = needs_draw
+		queue_redraw()
 
 func _draw() -> void:
 	if not is_instance_valid(actor): return

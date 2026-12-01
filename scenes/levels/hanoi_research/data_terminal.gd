@@ -21,6 +21,8 @@ const TEX_KEYCARD_YELLOW: Texture2D = preload("res://assets/items/keycards/keyca
 
 var _activated := false
 var _time := 0.0
+var _redraw_accum := 0.0
+var _player_ref: Node2D = null
 
 static func get_keycard_texture(idx: int) -> Texture2D:
 	match clampi(idx, 1, 3):
@@ -75,16 +77,23 @@ func _ready() -> void:
 	)
 
 func _process(dt: float) -> void:
+	if _activated and not Engine.is_editor_hint():
+		set_process(false)
+		return
 	_time += dt
-	queue_redraw()
+	_redraw_accum += dt
+	if _redraw_accum >= 0.05:
+		_redraw_accum = 0.0
+		queue_redraw()
 	if has_node("KeycardSprite"):
 		var spr := $KeycardSprite as Sprite2D
 		spr.position.y = sin(_time * 3.8) * 4.5 if not _activated else 0.0
 	if Engine.is_editor_hint():
 		return
 	if not _activated:
-		var player := get_tree().get_first_node_in_group("player") as Node2D
-		if is_instance_valid(player) and global_position.distance_to(player.global_position) <= 68.0:
+		if not is_instance_valid(_player_ref):
+			_player_ref = get_tree().get_first_node_in_group("player") as Node2D
+		if is_instance_valid(_player_ref) and global_position.distance_squared_to(_player_ref.global_position) <= 68.0 * 68.0:
 			activate_terminal()
 
 func receive_hit(_damage: int = 1, _direction: Vector2 = Vector2.ZERO, _point: Vector2 = Vector2.ZERO) -> bool:

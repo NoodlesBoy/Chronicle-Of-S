@@ -21,7 +21,7 @@ func init_resources() -> void:
 		_ink.shader = SHADER
 		material = _ink
 
-func setup(direction: Vector2, length: float, rays: int, charged: bool, variation: int, preset: Resource = STYLE) -> void:
+func setup(direction: Vector2, length: float, rays: int, charged: bool, variation: int, preset: Resource = STYLE, metal_hit: bool = false) -> void:
 	init_resources()
 	_age = 0.0
 	visible = true
@@ -67,6 +67,15 @@ func setup(direction: Vector2, length: float, rays: int, charged: bool, variatio
 		_ink.set_shader_parameter("spark_reach", preset.spark_reach * 0.55)
 		_ink.set_shader_parameter("electric_gain", preset.electric_gain * 0.40)
 		_ink.set_shader_parameter("electric_size", minf(length * 0.70, preset.electric_max_size * 0.65))
+	if metal_hit:
+		var spans: Vector3 = _ink.get_shader_parameter("ray_spans")
+		_ink.set_shader_parameter("ray_spans", spans * 0.38)
+		_ink.set_shader_parameter("ray_weight", preset.ray_thickness * 1.18)
+		_ink.set_shader_parameter("spark_count", 3 if compact_hit else 5)
+		_ink.set_shader_parameter("spark_reach", preset.spark_reach * 0.66)
+		_ink.set_shader_parameter("electric_gain", 0.0)
+		_ink.set_shader_parameter("aura_gain", 0.0)
+	_ink.set_shader_parameter("metal_hit", metal_hit)
 	_ink.set_shader_parameter("variation", float(variation))
 	_ink.set_shader_parameter("phase", 0.0)
 

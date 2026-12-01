@@ -2,6 +2,9 @@ shader_type canvas_item;
 render_mode unshaded, blend_mix;
 
 uniform bool ground_dust = false;
+uniform bool ground_haze = false;
+uniform float sprite_phase = -1.0;
+uniform float sprite_seed = 0.0;
 varying vec4 particle_tint;
 varying float phase;
 varying float seed;
@@ -18,8 +21,8 @@ float layers(vec2 p) {
 }
 void vertex() {
 	particle_tint = COLOR;
-	phase = INSTANCE_CUSTOM.y;
-	seed = float(INSTANCE_ID) * 3.731;
+	phase = sprite_phase >= 0.0 ? sprite_phase : INSTANCE_CUSTOM.y;
+	seed = sprite_phase >= 0.0 ? sprite_seed : float(INSTANCE_ID) * 3.731;
 }
 void fragment() {
 	vec2 p = (UV - 0.5) * 2.0;
@@ -27,7 +30,14 @@ void fragment() {
 	float n = layers(p * 2.4 + drift);
 	float alpha = 0.0;
 	vec3 ink = particle_tint.rgb;
-	if (ground_dust) {
+	if (ground_haze) {
+		float shoulder = -0.52 + 0.23 * sin(p.x * 4.1 + seed) + (n - 0.5) * 0.62;
+		float top = smoothstep(shoulder - 0.34, shoulder + 0.45, p.y);
+		float bottom = 1.0 - smoothstep(0.38, 0.96, p.y);
+		float side_fade = 1.0 - smoothstep(0.24, 1.0, abs(p.x));
+		float gaps = smoothstep(0.16 + phase * 0.14, 0.68 + phase * 0.10, n);
+		alpha = top * bottom * side_fade * gaps;
+	} else if (ground_dust) {
 		float taper = pow(max(1.0 - p.x*p.x,0.0),0.7);
 		float curl = -0.20 + sin(p.x*3.2+seed*0.13)*0.12 + (n-0.5)*0.13;
 		float body = 1.0-smoothstep(0.12*taper,0.42*taper+0.035,abs(p.y-curl));

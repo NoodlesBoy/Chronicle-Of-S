@@ -14,6 +14,10 @@ var elapsed: float = 0.0
 var state: int = 0 # 0=SinFloat, 1=Dive, 2=Return, 3=Dead
 var dive_dir: Vector2 = Vector2.ZERO
 var dive_timer: float = 0.0
+var _knockback_left: float = 0.0
+var _knockback_vel: Vector2 = Vector2.ZERO
+var _player_ref: Node2D = null
+var _redraw_accum: float = 0.0
 
 @onready var hurtbox: Area2D = $Hurtbox
 @onready var hitbox: Area2D = $Hitbox
@@ -28,6 +32,15 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if state == 3: return
 	elapsed += delta
+	if _knockback_left > 0.0:
+		_knockback_left = maxf(0.0, _knockback_left - delta)
+		velocity = _knockback_vel
+		move_and_slide()
+		_knockback_vel = _knockback_vel.move_toward(Vector2.ZERO, 1400.0 * delta)
+		if _knockback_left <= 0.0:
+			state = 2
+		queue_redraw()
+		return
 
 	match state:
 		0: # Sin Wave Hovering
@@ -35,15 +48,15 @@ func _physics_process(delta: float) -> void:
 			var offset_y = sin(elapsed * 3.0) * 28.0
 			global_position = base_pos + Vector2(offset_x, offset_y)
 
-			# Check if Sam is underneath within 200px
-			var players = get_tree().get_nodes_in_group("player")
-			if players.size() > 0:
-				var p = players[0]
-				var dy = p.global_position.y - global_position.y
-				var dx = p.global_position.x - global_position.x
+			# Check if Sam is underneath within 200px (cached player ref)
+			if not is_instance_valid(_player_ref):
+				_player_ref = get_tree().get_first_node_in_group("player") as Node2D
+			if is_instance_valid(_player_ref):
+				var dy := _player_ref.global_position.y - global_position.y
+				var dx := _player_ref.global_position.x - global_position.x
 				if dy > 30.0 and dy < 240.0 and absf(dx) < 140.0:
 					state = 1
-					dive_dir = (p.global_position - global_position).normalized()
+					dive_dir = (_player_ref.global_position - global_position).normalized()
 					dive_timer = 0.7
 
 		1: # Dive Attack
@@ -57,12 +70,15 @@ func _physics_process(delta: float) -> void:
 			if global_position.distance_to(base_pos) < 15.0:
 				state = 0
 
-	queue_redraw()
+	_redraw_accum += delta
+	if _redraw_accum >= 0.05:
+		_redraw_accum = 0.0
+		queue_redraw()
 
 func is_dead() -> bool:
 	return state == 3
 
-func take_hit(damage: float, _hit_dir: Vector2) -> void:
+func take_hit(damage: float, hit_dir: Vector2) -> void:
 	if state == 3: return
 	current_hp -= damage
 	var tw = create_tween()
@@ -71,6 +87,12 @@ func take_hit(damage: float, _hit_dir: Vector2) -> void:
 
 	if current_hp <= 0.0:
 		die()
+		return
+	var kb_vec := hit_dir.normalized() if hit_dir.length_squared() > 0.01 else Vector2.UP
+	kb_vec = (kb_vec + Vector2(0.0, -0.2)).normalized()
+	var mult := 1.35 if damage >= 5.0 else (1.15 if damage >= 3.0 else 1.0)
+	_knockback_vel = kb_vec * 280.0 * mult
+	_knockback_left = 0.20
 
 func take_damage(dmg: float) -> void:
 	take_hit(dmg, Vector2.ZERO)
@@ -82,9 +104,6 @@ func die() -> void:
 	if hitbox:
 		hitbox.set_deferred("monitoring", false)
 	defeated.emit()
-	var gm = get_node_or_null("/root/GameManager")
-	if gm and gm.has_method("spawn_golden_essence_orbs"):
-		gm.spawn_golden_essence_orbs(global_position, 2)
 
 	var tw = create_tween()
 	tw.tween_property(self, "scale", Vector2(0.2, 0.2), 0.15)

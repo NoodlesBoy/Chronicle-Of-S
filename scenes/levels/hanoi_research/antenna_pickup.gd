@@ -2,6 +2,7 @@
 extends Area2D
 
 const PickupShowcase = preload("res://scenes/ui/hud/item_pickup_showcase.gd")
+const S1_EVOLVED_ANTENNA_TEX: Texture2D = preload("res://assets/items/s1_antenna_pixel.png")
 
 @export var antenna_id := "s1_antenna"
 @export var title_text := "📱 GALAXY S1 · MỞ MÀU THẾ GIỚI"
@@ -16,6 +17,7 @@ const PickupShowcase = preload("res://scenes/ui/hud/item_pickup_showcase.gd")
 
 var _collected := false
 var _time := 0.0
+var _redraw_accum := 0.0
 var _art_node: AntennaArtCanvas = null
 
 func _ready() -> void:
@@ -53,6 +55,7 @@ func _ensure_art_node() -> void:
 
 func _process(dt: float) -> void:
 	if _collected:
+		set_process(false)
 		return
 	_time += dt
 	if has_node("Visual"):
@@ -60,7 +63,10 @@ func _process(dt: float) -> void:
 		$Visual.rotation = sin(_time * 1.8) * 0.04
 	if is_instance_valid(_art_node):
 		_art_node.anim_time = _time
-		_art_node.queue_redraw()
+		_redraw_accum += dt
+		if _redraw_accum >= 0.05:
+			_redraw_accum = 0.0
+			_art_node.queue_redraw()
 
 func _on_body_entered(body: Node2D) -> void:
 	if _collected or not body.is_in_group("player"):
@@ -92,7 +98,11 @@ func _on_body_entered(body: Node2D) -> void:
 			if world != null and is_instance_valid(world.get("current_room")):
 				room = world.get("current_room")
 			if is_instance_valid(room) and room.has_method("unlock_world_color"):
-				room.call("unlock_world_color", pickup_pos)
+				room.call("unlock_world_color", pickup_pos),
+		null,
+		"",
+		S1_EVOLVED_ANTENNA_TEX,
+		1
 	)
 
 

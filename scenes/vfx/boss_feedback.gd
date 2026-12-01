@@ -133,7 +133,7 @@ func _present_contact(receiver: Node, aim: Vector2, point: Vector2, attack: Stri
 		var parent: Node = boss if boss.has_node("Boss") or "drones" in boss else boss.get_parent()
 		cue = FX.spawn(parent,at,"boss_hit",Vector2.ONE*float(_profile.boss_radius))
 	if cue == null: return
-	var step := 3 if attack in ["ATTACK3","CHARGED_ATTACK","UNBOUNDED_COUNTER"] else (2 if attack == "ATTACK2" else 1)
+	var step := 3 if attack in ["ATTACK3","CHARGED_ATTACK"] else (2 if attack == "ATTACK2" else 1)
 	var role: String = boss.get_script().resource_path.get_file().get_basename()
 	cue.upgrade_boss_contact(shape,at,direction,step,role)
 	_last_hit = null

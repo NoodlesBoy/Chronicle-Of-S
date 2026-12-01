@@ -15,14 +15,12 @@ signal broken
 		_refresh_geometry()
 @export var set_meta_on_break: String = ""
 @export var custom_break_notice: String = ""
-@export var require_ultimate: bool = false
 @export var require_sbeam_wave: bool = false
 
 var is_broken := false
 var _shake_timer := 0.0
 var _spark_flash := 0.0
 var _time := 0.0
-var _ult_recharge_timer := 0.0
 
 @onready var col_shape: CollisionShape2D = $CollisionShape2D
 @onready var hurtbox: Area2D = $Hurtbox
@@ -58,17 +56,6 @@ func _process(delta: float) -> void:
 	if _spark_flash > 0.0:
 		_spark_flash = maxf(0.0, _spark_flash - delta * 4.0)
 		queue_redraw()
-	if not Engine.is_editor_hint() and (require_ultimate or require_sbeam_wave) and not is_broken:
-		var gm := get_node_or_null("/root/GameManager")
-		if gm and bool(gm.get_meta("has_s_beam", false)) and bool(gm.get("has_ultimate_core")):
-			if float(gm.get("ultimate_charge")) < 100.0:
-				_ult_recharge_timer += delta
-				if _ult_recharge_timer >= 1.6:
-					_ult_recharge_timer = 0.0
-					gm.call("fill_ultimate_full")
-					gm.notice.emit("⚡ Năng lượng Ultimate đã tự sạc đầy! Chém COMBO 3 ĐÒN (J-J-J) phóng Vòng Cung Xanh phá Cổng Sắt!")
-			else:
-				_ult_recharge_timer = 0.0
 
 func receive_sbeam_wave(_dmg: int, _dir: Vector2, _hit_pos: Vector2) -> bool:
 	if is_broken:
@@ -86,8 +73,6 @@ func receive_slash(dmg: int, _dir: Vector2, _hit_pos: Vector2) -> bool:
 
 	var gm := get_node_or_null("/root/GameManager")
 	var has_s_beam := gm != null and bool(gm.get_meta("has_s_beam", false))
-	var ult_full := gm != null and (float(gm.get("ultimate_charge")) >= 100.0 or bool(gm.get("god_mode_enabled")))
-	var is_supernova := dmg >= 40
 	var is_third_slash := false
 
 	var players := get_tree().get_nodes_in_group("player")
@@ -97,15 +82,10 @@ func receive_slash(dmg: int, _dir: Vector2, _hit_pos: Vector2) -> bool:
 			if str(combat.current_state_name) == "ATTACK3" and has_s_beam:
 				is_third_slash = true
 
-	var is_sbeam_wave := has_s_beam and dmg >= 20 and not is_supernova
+	var is_sbeam_wave := has_s_beam and dmg >= 20
 	var can_break := false
 	if require_sbeam_wave:
-		# Cửa thử nghiệm trước Trạm Lưu R07: bắt buộc chém Combo 3 (J-J-J) khi Ultimate đầy để phóng Vòng Cung Xanh phá!
-		can_break = (is_third_slash or is_sbeam_wave) and ult_full
-	elif is_supernova:
-		can_break = true
-	elif require_ultimate:
-		can_break = (is_third_slash or is_sbeam_wave) and ult_full
+		can_break = is_third_slash or is_sbeam_wave
 	else:
 		can_break = is_third_slash or (has_s_beam and dmg >= 16)
 
@@ -113,21 +93,12 @@ func receive_slash(dmg: int, _dir: Vector2, _hit_pos: Vector2) -> bool:
 		break_barrier()
 		return true
 
-	# Phản hồi rung lắc & tóe tia lửa thép khi chưa dùng đúng Combo 3 + Vòng Cung S-Beam
+	# Phản hồi rung lắc & tóe tia lửa thép khi chưa dùng đúng Combo 3 S-Beam
 	_shake_timer = 0.22
 	_spark_flash = 1.0
 	if gm:
 		if not has_s_beam:
 			gm.notice.emit("🛡️ Cổng Lưới Thép Quá Chắc! Hãy mở Rương Viện Nghiên Cứu lấy Gươm S-Beam trước!")
-		elif require_sbeam_wave:
-			if is_supernova:
-				gm.notice.emit("🛡️ Cần chém COMBO 3 ĐÒN (J-J-J) khi Ultimate đầy để phóng VÒNG CUNG XANH phá cửa này!")
-			elif not ult_full:
-				gm.notice.emit("🛡️ Cần thanh Ultimate ĐẦY để Combo 3 (J-J-J) phóng Vòng Cung Xanh! (Đang tự sạc lại...)")
-			else:
-				gm.notice.emit("🛡️ Cổng Lưới Thép Kiên Cố! Hãy chém liên tiếp 3 ĐÒN (J-J-J) để phóng Vòng Cung Xanh S-Beam phá cửa!")
-		elif require_ultimate and not ult_full and not is_supernova:
-			gm.notice.emit("🛡️ Cần Năng Lượng Ultimate đầy! Chờ sạc lại rồi tung Đòn 3 Tia S-Beam (J-J-J)!")
 		else:
 			gm.notice.emit("🛡️ Cổng Lưới Thép Kiên Cố! Hãy chém đủ COMBO 3 ĐÒN (J-J-J) để cắt đứt!")
 		if gm.has_method("play_sfx"):

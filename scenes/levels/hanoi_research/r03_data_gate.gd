@@ -31,6 +31,9 @@ var _slide_offset: float = 0.0
 var _socket_docked: Array[bool] = [false, false, false]
 var _fragments: Array[Dictionary] = []
 var _col_shape: CollisionShape2D = null
+var _player_ref: Node2D = null
+var _idle_poll := 0.0
+var _redraw_accum := 0.0
 
 static func _get_card_tex(slot_idx: int) -> Texture2D:
 	match slot_idx:
@@ -130,14 +133,22 @@ func _process(dt: float) -> void:
 		return
 
 	if _anim_state == 0:
-		# Cập nhật đúng vị trí từng Keycard đã nhặt (1: Đỏ, 2: Xanh, 3: Vàng)
-		_sync_collected_keycards()
-		# Khi đã nhặt đủ cả 3 Keycard và Sam tới gần cổng thì kích hoạt mở cổng
-		var player := get_tree().get_first_node_in_group("player") as Node2D
-		if is_instance_valid(player) and _all_terminals_active():
-			var dist := global_position.distance_to(player.global_position)
-			if dist <= 240.0:
-				_start_insert_animation(player)
+		_idle_poll += dt
+		if _idle_poll >= 0.10:
+			_idle_poll = 0.0
+			# Cập nhật đúng vị trí từng Keycard đã nhặt (1: Đỏ, 2: Xanh, 3: Vàng)
+			_sync_collected_keycards()
+			# Khi đã nhặt đủ cả 3 Keycard và Sam tới gần cổng thì kích hoạt mở cổng
+			if not is_instance_valid(_player_ref):
+				_player_ref = get_tree().get_first_node_in_group("player") as Node2D
+			if is_instance_valid(_player_ref) and _all_terminals_active():
+				if global_position.distance_squared_to(_player_ref.global_position) <= 240.0 * 240.0:
+					_start_insert_animation(_player_ref)
+		_redraw_accum += dt
+		if _redraw_accum >= 0.066:
+			_redraw_accum = 0.0
+			queue_redraw()
+		return
 
 	elif _anim_state == 1:
 		_update_fragments(dt)
@@ -301,21 +312,3 @@ func _draw() -> void:
 			draw_circle(cur, 20.0, Color(col.r, col.g, col.b, 0.35))
 			if ftex != null:
 				draw_texture_rect(ftex, Rect2(cur.x - 18.0, cur.y - 12.0, 36.0, 24.0), false)
-
-	# 5. Biển hiệu Hologram phía trên cửa
-	var font := ThemeDB.fallback_font
-	if font != null and _anim_state < 3:
-		var act_count := _count_active_terminals()
-		var sign_txt: String = "CỔNG KHÓA (%d/3 KEYCARD)" % act_count
-		if act_count >= 3:
-			sign_txt = "ĐÃ ĐỦ 3/3 KEYCARD"
-		var sign_col := emerald if act_count >= 3 else Color(0.4, 0.95, 1.0, 0.92)
-		draw_string(
-			font,
-			Vector2(-100.0, -half.y - 32.0),
-			sign_txt,
-			HORIZONTAL_ALIGNMENT_CENTER,
-			200.0,
-			11,
-			sign_col
-		)

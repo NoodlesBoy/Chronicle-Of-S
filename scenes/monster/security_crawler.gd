@@ -3,18 +3,24 @@ extends CharacterBody2D
 enum State { PATROL, WINDUP, DASH, RECOVER }
 
 const CONTACT_COOLDOWN := 0.65
-const TARGET_HEIGHT_TOLERANCE := 38.0
-const RECOVERY_DURATION := 0.7
+const TARGET_HEIGHT_TOLERANCE := 72.0
+const CHASE_HEIGHT_TOLERANCE := 140.0
+const RECOVERY_DURATION := 0.42
 
 @export_range(1.0, 1000.0, 1.0, "or_greater", "suffix:px") var patrol_distance := 96.0
-@export_range(1.0, 300.0, 1.0, "or_greater", "suffix:px/s") var patrol_speed := 52.0
-@export_range(1.0, 500.0, 1.0, "or_greater", "suffix:px") var detection_range := 150.0
-@export_range(1.0, 300.0, 1.0, "or_greater", "suffix:px") var dash_distance := 112.0
-@export_range(1.0, 600.0, 1.0, "or_greater", "suffix:px/s") var dash_speed := 330.0
-@export_range(0.05, 2.0, 0.01, "suffix:s") var windup_duration := 0.32
+@export_range(1.0, 300.0, 1.0, "or_greater", "suffix:px/s") var patrol_speed := 64.0
+@export_range(1.0, 400.0, 1.0, "or_greater", "suffix:px/s") var chase_speed := 155.0
+@export_range(1.0, 800.0, 1.0, "or_greater", "suffix:px") var aggro_range := 440.0
+@export_range(1.0, 500.0, 1.0, "or_greater", "suffix:px") var detection_range := 260.0
+@export_range(1.0, 300.0, 1.0, "or_greater", "suffix:px") var dash_distance := 140.0
+@export_range(1.0, 600.0, 1.0, "or_greater", "suffix:px/s") var dash_speed := 360.0
+@export_range(0.05, 2.0, 0.01, "suffix:s") var windup_duration := 0.26
 @export_range(1, 10, 1, "or_greater") var contact_damage := 1
+@export_range(0.0, 600.0, 5.0, "suffix:px/s") var knockback_speed := 260.0
+@export_range(0.0, 300.0, 5.0, "suffix:px/s") var knockback_lift := 95.0
+@export_range(0.05, 0.6, 0.01, "suffix:s") var knockback_duration := 0.19
 
-var health := 2
+var health := 3
 
 @onready var walking_sprite: AnimatedSprite2D = $WalkingSprite
 @onready var ground_ahead: RayCast2D = $GroundAhead
@@ -29,19 +35,50 @@ var _dash_direction := -1.0
 var _dash_start_x: float
 var _state_time_left := 0.0
 var _contact_cooldown_left := 0.0
+var _knockback_left := 0.0
+var _knockback_vel_x := 0.0
 var _player: CharacterBody2D
+var _player_hurtbox: Node2D
+var _sight_query := PhysicsRayQueryParameters2D.new()
+var _los_timer := 0.0
+var _los_clear := false
 
 
 func _ready() -> void:
-	preload("res://scenes/vfx/combat_actor_vfx.gd").attach(self, "security_crawler")
-	var motion_audio := preload("res://systems/audio/actor_motion_audio.gd").new()
-	motion_audio.monster = true
-	add_child(motion_audio)
+	add_to_group(&"enemies")
 	_spawn_x = global_position.x
+	_sight_query.collision_mask = collision_mask
+	_los_timer = randf_range(0.0, 0.08)
+
+
+func _ensure_player() -> bool:
+	if not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group(&"player") as CharacterBody2D
+		_player_hurtbox = _player.get_node_or_null("HurtboxArea") as Node2D if is_instance_valid(_player) else null
+	return is_instance_valid(_player) and _player.get("is_dead") != true
+
+
+func _check_los(origin: Vector2, aim: Vector2) -> bool:
+	if _los_timer <= 0.0:
+		_los_timer = 0.08
+		_sight_query.from = origin
+		_sight_query.to = aim
+		_los_clear = get_world_2d().direct_space_state.intersect_ray(_sight_query).is_empty()
+	return _los_clear
 
 
 func _physics_process(delta: float) -> void:
+	_los_timer = maxf(0.0, _los_timer - delta)
 	velocity += get_gravity() * delta
+	if _knockback_left > 0.0:
+		_knockback_left = maxf(0.0, _knockback_left - delta)
+		velocity.x = _knockback_vel_x
+		_knockback_vel_x = move_toward(_knockback_vel_x, 0.0, knockback_speed * 5.2 * delta)
+		move_and_slide()
+		_spawn_x = global_position.x
+		_update_visuals()
+		_apply_contact_damage(delta)
+		return
 	velocity.x = 0.0
 	match _state:
 		State.PATROL:
@@ -73,6 +110,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _patrol(delta: float) -> void:
+	if _try_chase_player(delta):
+		return
 	var distance_left := patrol_distance - _patrol_direction * (global_position.x - _spawn_x)
 	var step := minf(patrol_speed * delta, distance_left)
 	var wall_ahead := is_on_wall() and get_wall_normal().x * _patrol_direction < 0.0
@@ -85,23 +124,43 @@ func _patrol(delta: float) -> void:
 	velocity.x = _patrol_direction * step / delta
 
 
+func _try_chase_player(delta: float) -> bool:
+	if not _ensure_player():
+		return false
+	var origin := contact_area.global_position
+	var aim := _player_hurtbox.global_position if is_instance_valid(_player_hurtbox) else _player.global_position
+	var offset := aim - origin
+	if absf(offset.y) > CHASE_HEIGHT_TOLERANCE or offset.length_squared() > aggro_range * aggro_range:
+		_los_clear = false
+		return false
+	if not _check_los(origin, aim):
+		return false
+	if absf(offset.x) < 10.0:
+		return true
+	var chase_dir := signf(offset.x)
+	_patrol_direction = chase_dir
+	var step := minf(chase_speed * delta, absf(offset.x))
+	var wall_ahead := is_on_wall() and get_wall_normal().x * chase_dir < 0.0
+	if wall_ahead or not _has_ground(chase_dir, step):
+		return true
+	velocity.x = chase_dir * step / delta
+	_spawn_x = global_position.x
+	return true
+
+
 func _try_begin_windup() -> bool:
-	if not is_instance_valid(_player):
-		_player = get_tree().get_first_node_in_group(&"player") as CharacterBody2D
-	if not is_instance_valid(_player) or _player.get("is_dead") == true:
+	if not _ensure_player():
 		return false
 
 	var origin := contact_area.global_position
-	var player_hurtbox := _player.get_node_or_null("HurtboxArea") as Node2D
-	var aim := player_hurtbox.global_position if player_hurtbox != null else _player.global_position
+	var aim := _player_hurtbox.global_position if is_instance_valid(_player_hurtbox) else _player.global_position
 	var offset := aim - origin
 	if absf(offset.y) > TARGET_HEIGHT_TOLERANCE or offset.length_squared() > detection_range * detection_range:
 		return false
 	var direction := signf(offset.x)
 	if direction == 0.0 or not _has_ground(direction, 0.0):
 		return false
-	var sight := PhysicsRayQueryParameters2D.create(origin, aim, collision_mask)
-	if not get_world_2d().direct_space_state.intersect_ray(sight).is_empty():
+	if not _check_los(origin, aim):
 		return false
 
 	_dash_direction = direction
@@ -124,6 +183,10 @@ func _end_dash() -> void:
 
 
 func _update_visuals() -> void:
+	if _knockback_left > 0.0:
+		walking_sprite.play(&"idle")
+		dash_trail.visible = false
+		return
 	var moved_x := get_position_delta().x
 	var dashing := _state == State.DASH
 	if is_on_floor() and absf(moved_x) > 0.01:
@@ -150,14 +213,26 @@ func _apply_contact_damage(delta: float) -> void:
 			return
 
 
-func receive_hit(damage: int, _direction: Vector2, _point: Vector2) -> bool:
+func receive_hit(damage: int, hit_dir: Vector2, point: Vector2) -> bool:
 	if damage <= 0 or health <= 0:
 		return false
 
 	health -= 1
-	get_node("CombatVFX").accepted_hit(_direction, _point, health == 0)
 	if health == 0:
-		get_node("/root/GameManager").play_sfx("monster_death",0.025,global_position)
 		set_physics_process(false)
 		queue_free()
+		return true
+
+	var kb_dir := signf(hit_dir.x)
+	if kb_dir == 0.0:
+		kb_dir = signf(global_position.x - point.x)
+	if kb_dir == 0.0:
+		kb_dir = -_patrol_direction
+	var mult := 1.35 if damage >= 5 else (1.15 if damage >= 3 else 1.0)
+	_knockback_vel_x = kb_dir * knockback_speed * mult
+	_knockback_left = knockback_duration
+	velocity.y = minf(velocity.y, -knockback_lift * mult)
+	if _state == State.DASH or _state == State.WINDUP:
+		walking_sprite.self_modulate = Color.WHITE
+		_state = State.PATROL
 	return true

@@ -5,6 +5,7 @@ extends Node2D
 ## Gợi ý người chơi đi ra ban công tầng cao để sang Sảnh Thoát R05 (Panoramic Skyline View)
 
 var _time: float = 0.0
+var _redraw_accum: float = 0.0
 var _nearby_player: bool = false
 var _notice_cooldown: float = 0.0
 var _player_ref: Node2D = null
@@ -40,7 +41,10 @@ func _process(dt: float) -> void:
 				_nearby_player = false
 
 	if on_screen:
-		queue_redraw()
+		_redraw_accum += dt
+		if _redraw_accum >= 0.066:
+			_redraw_accum = 0.0
+			queue_redraw()
 
 func _draw() -> void:
 	var pulse: float = 0.65 + 0.35 * sin(_time * 4.5)

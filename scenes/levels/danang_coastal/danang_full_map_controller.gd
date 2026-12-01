@@ -45,7 +45,7 @@ const ZONE_DEFS := {
 	"Secret": {
 		"tag": "KHU ẨN",
 		"title": "KHU ẨN — KHOANG BẢO TRÌ DƯỚI GẦM CẦU",
-		"subtitle": "Đèn chớp 4s · Cần trục 8s · Tinh Thể Ký Ức · Lõi Ultimate (+1 Ô) · Neo chờ trên cầu",
+		"subtitle": "Đèn chớp 4s · Cần trục 8s · Tinh Thể Ký Ức · Lõi Năng Lượng · Neo chờ trên cầu",
 		"color": Color(0.82, 0.52, 1.0),
 		"bounds": Rect2(6660, 930, 1250, 680),
 	},

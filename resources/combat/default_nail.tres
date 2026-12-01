@@ -2,4 +2,4 @@
 [ext_resource type="Script" path="res://resources/combat/nail_tuning.gd" id="1"]
 [resource]
 script = ExtResource("1")
-damage = 3
+damage = 2

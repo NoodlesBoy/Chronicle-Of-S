@@ -11,6 +11,10 @@ var _camera := Vector2.ZERO
 var _camera_ready := false
 var _rng := RandomNumberGenerator.new()
 var _query := PhysicsPointQueryParameters2D.new()
+var _cached_xform := Transform2D.IDENTITY
+var _cached_vp_size := Vector2(1280.0, 720.0)
+var _xform_cached := false
+const OPEN_OFFSETS: Array[Vector2] = [Vector2.ZERO, Vector2(0, 16), Vector2(0, -16), Vector2(12, 0), Vector2(-12, 0)]
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -37,13 +41,21 @@ func shift_camera(delta: Vector2) -> void:
 
 func _process(_dt: float) -> void:
 	if not enabled or not style.foreground_enabled or style.foreground_opacity <= 0.0:
-		reset_depth(); return
-	queue_redraw()
+		if not flakes.is_empty():
+			reset_depth()
+		return
 
 func _physics_process(dt: float) -> void:
 	if not enabled or not style.foreground_enabled or style.foreground_opacity <= 0.0:
-		reset_depth(); return
-	var view := _view_rect()
+		if not flakes.is_empty():
+			reset_depth()
+		return
+	var vp := get_viewport()
+	_cached_xform = vp.get_canvas_transform()
+	_cached_vp_size = get_viewport_rect().size
+	_xform_cached = true
+	var inv := _cached_xform.affine_inverse()
+	var view := Rect2(inv * Vector2.ZERO, _cached_vp_size * inv.get_scale().abs())
 	var center := view.get_center()
 	if _camera_ready:
 		var delta := center-_camera
@@ -55,7 +67,9 @@ func _physics_process(dt: float) -> void:
 	if get_tree().paused:
 		for i in range(flakes.size()-1,-1,-1):
 			if not view.has_point(flakes[i].pos) or not is_open(flakes[i].pos): flakes.remove_at(i)
-		queue_redraw(); return
+		if not flakes.is_empty():
+			queue_redraw()
+		return
 	if not is_instance_valid(_actor): reset_depth(); return
 	if ("is_dead" in _actor and _actor.get("is_dead") == true) or _actor.global_position.distance_squared_to(_last_actor) > 250.0*250.0:
 		reset_depth(); return
@@ -73,7 +87,8 @@ func _physics_process(dt: float) -> void:
 		var p := view.position+Vector2(_rng.randf(),_rng.randf())*view.size
 		if not is_open(p): continue
 		flakes.append({"pos":p,"age":0.0,"life":_rng.randf_range(5.0,9.0),"velocity":Vector2(_rng.randf_range(-5.0,-1.5),_rng.randf_range(2.0,5.5)),"length":_rng.randf_range(5.0,13.0),"phase":_rng.randf()*TAU})
-	queue_redraw()
+	if not flakes.is_empty():
+		queue_redraw()
 
 func _view_rect() -> Rect2:
 	var inv := get_viewport().get_canvas_transform().affine_inverse()
@@ -82,19 +97,24 @@ func _view_rect() -> Rect2:
 
 func _clear_screen(p: Vector2) -> bool:
 	if is_instance_valid(_actor) and p.distance_squared_to(_actor.global_position+Vector2(0,-25)) < 110.0*110.0: return false
-	var screen := get_viewport().get_canvas_transform()*p
-	var viewport_size := get_viewport_rect().size
-	return not Rect2(0,0,360,135).has_point(screen) and not Rect2(viewport_size.x-300.0,0,300,200).has_point(screen)
+	var xform := _cached_xform if _xform_cached else get_viewport().get_canvas_transform()
+	var viewport_size := _cached_vp_size if _xform_cached else get_viewport_rect().size
+	var screen := xform * p
+	return not (screen.x >= 0.0 and screen.x <= 360.0 and screen.y >= 0.0 and screen.y <= 135.0) and not (screen.x >= viewport_size.x - 300.0 and screen.x <= viewport_size.x and screen.y >= 0.0 and screen.y <= 200.0)
 
 func is_open(p: Vector2) -> bool:
 	if not _clear_screen(p): return false
-	for offset in [Vector2.ZERO,Vector2(0,16),Vector2(0,-16),Vector2(12,0),Vector2(-12,0)]:
-		_query.position = p+offset
-		if not get_world_2d().direct_space_state.intersect_point(_query,1).is_empty(): return false
+	var space := get_world_2d().direct_space_state
+	for offset in OPEN_OFFSETS:
+		_query.position = p + offset
+		if not space.intersect_point(_query, 1).is_empty(): return false
 	return true
 
 func _draw() -> void:
-	if not enabled or not style.foreground_enabled or style.foreground_opacity <= 0.0: return
+	if not enabled or not style.foreground_enabled or style.foreground_opacity <= 0.0 or flakes.is_empty(): return
+	_cached_xform = get_viewport().get_canvas_transform()
+	_cached_vp_size = get_viewport_rect().size
+	_xform_cached = true
 	var size_gain: float = clampf(style.foreground_size,0.5,1.8)
 	for flake in flakes:
 		if not _clear_screen(flake.pos): continue

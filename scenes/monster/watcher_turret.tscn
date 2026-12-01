@@ -1,0 +1,55 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://scenes/monster/watcher_turret.gd" id="1"]
+[ext_resource type="Script" path="res://scenes/combat/hurtbox/hurtbox.gd" id="2"]
+[ext_resource type="Texture2D" path="res://assets/monsters/watcher_turret_v2/scan/frame_000.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/monsters/watcher_turret_v2/scan/frame_001.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/monsters/watcher_turret_v2/scan/frame_002.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/monsters/watcher_turret_v2/scan/frame_003.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/monsters/watcher_turret_v2/scan/frame_004.png" id="7"]
+[ext_resource type="Texture2D" path="res://assets/monsters/watcher_turret_v2/scan/frame_005.png" id="8"]
+[ext_resource type="Texture2D" path="res://assets/monsters/watcher_turret_v2/scan/frame_006.png" id="9"]
+[ext_resource type="Texture2D" path="res://assets/monsters/watcher_turret_v2/scan/frame_007.png" id="10"]
+[ext_resource type="Texture2D" path="res://assets/monsters/watcher_turret_v2/scan/frame_008.png" id="11"]
+[ext_resource type="Texture2D" path="res://assets/monsters/watcher_turret_v2/fire_left.png" id="12"]
+[ext_resource type="Texture2D" path="res://assets/monsters/watcher_turret_v2/fire_right.png" id="13"]
+
+[sub_resource type="SpriteFrames" id="Frames"]
+animations = [{"frames": [{"duration": 1.0, "texture": ExtResource("3")}, {"duration": 1.0, "texture": ExtResource("4")}, {"duration": 1.0, "texture": ExtResource("5")}, {"duration": 1.0, "texture": ExtResource("6")}, {"duration": 1.0, "texture": ExtResource("7")}, {"duration": 1.0, "texture": ExtResource("8")}, {"duration": 1.0, "texture": ExtResource("9")}, {"duration": 1.0, "texture": ExtResource("10")}, {"duration": 1.0, "texture": ExtResource("11")}], "loop": true, "name": &"scan_left", "speed": 9.0},
+{"frames": [{"duration": 1.0, "texture": ExtResource("3")}, {"duration": 1.0, "texture": ExtResource("4")}, {"duration": 1.0, "texture": ExtResource("5")}, {"duration": 1.0, "texture": ExtResource("6")}, {"duration": 1.0, "texture": ExtResource("7")}, {"duration": 1.0, "texture": ExtResource("8")}, {"duration": 1.0, "texture": ExtResource("9")}, {"duration": 1.0, "texture": ExtResource("10")}, {"duration": 1.0, "texture": ExtResource("11")}], "loop": true, "name": &"scan_right", "speed": 9.0},
+{"frames": [{"duration": 1.0, "texture": ExtResource("12")}], "loop": false, "name": &"fire_left", "speed": 9.0},
+{"frames": [{"duration": 1.0, "texture": ExtResource("13")}], "loop": false, "name": &"fire_right", "speed": 9.0}]
+
+[sub_resource type="RectangleShape2D" id="Body"]
+size = Vector2(38, 38)
+
+[node name="WatcherTurret" type="Node2D" groups=["enemies"]]
+scale = Vector2(1.3, 1.3)
+texture_filter = 1
+script = ExtResource("1")
+
+[node name="Sprite" type="AnimatedSprite2D" parent="."]
+position = Vector2(0, -21)
+scale = Vector2(0.5, 0.5)
+sprite_frames = SubResource("Frames")
+animation = &"scan_left"
+autoplay = "scan_left"
+
+[node name="ContactArea" type="Area2D" parent="."]
+position = Vector2(0, -20)
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ContactArea"]
+shape = SubResource("Body")
+
+[node name="Hurtbox" type="Area2D" parent="."]
+position = Vector2(0, -20)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("2")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+shape = SubResource("Body")

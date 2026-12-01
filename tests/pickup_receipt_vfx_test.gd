@@ -34,7 +34,7 @@ func run() -> void:
 	edge_cue.free(); actor.position = original_position
 	var original_gold: int = gm.gold
 	var pickups: Array[Node] = []
-	for kind in ["research_data", "experimental_gloves", "ultimate_core", "gold_chest"]:
+	for kind in ["research_data", "experimental_gloves", "gold_chest"]:
 		var item = load("res://scenes/levels/hanoi_research/research_data.tscn").instantiate()
 		item.data_id = "vfx_test_"+kind; item.reward_type = kind; item.gold_reward = 11
 		gm.set_meta("collected_"+item.data_id,false)

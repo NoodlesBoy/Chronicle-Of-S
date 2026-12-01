@@ -1,0 +1,112 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://scenes/monster/volt_mantis.gd" id="1"]
+[ext_resource type="Script" path="res://scenes/combat/hurtbox/hurtbox.gd" id="2"]
+[ext_resource type="Texture2D" path="res://assets/monsters/volt_mantis/running/frame_000.png" id="walk_0"]
+[ext_resource type="Texture2D" path="res://assets/monsters/volt_mantis/running/frame_001.png" id="walk_1"]
+[ext_resource type="Texture2D" path="res://assets/monsters/volt_mantis/running/frame_002.png" id="walk_2"]
+[ext_resource type="Texture2D" path="res://assets/monsters/volt_mantis/running/frame_003.png" id="walk_3"]
+[ext_resource type="Texture2D" path="res://assets/monsters/volt_mantis/running/frame_004.png" id="walk_4"]
+[ext_resource type="Texture2D" path="res://assets/monsters/volt_mantis/running/frame_005.png" id="walk_5"]
+[ext_resource type="Texture2D" path="res://assets/monsters/volt_mantis/running/frame_006.png" id="walk_6"]
+[ext_resource type="Texture2D" path="res://assets/monsters/volt_mantis/running/frame_007.png" id="walk_7"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_walk"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("walk_0")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("walk_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("walk_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("walk_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("walk_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("walk_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("walk_5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("walk_6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("walk_7")
+}],
+"loop": true,
+"name": &"walk",
+"speed": 10.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(38, 28)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hit"]
+size = Vector2(44, 32)
+
+[sub_resource type="Gradient" id="Gradient_trail"]
+colors = PackedColorArray(0.2, 0.4, 1, 0, 0.25, 0.85, 1, 0.9)
+
+[node name="VoltMantis" type="CharacterBody2D" groups=["enemies"]]
+scale = Vector2(1.4, 1.4)
+texture_filter = 1
+collision_layer = 0
+collision_mask = 1
+floor_snap_length = 6.0
+script = ExtResource("1")
+detection_range = 300.0
+dash_distance = 240.0
+
+[node name="BodyShape" type="CollisionShape2D" parent="."]
+position = Vector2(0, -14)
+shape = SubResource("RectangleShape2D_body")
+
+[node name="DashTrail" type="Line2D" parent="."]
+visible = false
+position = Vector2(0, -16)
+width = 7.0
+gradient = SubResource("Gradient_trail")
+
+[node name="WalkingSprite" type="AnimatedSprite2D" parent="."]
+position = Vector2(0, -21.5)
+scale = Vector2(0.5, 0.5)
+sprite_frames = SubResource("SpriteFrames_walk")
+animation = &"idle"
+
+[node name="GroundAhead" type="RayCast2D" parent="."]
+position = Vector2(23, -8)
+target_position = Vector2(0, 18)
+collision_mask = 1
+
+[node name="ContactArea" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ContactArea"]
+position = Vector2(0, -16)
+shape = SubResource("RectangleShape2D_hit")
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("2")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+position = Vector2(0, -16)
+shape = SubResource("RectangleShape2D_hit")
+

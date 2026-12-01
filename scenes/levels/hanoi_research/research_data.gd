@@ -1,11 +1,10 @@
 @tool
 extends Area2D
 
-const PICKUP_SFX: AudioStream = preload("res://assets/audio/sam/pickup_item.wav")
 const PickupShowcase = preload("res://scenes/ui/hud/item_pickup_showcase.gd")
 
 @export var data_id := "r01_data_1"
-@export_enum("research_data", "experimental_gloves", "ultimate_core", "gold_chest") var reward_type: String = "research_data"
+@export_enum("research_data", "experimental_gloves", "gold_chest") var reward_type: String = "research_data"
 @export_range(1, 2) var box_index := 1
 @export var is_secret_bonus_chest := false
 @export var is_chest := false
@@ -20,10 +19,11 @@ var _collected := false
 var _opening := false
 var _nearby_player: Node2D = null
 var _time := 0.0
+var _redraw_accum := 0.0
 var _lid_open_ratio := 0.0
 
 func _is_precious_relic() -> bool:
-	return reward_type in ["experimental_gloves", "ultimate_core"]
+	return reward_type == "experimental_gloves"
 
 func _ready() -> void:
 	_refresh_caption()
@@ -37,8 +37,6 @@ func _ready() -> void:
 		_lid_open_ratio = 1.0
 		if reward_type == "experimental_gloves" and gm.has_method("unlock_experimental_gloves"):
 			gm.call("unlock_experimental_gloves")
-		elif reward_type == "ultimate_core" and gm.has_method("unlock_ultimate_core"):
-			gm.call("unlock_ultimate_core")
 		if has_node("Visual"):
 			$Visual.modulate = Color(0.55, 0.65, 0.75, 0.45)
 		_refresh_caption()
@@ -61,8 +59,6 @@ func _update_visual_nodes() -> void:
 func _get_default_title() -> String:
 	if reward_type == "experimental_gloves":
 		return "🥊 BẢO VẬT QUÝ GIÁ: GĂNG TAY THỬ NGHIỆM (PROTOTYPE GAUNTLETS)"
-	if reward_type == "ultimate_core":
-		return "⚡ BẢO VẬT TỐI THƯỢNG: LÕI NĂNG LƯỢNG MỞ RỘNG (ULTIMATE CORE +1)"
 	if is_secret_bonus_chest or reward_type == "gold_chest":
 		return "RƯƠNG TIẾP TẾ BÍ MẬT (THƯỞNG DOUBLE JUMP)"
 	if not dossier_title.is_empty():
@@ -74,8 +70,6 @@ func _get_default_title() -> String:
 func _get_default_content() -> String:
 	if reward_type == "experimental_gloves":
 		return "Hiệu quả Vĩnh Viễn: Tăng +20% SÁT THƯƠNG ĐẤM và +0.3 Ô TẦM ĐẤM!\nTrang bị chuyên dụng của Viện Nghiên Cứu giúp từng cú đấm tay không của Sam vươn xa hơn, uy lực hơn và phát xung lực điện từ mạnh mẽ — trợ lực cực lớn cho trận chiến tại R05!"
-	if reward_type == "ultimate_core":
-		return "Hiệu quả Vĩnh Viễn: Mở khóa & Cộng +1 Ô NĂNG LƯỢNG ULTIMATE TỐI ĐA!\nTừ bây giờ, mỗi khi Sam đánh bại quái vật sẽ rơi ra các hạt TINH LỰC MÀU VÀNG. Nhặt Tinh Lực làm đầy ô Ultimate rồi bấm [R] hoặc [U] để kích hoạt TUYỆT KỸ ULTIMATE gây sát thương hủy diệt!"
 	if not dossier_content.is_empty():
 		return dossier_content
 	if box_index == 1:
@@ -109,10 +103,16 @@ func _refresh_caption() -> void:
 			$Caption.visible = false
 
 func _process(dt: float) -> void:
+	if _collected and not Engine.is_editor_hint():
+		set_process(false)
+		return
 	_time += dt
 	if not _collected and has_node("Visual"):
 		$Visual.position.y = sin(_time * 3.2) * 3.0
-	queue_redraw()
+	_redraw_accum += dt
+	if _opening or _redraw_accum >= 0.05:
+		_redraw_accum = 0.0
+		queue_redraw()
 	if Engine.is_editor_hint() or _collected or _opening:
 		return
 	if is_instance_valid(_nearby_player):
@@ -143,8 +143,6 @@ func _draw() -> void:
 	var accent := Color(0.25, 0.92, 1.0, 0.92)
 	if reward_type == "experimental_gloves":
 		accent = Color(0.28, 1.0, 0.72, 0.96)
-	elif reward_type == "ultimate_core":
-		accent = Color(1.0, 0.85, 0.22, 0.98)
 	elif is_secret_bonus_chest or reward_type == "gold_chest":
 		accent = Color(1.0, 0.82, 0.25, 0.92)
 	if _collected:
@@ -172,15 +170,7 @@ func _draw() -> void:
 
 			# 2. The Precious Artifact Floating Inside the Glass Case!
 			var hover_y: float = -30.0 + sin(_time * 3.4) * 4.5
-			var item_center := Vector2(0.0, hover_y)
-			if reward_type == "ultimate_core":
-				# Floating Golden-Cyan Ultimate Reactor Sphere + Spinning Rings
-				draw_arc(item_center, 20.0, _time * 2.5, _time * 2.5 + TAU * 0.75, 24, Color(0.35, 0.96, 1.0, 0.90), 2.2)
-				draw_arc(item_center, 15.0, -_time * 3.2, -_time * 3.2 + TAU * 0.8, 20, Color(1.0, 0.88, 0.24, 0.95), 2.5)
-				draw_circle(item_center, 11.0 * (0.92 + 0.08 * pulse), Color(1.0, 0.82, 0.16, 0.95))
-				draw_circle(item_center, 6.5, Color(0.55, 0.98, 1.0, 0.98))
-				draw_circle(item_center, 3.2, Color(1.0, 1.0, 1.0, 1.0))
-			elif reward_type == "experimental_gloves":
+			if reward_type == "experimental_gloves":
 				# Pair of Cybernetic Power Gauntlets floating in the glass case
 				for side in [-1.0, 1.0]:
 					var s: float = float(side)
@@ -331,15 +321,6 @@ func _on_chip_absorbed_into_sam(player_node: Node2D) -> void:
 			if gm.has_signal("notice"):
 				gm.emit_signal("notice", "🥊 ĐÃ NHẬN BẢO VẬT: GĂNG TAY THỬ NGHIỆM (+20% Sát thương Đấm & +0.3 Ô Tầm Đấm)!")
 			_show_dossier_popup(0)
-		elif reward_type == "ultimate_core":
-			if gm.has_method("unlock_ultimate_core"):
-				gm.call("unlock_ultimate_core")
-			# Spawn 3 starter Golden Essence Orbs so Sam immediately sees and collects Golden Essence!
-			if gm.has_method("spawn_golden_essence_orbs"):
-				gm.call("spawn_golden_essence_orbs", global_position + Vector2(0.0, -24.0), 3)
-			if gm.has_signal("notice"):
-				gm.emit_signal("notice", "⚡ ĐÃ NHẬN BẢO VẬT: LÕI NĂNG LƯỢNG MỞ RỘNG (+1 Ô ULTIMATE VĨNH VIỄN · Quái chết rơi Tinh Lực Vàng)!")
-			_show_dossier_popup(0)
 		elif is_secret_bonus_chest or reward_type == "gold_chest":
 			if gm.has_signal("notice"):
 				gm.emit_signal("notice", "ĐÃ MỞ RƯƠNG BÍ MẬT (+%d VÀNG)!" % gold_reward)
@@ -373,10 +354,6 @@ func _show_dossier_popup(_current_count: int = 0) -> void:
 		accent = Color(0.28, 1.0, 0.72, 1.0)
 		type_id = "experimental_gloves"
 		lines.append("CÁCH DÙNG: Bấm [J / C] tấn công để cảm nhận tầm đánh xa hơn và sát thương +20%!")
-	elif reward_type == "ultimate_core":
-		accent = Color(1.0, 0.85, 0.22, 1.0)
-		type_id = "ultimate_core"
-		lines.append("CÁCH DÙNG: Đánh quái nhặt Tinh Lực Vàng làm đầy ô Ultimate -> Bấm [R] hoặc [U] tung Tuyệt Kỹ!")
 	elif is_secret_bonus_chest or reward_type == "gold_chest":
 		accent = Color(1.0, 0.82, 0.25, 1.0)
 		type_id = "gold_chest"
@@ -485,7 +462,7 @@ class FlyingDataChipEffect extends Node2D:
 		top_level = true
 		z_index = 60
 		global_position = start_pos
-		if reward_kind in ["experimental_gloves", "ultimate_core"]:
+		if reward_kind == "experimental_gloves":
 			_duration = 1.08
 
 	func _process(dt: float) -> void:
@@ -494,13 +471,13 @@ class FlyingDataChipEffect extends Node2D:
 		var dest := start_pos + Vector2(0, -48)
 		if is_instance_valid(target_player):
 			dest = target_player.global_position + Vector2(0, -18)
-		if reward_kind in ["experimental_gloves", "ultimate_core"] and u < 0.52:
+		if reward_kind == "experimental_gloves" and u < 0.52:
 			# Showcase phase: rise majestically above chest and radiate golden sunburst rays!
 			var rise_u := u / 0.52
 			global_position = start_pos.lerp(start_pos + Vector2(0, -78.0), 1.0 - pow(1.0 - rise_u, 2.5))
 		else:
-			var move_u := u if not (reward_kind in ["experimental_gloves", "ultimate_core"]) else (u - 0.52) / 0.48
-			var origin := start_pos + Vector2(0, -78.0) if (reward_kind in ["experimental_gloves", "ultimate_core"]) else start_pos
+			var move_u := u if reward_kind != "experimental_gloves" else (u - 0.52) / 0.48
+			var origin := start_pos + Vector2(0, -78.0) if reward_kind == "experimental_gloves" else start_pos
 			var peak := origin.lerp(dest, 0.35) + Vector2(0, -56.0)
 			var p1 := origin.lerp(peak, move_u)
 			var p2 := peak.lerp(dest, move_u)
@@ -514,12 +491,10 @@ class FlyingDataChipEffect extends Node2D:
 			queue_free()
 
 	func _draw() -> void:
-		var is_relic := reward_kind in ["experimental_gloves", "ultimate_core"]
+		var is_relic := reward_kind == "experimental_gloves"
 		var col := Color(0.28, 0.95, 1.0, 0.95)
 		if reward_kind == "experimental_gloves":
 			col = Color(0.28, 1.0, 0.76, 0.98)
-		elif reward_kind == "ultimate_core":
-			col = Color(1.0, 0.88, 0.24, 0.98)
 		elif is_gold_only:
 			col = Color(1.0, 0.85, 0.25, 0.95)
 
@@ -535,17 +510,11 @@ class FlyingDataChipEffect extends Node2D:
 				var ray_len := 34.0 if r_idx % 2 == 0 else 22.0
 				draw_line(Vector2.ZERO, Vector2(cos(ang), sin(ang)) * ray_len, Color(1.0, 0.92, 0.35, 0.75), 2.4, true)
 			draw_circle(Vector2.ZERO, 24.0, Color(col.r, col.g, col.b, 0.36))
-			if reward_kind == "experimental_gloves":
-				# Draw glowing Prototype Cybernetic Gauntlet Icon
-				draw_rect(Rect2(-12, -10, 24, 20), Color(0.10, 0.24, 0.36, 0.98), true)
-				draw_rect(Rect2(-12, -10, 24, 20), col, false, 2.6)
-				for k in range(4):
-					draw_circle(Vector2(12.0, -7.0 + float(k) * 4.6), 3.0, Color(1.0, 0.96, 0.65, 0.98))
-			else:
-				# Draw glowing Golden Ultimate Energy Core Star
-				draw_circle(Vector2.ZERO, 14.0, Color(1.0, 0.86, 0.22, 0.98))
-				draw_circle(Vector2.ZERO, 8.0, Color(1.0, 0.99, 0.85, 1.0))
-				draw_arc(Vector2.ZERO, 18.0, 0.0, TAU, 28, Color(0.35, 0.96, 1.0, 0.92), 2.4, true)
+			# Draw glowing Prototype Cybernetic Gauntlet Icon
+			draw_rect(Rect2(-12, -10, 24, 20), Color(0.10, 0.24, 0.36, 0.98), true)
+			draw_rect(Rect2(-12, -10, 24, 20), col, false, 2.6)
+			for k in range(4):
+				draw_circle(Vector2(12.0, -7.0 + float(k) * 4.6), 3.0, Color(1.0, 0.96, 0.65, 0.98))
 			return
 
 		# Standard Research Data Microchip body + Gold pins

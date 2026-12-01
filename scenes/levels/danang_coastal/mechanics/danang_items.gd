@@ -70,8 +70,8 @@ enum ItemType {
 	MEMORY_SHARD_2,          # Alias / Memory Shard S3
 	BOSS_MEMORY_IPHONE,      # Room 9: Main Boss 1/6 Memory (iPhone 6)
 	SECRET_CRYSTAL,          # Secret: Glowing pen wielder silhouette in night rain (2s flash)
-	SECRET_ENERGY_CORE,      # Secret: +1 Ultimate cell permanently
-	ENERGY_BOX,              # Room 10 Segment A: Column climb practice box (refills Ultimate)
+	SECRET_ENERGY_CORE,      # Secret: Energy Core (full HP, Qi & bonus gold)
+	ENERGY_BOX,              # Room 10 Segment A: Column climb practice box (refills HP & Qi)
 	MAINTENANCE_HEAL_STATION,# Secret: 1-time full HP recovery station
 	MEMORY_SHARD_S4,         # Room 9: Shard S4 unlocked after boss
 	WARDEN_CHEST             # Room 9: Rương báu của kẻ canh giữ (treo tới S7)
@@ -257,7 +257,7 @@ func _update_prompt_text() -> void:
 		ItemType.SECRET_CRYSTAL:
 			label_prompt.text = "[E] Chạm vào Tinh Thể Ký Ức"
 		ItemType.SECRET_ENERGY_CORE:
-			label_prompt.text = "[E] Mở Rương: Lõi Năng Lượng Mở Rộng (+1 Ô Ultimate)"
+			label_prompt.text = "[E] Mở Rương: Lõi Năng Lượng Khí Qi"
 		ItemType.ENERGY_BOX:
 			label_prompt.text = "[E] Mở Hộp Năng Lượng (Bám Tường)"
 		ItemType.MAINTENANCE_HEAL_STATION:
@@ -286,17 +286,15 @@ func collect() -> void:
 				gm.set_meta("unarmed_mode", false)
 				if get_parent() == null or get_parent().get_node_or_null("MemoryShard_S3") == null:
 					gm.set_meta("has_shard_s3", true)
-				gm.has_ultimate_core = true
-				gm.max_ultimate_cells = maxi(1, gm.max_ultimate_cells)
-				gm.set_meta("has_ultimate_core", true)
-				gm.fill_ultimate_full()
+				if gm.has_method("add_qi"):
+					gm.call("add_qi", 5.0)
 				if gm.has_method("play_sfx"):
 					gm.call("play_sfx", "secret_relic_fanfare", 0.05)
-				gm.notice.emit("⚔️ NHẬN GƯƠM S-BEAM (thay gậy) & SẠC ĐẦY ULTIMATE! Sang trái qua thang đọc Bảng Hướng Dẫn!")
+				gm.notice.emit("⚔️ NHẬN GƯƠM S-BEAM (thay gậy) & SẠC ĐẦY KHÍ QI! Sang trái qua thang đọc Bảng Hướng Dẫn!")
 			var sword_showcase := SHOWCASE_SCRIPT.show_pickup(
 				get_tree(),
 				"GƯƠM S-BEAM",
-				"Vũ khí cộng hưởng quang học thay thế gậy.\nKhi đầy Ultimate, Đòn 3 sẽ phóng ra vòng cung ánh sáng sát thương cực đại!",
+				"Vũ khí cộng hưởng quang học thay thế gậy.\nĐòn 3 trong combo (J-J-J) chém mạnh, phá khiên và cắt đứt lưới thép!",
 				Color(0.20, 0.98, 0.78),
 				ART.get_sbeam_sword_texture(),
 				"sword",
@@ -340,13 +338,14 @@ func collect() -> void:
 			if player and player.has_method("heal"):
 				player.heal(999)
 			if gm:
-				gm.fill_ultimate_full()
-				gm.notice.emit("🔋 ĐÃ MỞ HỘP ĐIỆN NĂNG LƯỢNG: Hồi đầy HP và sạc đầy thanh Ultimate!")
+				if gm.has_method("add_qi"):
+					gm.call("add_qi", 5.0)
+				gm.notice.emit("🔋 ĐÃ MỞ HỘP ĐIỆN NĂNG LƯỢNG: Hồi đầy HP và sạc đầy Khí Qi!")
 			_pop_effect(Color(1.0, 0.85, 0.25))
 			SHOWCASE_SCRIPT.show_pickup(
 				get_tree(),
 				"HỘP ĐIỆN NĂNG LƯỢNG TRẠM CẦU",
-				"Hồi phục toàn bộ HP và sạc đầy ngay thanh năng lượng Ultimate!",
+				"Hồi phục toàn bộ HP và sạc đầy ngay thanh Khí Qi!",
 				Color(1.0, 0.86, 0.28),
 				_get_electrical_box_texture(),
 				"energy",
@@ -380,13 +379,14 @@ func collect() -> void:
 				player.heal(999)
 			if gm:
 				gm.set_meta("has_shard_s4", true)
-				gm.fill_ultimate_full()
-				gm.notice.emit("🔮 ĐÃ THU NHẬN MẢNH GHÉP KÝ ỨC S4 (+ HỒI ĐẦY HP & ULTIMATE)! Giải mã bài test S4 tại Trạm Lưu!")
+				if gm.has_method("add_qi"):
+					gm.call("add_qi", 5.0)
+				gm.notice.emit("🔮 ĐÃ THU NHẬN MẢNH GHÉP KÝ ỨC S4 (+ HỒI ĐẦY HP & KHÍ QI)! Giải mã bài test S4 tại Trạm Lưu!")
 			_pop_effect(Color(0.35, 0.85, 1.0))
 			SHOWCASE_SCRIPT.show_pickup(
 				get_tree(),
 				"MẢNH GHÉP KÝ ỨC S4",
-				"Mảnh dữ liệu thế hệ Galaxy S4 thu hồi sau khi vượt qua Boss iPhone 6.\nĐã hồi đầy 100% HP & thanh Ultimate cho Sam — hãy tới Điểm Lưu cạnh bên giải mã câu hỏi!",
+				"Mảnh dữ liệu thế hệ Galaxy S4 thu hồi sau khi vượt qua Boss iPhone 6.\nĐã hồi đầy 100% HP & Khí Qi cho Sam — hãy tới Điểm Lưu cạnh bên giải mã câu hỏi!",
 				Color(0.35, 0.88, 1.0),
 				ART.get_memory_shard_s4_texture(),
 				"shard",
@@ -435,13 +435,14 @@ func collect() -> void:
 				player.heal(999)
 			if gm:
 				gm.set_meta("boss_iphone6_memory", true)
-				gm.fill_ultimate_full()
-				gm.notice.emit("📱 ĐÃ THU NHẬN KÝ ỨC IPHONE 6 (Boss chính 1/6 tính True Ending)! Đã hồi đầy HP/Ultimate!")
+				if gm.has_method("add_qi"):
+					gm.call("add_qi", 5.0)
+				gm.notice.emit("📱 ĐÃ THU NHẬN KÝ ỨC IPHONE 6 (Boss chính 1/6 tính True Ending)! Đã hồi đầy HP & Khí Qi!")
 			_pop_effect(Color(1.0, 0.95, 0.8))
 			SHOWCASE_SCRIPT.show_pickup(
 				get_tree(),
 				"KÝ ỨC BOSS 1/6 — IPHONE 6",
-				"Ký ức Boss CHÍNH 1/6 (tính True Ending, phát lại ở S26).\nĐã hồi phục 100% Máu và đầy năng lượng Tuyệt Kỹ!",
+				"Ký ức Boss CHÍNH 1/6 (tính True Ending, phát lại ở S26).\nĐã hồi phục 100% Máu và sạc đầy Khí Qi!",
 				Color(0.95, 0.88, 0.45),
 				ART.get_boss_iphone6_texture(),
 				"iphone",
@@ -456,24 +457,22 @@ func collect() -> void:
 
 		ItemType.SECRET_ENERGY_CORE:
 			is_collected = true
+			if player and player.has_method("heal"):
+				player.heal(999)
 			if gm:
-				var already_got_core := bool(gm.get_meta("danang_secret_energy_core", false))
 				gm.set_meta("danang_secret_energy_core", true)
-				gm.has_ultimate_core = true
-				gm.set_meta("has_ultimate_core", true)
-				if not already_got_core:
-					gm.max_ultimate_cells = maxi(2, int(gm.max_ultimate_cells) + 1)
-				else:
-					gm.max_ultimate_cells = maxi(2, int(gm.max_ultimate_cells))
-				gm.fill_ultimate_full()
+				if gm.has_method("add_qi"):
+					gm.call("add_qi", 5.0)
+				if gm.has_method("award_gold"):
+					gm.call("award_gold", 100, global_position)
 				if gm.has_method("play_sfx"):
 					gm.call("play_sfx", "secret_relic_fanfare", 0.04)
-				gm.notice.emit("✨ ĐÃ NHẬN LÕI NĂNG LƯỢNG MỞ RỘNG (+1 Ô ULTIMATE)! Tổng 2/2 Ô Ultimate đã được bơm đầy — có thể dùng liên tiếp 2 lần!")
+				gm.notice.emit("✨ ĐÃ NHẬN LÕI NĂNG LƯỢNG KHÍ QI! Hồi đầy HP, đầy Khí Qi & +100 Vàng!")
 			_pop_effect(Color(1.0, 0.85, 0.2))
 			SHOWCASE_SCRIPT.show_pickup(
 				get_tree(),
-				"LÕI NĂNG LƯỢNG MỞ RỘNG (+1 Ô ULTIMATE)",
-				"Tăng vĩnh viễn +1 Ô Năng Lượng Ultimate (Tổng cộng: 2 Ô Ultimate)!\nCả 2 Ô Ultimate đã được bơm đầy ngay lập tức — về sau đánh quái hút đầy 2 ô có thể tung Tuyệt Kỹ liên tục 2 lần!",
+				"LÕI NĂNG LƯỢNG KHÍ QI",
+				"Lõi cộng hưởng năng lượng ẩn dưới gầm cầu.\nHồi đầy 100% HP, nạp đầy thanh Khí Qi và thưởng +100 Vàng!",
 				Color(1.0, 0.86, 0.25),
 				null,
 				"core",
@@ -919,7 +918,7 @@ func _draw_secret_energy_core_case() -> void:
 		draw_circle(Vector2(0.0, -48.0), 42.0 + pulse * 5.0, Color(accent.r, accent.g, accent.b, 0.16 * pulse))
 		draw_arc(Vector2(0.0, -48.0), 46.0, _time * 1.8, _time * 1.8 + PI * 1.4, 24, Color(1.0, 0.90, 0.32, 0.60 * pulse), 2.5, true)
 
-		# 2. Quả Cầu Lõi Năng Lượng Mở Rộng (+1 Ô Ultimate) lơ lửng bên trong
+		# 2. Quả Cầu Lõi Năng Lượng Khí Qi lơ lửng bên trong
 		var hover_y: float = -50.0 + sin(_time * 3.4) * 4.5
 		var item_center := Vector2(0.0, hover_y)
 		draw_arc(item_center, 22.0, _time * 2.5, _time * 2.5 + TAU * 0.75, 24, Color(0.35, 0.96, 1.0, 0.92), 2.4)
@@ -946,7 +945,7 @@ func _draw_secret_energy_core_case() -> void:
 	draw_rect(Rect2(-40.0, case_top - 10.0, 80.0, 10.0), accent, false, 2.0)
 	var font := ThemeDB.fallback_font
 	if font != null and not is_collected:
-		draw_string(font, Vector2(-60.0, case_top - 14.0), "⚡ LÕI ULTIMATE (+1 Ô)", HORIZONTAL_ALIGNMENT_CENTER, 120.0, 9, Color(1.0, 0.90, 0.30, 0.98 * pulse))
+		draw_string(font, Vector2(-60.0, case_top - 14.0), "⚡ LÕI NĂNG LƯỢNG", HORIZONTAL_ALIGNMENT_CENTER, 120.0, 9, Color(1.0, 0.90, 0.30, 0.98 * pulse))
 
 class ChestArmorRevealVFX extends Node2D:
 	var target_player: Node2D = null
@@ -1043,7 +1042,7 @@ class SBeamSwordRevealVFX extends Node2D:
 			draw_texture_rect(sword_tex, Rect2(Vector2(-16, -64), Vector2(36, 72)), false, Color(1, 1, 1, alpha))
 		var font := ThemeDB.fallback_font
 		if font:
-			draw_string(font, Vector2(-130, -78), "ĐỔI VŨ KHÍ: GẬY ➔ GƯƠM S-BEAM (+ SẠC ULTIMATE)", HORIZONTAL_ALIGNMENT_CENTER, 260, 12, Color(0.32, 1.0, 0.80, alpha))
+			draw_string(font, Vector2(-130, -78), "ĐỔI VŨ KHÍ: GẬY ➔ GƯƠM S-BEAM (+ SẠC KHÍ QI)", HORIZONTAL_ALIGNMENT_CENTER, 260, 12, Color(0.32, 1.0, 0.80, alpha))
 
 class NightRainSilhouetteVision extends Node2D:
 	var _t := 0.0

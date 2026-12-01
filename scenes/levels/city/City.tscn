@@ -181,7 +181,7 @@ mouse_filter = 2
 theme_override_colors/font_color = Color(0.74, 1, 1, 1)
 theme_override_fonts/font = SubResource("LedFont")
 theme_override_font_sizes/font_size = 61
-text = "RND Center"
+text = "R&D Center"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -432,12 +432,12 @@ double_jump_guide_lines = PackedStringArray("Kỹ năng cậu vừa nhận đư�
 air_dash_guide_lines = PackedStringArray("Kỹ năng cậu vừa nhận được là AIR DASH (Lướt Trên Không)! Khi đang ở trên không, bấm Shift (hoặc X) để lướt ngang mà không bị rơi độ cao.", "Mẹo nhỏ: Chém xuống (S + J/C) vào quả cầu Pogo xanh sẽ hồi lại Double Jump và Air Dash. Hãy kết hợp Pogo + Double Jump + Air Dash để vượt qua vực rộng phía trước nhé!")
 
 [node name="Sprite2D" parent="NPCs/KienCunCon" index="0"]
-position = Vector2(0, -52.46)
-scale = Vector2(0.113216, 0.113216)
+position = Vector2(0, -73.444)
+scale = Vector2(0.1585024, 0.1585024)
 
 [node name="Caption" parent="NPCs/KienCunCon" index="2"]
-offset_top = -144.0
-offset_bottom = -110.0
+offset_top = -190.0
+offset_bottom = -156.0
 
 [node name="GianThuong" parent="NPCs" unique_id=51698925 instance=ExtResource("npc")]
 z_index = 1

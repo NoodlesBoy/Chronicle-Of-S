@@ -39,7 +39,7 @@ func _draw() -> void:
 	var scale_gain: float = clampf(style.pickup_size,0.5,1.5)
 	var tint := Color(0.48,0.88,1.0)
 	if reward_kind == "experimental_gloves": tint = Color(0.40,1.0,0.78)
-	elif reward_kind in ["ultimate_core","gold_chest"]: tint = Color(1.0,0.86,0.48)
+	elif reward_kind == "gold_chest": tint = Color(1.0,0.86,0.48)
 	var dest := to_local(_actor.global_position+Vector2(0,-20))
 	# Three small source shards separate before the collecting strokes leave.
 	var release := (1.0-smoothstep(0.02,0.24,u))*gain

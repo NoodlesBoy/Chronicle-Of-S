@@ -34,6 +34,20 @@ const TIKI_TORCH_POSITIONS := [
 	Vector2(5780.0, 560.0),
 ]
 
+const COCONUT_OFFSETS := [Vector2(-7, 5), Vector2(6, 7), Vector2(0, 10)]
+const FROND_ANGLES := [-2.75, -2.15, -1.55, -0.95, -0.35, 0.22, 2.85]
+const FOAM_SPANS := [[1150, 2000], [2650, 4400], [6600, 7350]]
+const UMBRELLA_SPECS := [
+	{"pos": Vector2(260.0, 600.0), "c1": Color(0.96, 0.28, 0.24), "c2": Color(1.0, 0.98, 0.92)},
+	{"pos": Vector2(960.0, 600.0), "c1": Color(0.14, 0.68, 0.94), "c2": Color(1.0, 0.96, 0.72)},
+	{"pos": Vector2(2240.0, 560.0), "c1": Color(0.98, 0.52, 0.16), "c2": Color(1.0, 0.98, 0.92)},
+]
+const SURFBOARD_SPECS := [
+	{"pos": Vector2(315.0, 600.0), "tilt": -0.18, "body": Color(0.10, 0.80, 0.88), "stripe": Color(1.0, 0.86, 0.22)},
+	{"pos": Vector2(4620.0, 560.0), "tilt": 0.14, "body": Color(0.98, 0.45, 0.18), "stripe": Color(1.0, 0.95, 0.82)},
+	{"pos": Vector2(6240.0, 560.0), "tilt": -0.15, "body": Color(0.18, 0.84, 0.64), "stripe": Color(1.0, 0.95, 0.82)},
+]
+
 
 func _ready() -> void:
 	queue_redraw()
@@ -44,28 +58,52 @@ func _process(delta: float) -> void:
 		return
 	_time += delta
 	_redraw_accum += delta
-	if _redraw_accum >= 0.05:
+	var interval := 0.066 if OS.has_feature("web") else 0.05
+	if _redraw_accum >= interval:
 		_redraw_accum = 0.0
 		queue_redraw()
 
 
+func _get_visible_x_range(margin: float) -> Vector2:
+	if Engine.is_editor_hint():
+		return Vector2(-1e9, 1e9)
+	var vp := get_viewport()
+	if vp == null:
+		return Vector2(-1e9, 1e9)
+	var rect := vp.get_visible_rect()
+	var inv := get_global_transform_with_canvas().affine_inverse()
+	var x0 := (inv * rect.position).x
+	var x1 := (inv * (rect.position + Vector2(rect.size.x, 0.0))).x
+	return Vector2(minf(x0, x1) - margin, maxf(x0, x1) + margin)
+
+
 func _draw() -> void:
-	_draw_pier_pilings()
+	var vis := _get_visible_x_range(260.0)
+	var min_x := vis.x
+	var max_x := vis.y
+	_draw_pier_pilings(min_x, max_x)
 	for spec in PALM_SPECS:
-		_draw_palm_tree(Vector2(spec["x"], spec["y"]), spec["h"], spec["lean"], spec["coconuts"])
-	_draw_beach_umbrella(Vector2(260.0, 600.0), Color(0.96, 0.28, 0.24), Color(1.0, 0.98, 0.92))
-	_draw_surfboard(Vector2(315.0, 600.0), -0.18, Color(0.10, 0.80, 0.88), Color(1.0, 0.86, 0.22))
-	_draw_beach_umbrella(Vector2(960.0, 600.0), Color(0.14, 0.68, 0.94), Color(1.0, 0.96, 0.72))
-	_draw_beach_umbrella(Vector2(2240.0, 560.0), Color(0.98, 0.52, 0.16), Color(1.0, 0.98, 0.92))
-	_draw_surfboard(Vector2(4620.0, 560.0), 0.14, Color(0.98, 0.45, 0.18), Color(1.0, 0.95, 0.82))
-	_draw_surfboard(Vector2(6240.0, 560.0), -0.15, Color(0.18, 0.84, 0.64), Color(1.0, 0.95, 0.82))
+		var px: float = spec["x"]
+		if px >= min_x and px <= max_x:
+			_draw_palm_tree(Vector2(px, spec["y"]), spec["h"], spec["lean"], spec["coconuts"])
+	for u in UMBRELLA_SPECS:
+		var up: Vector2 = u["pos"]
+		if up.x >= min_x and up.x <= max_x:
+			_draw_beach_umbrella(up, u["c1"], u["c2"])
+	for s in SURFBOARD_SPECS:
+		var sp: Vector2 = s["pos"]
+		if sp.x >= min_x and sp.x <= max_x:
+			_draw_surfboard(sp, s["tilt"], s["body"], s["stripe"])
 	for pos in TIKI_TORCH_POSITIONS:
-		_draw_tiki_torch(pos)
-	_draw_shore_foam()
+		if pos.x >= min_x and pos.x <= max_x:
+			_draw_tiki_torch(pos)
+	_draw_shore_foam(min_x, max_x)
 
 
-func _draw_pier_pilings() -> void:
+func _draw_pier_pilings(min_x: float, max_x: float) -> void:
 	for px in PIER_POST_XS:
+		if px < min_x or px > max_x:
+			continue
 		var top_y := 468.0
 		var bot_y := 740.0
 		draw_rect(Rect2(px - 8.0, top_y, 16.0, bot_y - top_y), Color(0.36, 0.22, 0.12, 0.95), true)
@@ -90,14 +128,13 @@ func _draw_palm_tree(base: Vector2, height: float, lean: float, has_coconuts: bo
 
 	var crown := prev
 	if has_coconuts:
-		for c_off in [Vector2(-7, 5), Vector2(6, 7), Vector2(0, 10)]:
+		for c_off in COCONUT_OFFSETS:
 			draw_circle(crown + c_off, 6.5, Color(0.32, 0.18, 0.08, 1.0))
 			draw_circle(crown + c_off + Vector2(-1.5, -1.5), 2.2, Color(0.52, 0.34, 0.18, 0.8))
 
 	# Lush tropical fronds
-	var frond_angles := [-2.75, -2.15, -1.55, -0.95, -0.35, 0.22, 2.85]
-	for idx in range(frond_angles.size()):
-		var ang: float = frond_angles[idx] + sin(_time * 2.2 + float(idx) + base.x * 0.02) * 0.06
+	for idx in range(FROND_ANGLES.size()):
+		var ang: float = FROND_ANGLES[idx] + sin(_time * 2.2 + float(idx) + base.x * 0.02) * 0.06
 		var length := 66.0 + float((idx % 3) * 10)
 		var mid := crown + Vector2(cos(ang), sin(ang) * 0.75) * (length * 0.52)
 		var tip := crown + Vector2(cos(ang), sin(ang) * 0.75 + 0.22) * length
@@ -150,11 +187,17 @@ func _draw_tiki_torch(base: Vector2) -> void:
 	draw_circle(top + Vector2(flicker * 0.2, -12.0), 4.0, Color(1.0, 0.94, 0.48, 0.98))
 
 
-func _draw_shore_foam() -> void:
+func _draw_shore_foam(min_x: float, max_x: float) -> void:
 	var wave := sin(_time * 2.6) * 6.0
-	for span in [[1150, 2000], [2650, 4400], [6600, 7350]]:
-		var wx: int = span[0]
-		while wx < span[1]:
+	for span in FOAM_SPANS:
+		var s0: int = span[0]
+		var s1: int = span[1]
+		if float(s1) < min_x or float(s0) > max_x:
+			continue
+		var wx: int = s0
+		if float(wx) < min_x:
+			wx += int(floorf((min_x - float(wx)) / 60.0)) * 60
+		while wx < s1 and float(wx) <= max_x:
 			var y := 656.0 + sin(_time * 3.0 + float(wx) * 0.03) * 2.5
 			draw_line(Vector2(float(wx) + wave, y), Vector2(float(wx + 32) + wave, y), Color(0.88, 0.99, 1.0, 0.80), 3.0)
 			wx += 60

@@ -1,11 +1,15 @@
 extends Node2D
-## Accepted launch only. Open strokes leave the sprite and route visible.
+## Accepted launches only. Ground jumps use dust from the movement adapter.
+const Brush := preload("res://scenes/vfx/brush_stroke.gd")
+const Particles := preload("res://scenes/vfx/particles/particle_factory.gd")
+const DETACH_AGE := 0.116
 @export var style: Resource = preload("res://assets/vfx/world/polished_world.tres")
 @export var enabled := true
 var events: Array[Dictionary] = []
 var launches := 0
 var last_air := false
 var _actor: CharacterBody2D
+var _boots: Array[Node2D] = []
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -13,10 +17,18 @@ func _ready() -> void:
 	global_position = Vector2.ZERO
 	z_index = -1
 	_actor = get_parent() as CharacterBody2D
-	var ink := CanvasItemMaterial.new()
-	ink.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
-	ink.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	material = ink
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var paint := CanvasItemMaterial.new()
+	paint.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	material = paint
+	for pair in [["F", "R"], ["B", "L"]]:
+		var found: Node2D = null
+		for side in pair:
+			var leg := "Visuals/SamJump/Skeleton2D/Root/Pelvis/Thigh_%s/Shin_%s/Foot_%s" % [side, side, side]
+			found = _actor.get_node_or_null(leg) as Node2D
+			if found != null:
+				break
+		_boots.append(found)
 	set_process(false)
 
 func play_jump(air: bool = false) -> void:
@@ -24,67 +36,66 @@ func play_jump(air: bool = false) -> void:
 	var strength: float = style.air_jump_gain if air else style.jump_gain
 	if strength <= 0.0: return
 	if events.size() >= 4: events.pop_front()
-	events.append({"at":_actor.global_position+Vector2(0,55.625),"air":air,"age":0.0,"life":0.30 if air else 0.22,"gain":strength})
+	var nozzles := PackedVector2Array([_boot_nozzle(0), _boot_nozzle(1)])
+	events.append({
+		"air": air, "age": 0.0, "life": 0.28 if air else 0.22, "gain": strength,
+		"anchors": nozzles,
+	})
+	if air:
+		var exhaust := Particles.air_jump_exhaust()
+		exhaust.self_modulate.a = minf(strength * 1.33, 1.0)
+		Particles.spawn(self, exhaust, (nozzles[0] + nozzles[1]) * 0.5)
 	launches += 1; last_air = air
 	set_process(true); queue_redraw()
 
 func reset_feedback() -> void:
 	events.clear(); set_process(false); queue_redraw()
+	for child in get_children():
+		if child is GPUParticles2D:
+			child.queue_free()
 
 func _process(dt: float) -> void:
 	if not enabled or not is_instance_valid(_actor) or _actor.is_dead:
 		reset_feedback(); return
 	for i in range(events.size()-1,-1,-1):
 		events[i].age += dt
-		if events[i].age >= events[i].life: events.remove_at(i)
+		if events[i].age >= events[i].life:
+			events.remove_at(i)
+		elif events[i].air and events[i].age <= DETACH_AGE:
+			events[i].anchors = PackedVector2Array([_boot_nozzle(0), _boot_nozzle(1)])
 	if events.is_empty(): set_process(false)
 	queue_redraw()
 
-func _stroke(points: PackedVector2Array, width: float, fade: float, origin: Vector2) -> void:
-	if points.size() < 2 or fade <= 0.0: return
-	width *= clampf(style.jump_stroke_width,0.65,1.4)
-	# A subpixel reveal/erase can fold its ribbon; wait for a drawable span.
-	if points[0].distance_to(points[points.size()-1]) < width*2.0: return
-	# Build/triangulate local offsets, then place them once; large maps stay precise.
-	draw_set_transform(origin)
-	# One narrow halo and a tapered solid brush, with no filled disc at the feet.
-	draw_polyline(points,Color(0.42,0.85,1.0,fade*0.07),width*2.4,true)
-	var left := PackedVector2Array()
-	var right := PackedVector2Array()
-	for i in points.size():
-		var tangent := points[mini(i+1,points.size()-1)]-points[maxi(i-1,0)]
-		var normal := tangent.normalized().orthogonal()
-		var u := float(i)/float(points.size()-1)
-		var radius := maxf(0.04,pow(sin(u*PI),0.65)*width*0.5)
-		left.append(points[i]+normal*radius)
-		right.append(points[i]-normal*radius)
-	right.reverse()
-	left.append_array(right)
-	draw_colored_polygon(left,Color(0.78,0.96,1.0,fade*0.86))
-	draw_set_transform(Vector2.ZERO)
+func _boot_nozzle(index: int) -> Vector2:
+	var boot := _boots[index]
+	if is_instance_valid(boot) and boot.is_visible_in_tree():
+		return boot.global_position + Vector2.DOWN * 5.0
+	return _actor.global_position + Vector2(-7.0 + index * 14.0, 49.0)
 
 func _draw() -> void:
-	if not enabled: return
-	var size_gain: float = clampf(style.jump_size,0.5,1.8)
+	if not enabled:
+		return
+	var size_gain: float = clampf(style.jump_size, 0.5, 1.8)
+	var width_gain: float = clampf(style.jump_stroke_width, 0.65, 1.4)
 	for event in events:
-		var t: float = clampf(event.age/event.life,0.0,1.0)
-		var fade: float = (1.0-smoothstep(0.12,1.0,t))*event.gain
-		var at: Vector2 = to_local(event.at)
-		var head := clampf(t/0.24,0.0,1.0)
-		var tail := smoothstep(0.38,1.0,t)
-		if head <= tail: continue
-		if event.air:
-			for band in 2:
-				var points := PackedVector2Array()
-				for i in 17:
-					var u := lerpf(tail,head,float(i)/16.0)
-					var angle := lerpf(0.08,0.92,u)*PI
-					points.append(Vector2(cos(angle)*(18.0+t*19.0+band*3.0),sin(angle)*(5.0+band*2.0)+band*5.0+t*4.0)*size_gain)
-				_stroke(points,(1.9 if band == 0 else 1.1)*size_gain,fade*(1.0 if band == 0 else 0.48),at)
-		else:
-			for side in [-1.0,1.0]:
-				var points := PackedVector2Array()
-				for i in 13:
-					var u := lerpf(tail,head,float(i)/12.0)
-					points.append(Vector2(side*(3.0+u*28.0+t*10.0),-1.0-sin(u*PI)*5.0+u*3.0+t*3.0)*size_gain)
-				_stroke(points,1.65*size_gain,fade*0.85,at)
+		if not event.air:
+			continue
+		var age: float = event.age
+		var fallout := maxf(0.0, age - DETACH_AGE)
+		var fade := 1.0 - smoothstep(0.086, 0.24, age)
+		for i in 2:
+			var side := -1.0 if i == 0 else 1.0
+			var axis := Vector2.UP.rotated(-side * 0.12)
+			var foot := _boot_nozzle(i)
+			if fallout > 0.0:
+				foot = event.anchors[i] + Vector2(side * 27.0, 132.0) * fallout
+			var length := (98.0 - i * 13.0) * size_gain
+			var width := (15.4 - i * 1.5) * width_gain
+			var gain: float = event.gain * 1.84 * fade
+			Brush.jump_impulse(self, to_local(foot), axis, length, width, gain, maxf(0.0, age - i * 0.008))
+			var flash: float = (1.0 - smoothstep(0.010, 0.050, age)) * minf(event.gain * 1.84, 1.0)
+			if flash > 0.0:
+				var point := to_local(foot)
+				var prong := Vector2(side * 13.0, 4.0) * width_gain
+				draw_line(point, point + prong, Color(0.35, 0.88, 1.0, flash * 0.40), 4.0, true)
+				draw_line(point, point + prong, Color(0.96, 1.0, 1.0, flash * 0.90), 1.7, true)

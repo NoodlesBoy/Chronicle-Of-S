@@ -25,7 +25,7 @@ func run() -> void:
 	p.global_position = Vector2(100000,100024.375); p.fall_reset_y = 200000; p.velocity = Vector2.ZERO; p.reset_physics_interpolation()
 	await frames(20)
 	check(p.is_on_floor(),"Real actor settles on fixture floor")
-	var enemy = load("res://scenes/monster/scrap_mite.tscn").instantiate()
+	var enemy = load("res://scenes/monster/patrol_bot.tscn").instantiate()
 	enemy.contact_damage = 0; game.add_child(enemy); enemy.set_physics_process(false); enemy._hits_remaining = 100
 	enemy.global_position = p.global_position+Vector2(700,40)
 	var serial: int = feedback._hit_serial
@@ -34,12 +34,12 @@ func run() -> void:
 	await create_timer(0.35,true,false,true).timeout
 	check(feedback._hit_serial == serial and all_impacts_hidden(feedback),"A real whiff cannot emit hit feedback")
 	c.reset_combat(); p.facing = -1.0
-	enemy.global_position = p.global_position+Vector2(-60,40)
+	enemy.global_position = p.global_position+Vector2(-45,0)
 	await frames(2)
 	c.start_attack()
 	check(c.direction == Vector2.LEFT and c.slash._active_stroke.scale.y < 0.0,"Real left attack mirrors presentation with the hit direction")
 	await create_timer(0.18,true,false,true).timeout
-	check(enemy._hits_remaining == 97 and feedback._hit_serial == serial+1,"V1.5 accepted contact preserves three-point damage and creates exactly one hit feedback")
+	check(enemy._hits_remaining == 99 and feedback._hit_serial == serial+1,"V1.5 accepted contact hits PatrolBot and creates exactly one hit feedback (hits=%d serial=%d->%d)" % [enemy._hits_remaining, serial, feedback._hit_serial])
 	c.reset_combat(); enemy._hits_remaining = 0
 	serial = feedback._hit_serial
 	c.start_attack(); await create_timer(0.28,true,false,true).timeout

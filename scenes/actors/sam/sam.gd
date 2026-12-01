@@ -8,7 +8,6 @@ var progression: Node:
 		return _progression_ref
 
 signal health_changed(current_hp: int, max_hp: int)
-signal internal_injury_changed(current_hp_pts: float, internal_injury_pts: float, max_hp_pts: float)
 signal respawned
 signal jump_started(is_air_jump: bool)
 
@@ -60,13 +59,9 @@ var dash_duration: float:
 var dash_cooldown: float:
 	get: return roll_cooldown
 
-@export_group("Nine Sols Health & Internal Injury (Nội Thương)")
+@export_group("Health")
 @export var max_hp: int = 5
 @export var hp_per_heart: float = 20.0
-@export var internal_injury_regen_delay: float = 2.25
-@export var internal_injury_regen_rate: float = 10.0
-@export var max_pipe_charges: int = 2
-@export var pipe_heal_points: float = 45.0
 @export var invincibility_duration: float = 0.85
 @export var hurt_control_lock: float = 0.22
 @export var knockback_force_x: float = 120.0 * WORLD_U
@@ -75,9 +70,6 @@ var dash_cooldown: float:
 var hp: int = 5
 var max_hp_points: float = 100.0
 var hp_points: float = 100.0
-var internal_injury: float = 0.0
-var internal_injury_timer: float = 0.0
-var pipe_charges: int = 2
 
 var is_hurt := false
 var is_invincible := false
@@ -89,6 +81,8 @@ var is_dead := false
 var death_left := 0.0
 var menu_input_lock := 0.0
 var is_sprinting := false
+var opening_slow_walk_mode := false
+@export var opening_slow_walk_speed := 140.0
 
 var pogo_left := 0.0
 var pogo_velocity := 216.0 * WORLD_U
@@ -142,8 +136,6 @@ func _ready() -> void:
 		max_hp += int(progression.get("bonus_max_hp"))
 	max_hp_points = float(max_hp) * hp_per_heart
 	hp_points = max_hp_points
-	internal_injury = 0.0
-	pipe_charges = max_pipe_charges
 	_sync_hearts_from_points()
 
 # Exact 3-keyframe Cubic Hermite Spline from Nine Sols CatanaStat.RollSpeedCurve (PID=73953):
@@ -174,62 +166,58 @@ func set_debug_enabled(enabled: bool) -> void:
 	debug_overlay.visible = enabled
 	combat.debug_enabled = enabled
 
+func apply_paralysis(duration: float) -> bool:
+	if is_dead or is_invincible or is_god_mode() or duration <= 0.0 or menu_input_lock > 0.0:
+		return false
+	menu_input_lock = duration
+	var effect := Node2D.new()
+	effect.set_script(preload("res://scenes/actors/sam/paralysis_vfx.gd"))
+	effect.duration = duration
+	add_child(effect)
+	velocity.x = 0.0
+	dash_left = 0.0
+	dash_elapsed = 0.0
+	is_sprinting = false
+	pogo_left = 0.0
+	attack_recoil_left = 0.0
+	combat_lunge_left = 0.0
+	jump_buffer = 0.0
+	var_jump_timer = 0.0
+	if is_instance_valid(combat):
+		combat.cancel_attack()
+	return true
+
 func _sync_hearts_from_points() -> void:
 	max_hp_points = float(max_hp) * hp_per_heart
 	hp_points = clampf(hp_points, 0.0, max_hp_points)
-	internal_injury = clampf(internal_injury, 0.0, maxf(0.0, hp_points - 1.0))
 	hp = clampi(int(ceil(hp_points / hp_per_heart - 0.0001)), 0, max_hp)
 	if hp_points > 0.0 and hp == 0:
 		hp = 1
 	health_changed.emit(hp, max_hp)
-	internal_injury_changed.emit(hp_points, internal_injury, max_hp_points)
 
 func heal(amount: int) -> int:
 	if is_dead or amount <= 0:
 		return 0
 	var before_hp := hp
 	hp_points = minf(max_hp_points, hp_points + float(amount) * hp_per_heart)
-	internal_injury = 0.0
 	_sync_hearts_from_points()
 	return maxi(1, hp - before_hp)
 
-func use_recovery_pipe() -> bool:
-	if is_dead or pipe_charges <= 0 or (hp_points >= max_hp_points and internal_injury <= 0.01):
-		return false
-	pipe_charges -= 1
-	internal_injury = 0.0
-	hp_points = minf(max_hp_points, hp_points + pipe_heal_points)
-	_sync_hearts_from_points()
-	if progression != null:
-		progression.notice.emit("BÌNH THUỐC HỒI PHỤC (+%.0f HP · Còn %d/%d bình)" % [pipe_heal_points, pipe_charges, max_pipe_charges])
-	return true
-
-func apply_inaccurate_parry_internal_injury(raw_damage_hearts: int) -> void:
-	var injury_add := float(maxi(1, raw_damage_hearts)) * hp_per_heart * 0.75
-	# In Nine Sols, Internal Injury from an Inaccurate Deflect never kills Yi directly (leaves at least 1 HP).
-	internal_injury = minf(maxf(0.0, hp_points - 1.0), internal_injury + injury_add)
-	internal_injury_timer = internal_injury_regen_delay
-	_sync_hearts_from_points()
-
 func take_damage(amount: int, source_position: Vector2 = global_position, parryable: bool = true) -> void:
 	if is_god_mode():
-		if hp_points < max_hp_points or internal_injury > 0.0:
+		if hp_points < max_hp_points:
 			hp_points = max_hp_points
-			internal_injury = 0.0
 			_sync_hearts_from_points()
 		return
 	if is_dead or amount <= 0:
 		return
-	# Nine Sols 0-frame Parry / Tai-Chi Kick / Unbounded Counter interception!
+	# 0-frame Parry interception
 	if parryable and is_instance_valid(combat) and combat.has_method("try_deflect_incoming_attack"):
 		if combat.try_deflect_incoming_attack(amount, source_position):
 			return
 	if is_invincible:
 		return
-	# Direct unparried hit: deals direct damage + detonates accumulated Internal Injury!
-	var direct_pts := float(amount) * hp_per_heart + internal_injury
-	internal_injury = 0.0
-	internal_injury_timer = internal_injury_regen_delay
+	var direct_pts := float(amount) * hp_per_heart
 	hp_points = maxf(0.0, hp_points - direct_pts)
 	_sync_hearts_from_points()
 	if hp_points <= 0.0:
@@ -427,7 +415,6 @@ func take_hazard_damage(amount: int = 1) -> void:
 	if is_god_mode():
 		if hp_points < max_hp_points:
 			hp_points = max_hp_points
-			internal_injury = 0.0
 			_sync_hearts_from_points()
 		return
 	if is_dead:
@@ -436,7 +423,6 @@ func take_hazard_damage(amount: int = 1) -> void:
 		respawn(true)
 		return
 	var direct_pts := float(maxi(1, amount)) * hp_per_heart
-	internal_injury = 0.0
 	hp_points = maxf(0.0, hp_points - direct_pts)
 	_sync_hearts_from_points()
 	if hp_points <= 0.0:
@@ -463,8 +449,6 @@ func respawn(restore_hp: bool = true) -> void:
 		visuals.modulate.a = 1.0
 	if restore_hp or hp_points <= 0.0:
 		hp_points = max_hp_points
-		internal_injury = 0.0
-		pipe_charges = max_pipe_charges
 	_sync_hearts_from_points()
 	pogo_left = 0.0
 	attack_recoil_left = 0.0
@@ -539,6 +523,22 @@ func begin_jump(is_air_jump: bool = false) -> void:
 		visuals.trigger_jump_launch()
 	jump_started.emit(is_air_jump)
 
+func set_opening_slow_walk_mode(enabled: bool) -> void:
+	opening_slow_walk_mode = enabled
+	if enabled:
+		is_sprinting = false
+		dash_left = 0.0
+		dash_elapsed = 0.0
+		jump_buffer = 0.0
+		dash_buffer = 0.0
+		var_jump_timer = 0.0
+		_jump_ascent = false
+		pogo_left = 0.0
+		attack_recoil_left = 0.0
+		combat_lunge_left = 0.0
+		if is_instance_valid(combat):
+			combat.cancel_attack()
+
 func suspend_menu_input() -> void:
 	_jump_ascent = false
 	dash_left = 0.0
@@ -571,7 +571,6 @@ func die() -> void:
 	if is_instance_valid(visuals):
 		visuals.modulate.a = 1.0
 	hp_points = 0.0
-	internal_injury = 0.0
 	_sync_hearts_from_points()
 	death_left = 0.65
 	velocity = Vector2.ZERO
@@ -580,11 +579,8 @@ func die() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if is_dead or get_tree().paused:
 		return
-	if event.is_action_pressed(&"heal_pipe"):
-		if use_recovery_pipe():
-			get_viewport().set_input_as_handled()
-			return
-		elif has_node("/root/GameManager") and progression.has_method("activate_f_heal"):
+	if event is InputEventKey and event.pressed and not event.echo and (event.physical_keycode == KEY_F or event.keycode == KEY_F):
+		if has_node("/root/GameManager") and progression.has_method("activate_f_heal"):
 			if progression.activate_f_heal(self):
 				get_viewport().set_input_as_handled()
 				return
@@ -597,14 +593,6 @@ func _physics_process(dt: float) -> void:
 		if death_left <= 0.0:
 			respawn(true)
 		return
-
-	# Nine Sols Internal Injury (Nội Thương) natural recovery after 2.25s delay at 10 HP/s
-	if internal_injury > 0.0:
-		if internal_injury_timer > 0.0:
-			internal_injury_timer = maxf(0.0, internal_injury_timer - dt)
-		else:
-			internal_injury = maxf(0.0, internal_injury - internal_injury_regen_rate * dt)
-			_sync_hearts_from_points()
 
 	if hurt_timer > 0.0:
 		hurt_timer = maxf(0.0, hurt_timer - dt)
@@ -629,6 +617,28 @@ func _physics_process(dt: float) -> void:
 		_jump_ascent = false
 		velocity.y = minf(velocity.y + gravity * dt, max_fall_speed)
 		move_and_slide()
+		visuals.set_pose(facing, false)
+		return
+
+	if opening_slow_walk_mode:
+		var slow_axis := Input.get_axis(&"left", &"right")
+		if slow_axis != 0.0:
+			facing = signf(slow_axis)
+		is_sprinting = false
+		jump_buffer = 0.0
+		dash_buffer = 0.0
+		var_jump_timer = 0.0
+		_jump_ascent = false
+		dash_left = 0.0
+		dash_elapsed = 0.0
+		velocity.x = move_toward(velocity.x, slow_axis * opening_slow_walk_speed, 720.0 * dt)
+		velocity.y = minf(velocity.y + gravity * dt, max_fall_speed)
+		move_and_slide()
+		if is_on_floor():
+			ledge_time_left = jump_grace_time
+			_record_safe_ground_position()
+		else:
+			ledge_time_left = maxf(0.0, ledge_time_left - dt)
 		visuals.set_pose(facing, false)
 		return
 
@@ -697,7 +707,6 @@ func _physics_process(dt: float) -> void:
 
 	if is_god_mode() and hp_points < max_hp_points:
 		hp_points = max_hp_points
-		internal_injury = 0.0
 		_sync_hearts_from_points()
 
 	# 1. Combat lunge (Charged Strike forward lunge +50.03 u)

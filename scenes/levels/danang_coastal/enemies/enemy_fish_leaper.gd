@@ -13,6 +13,8 @@ var base_water_y: float = 0.0
 var state: int = 0 # 0=Submerged, 1=Leaping, 2=Dead
 var timer: float = 0.0
 var leap_dir: float = 1.0
+var _player_ref: Node2D = null
+var _redraw_accum: float = 0.0
 
 @onready var hurtbox: Area2D = $Hurtbox
 @onready var hitbox: Area2D = $Hitbox
@@ -34,13 +36,15 @@ func _physics_process(delta: float) -> void:
 			visible = false
 			velocity = Vector2.ZERO
 			if timer <= 0.0:
-				# Check if player is near
-				var players = get_tree().get_nodes_in_group("player")
-				if players.size() > 0:
-					leap_dir = 1.0 if players[0].global_position.x >= global_position.x else -1.0
+				# Check if player is near (cached ref)
+				if not is_instance_valid(_player_ref):
+					_player_ref = get_tree().get_first_node_in_group("player") as Node2D
+				if is_instance_valid(_player_ref):
+					leap_dir = 1.0 if _player_ref.global_position.x >= global_position.x else -1.0
 				state = 1
 				visible = true
 				velocity = Vector2(leap_dir * arc_speed_x, jump_force_y)
+				queue_redraw()
 
 		1: # Leaping arc
 			velocity.y += 980.0 * delta
@@ -51,13 +55,16 @@ func _physics_process(delta: float) -> void:
 				if not is_on_floor():
 					global_position.y = base_water_y
 				timer = rest_delay
-
-	queue_redraw()
+			else:
+				_redraw_accum += delta
+				if _redraw_accum >= 0.05:
+					_redraw_accum = 0.0
+					queue_redraw()
 
 func is_dead() -> bool:
 	return state == 2 or current_hp <= 0.0
 
-func take_hit(damage: float, _hit_dir: Vector2) -> void:
+func take_hit(damage: float, hit_dir: Vector2) -> void:
 	if state == 2: return
 	current_hp -= damage
 	var tw = create_tween()
@@ -66,6 +73,11 @@ func take_hit(damage: float, _hit_dir: Vector2) -> void:
 
 	if current_hp <= 0.0:
 		die()
+		return
+	var kb_dir := signf(hit_dir.x) if absf(hit_dir.x) > 0.01 else -leap_dir
+	var mult := 1.35 if damage >= 5.0 else (1.15 if damage >= 3.0 else 1.0)
+	velocity.x = kb_dir * 260.0 * mult
+	velocity.y = minf(velocity.y, -180.0 * mult)
 
 func take_damage(dmg: float) -> void:
 	take_hit(dmg, Vector2.ZERO)
@@ -73,9 +85,6 @@ func take_damage(dmg: float) -> void:
 func die() -> void:
 	state = 2
 	defeated.emit()
-	var gm = get_node_or_null("/root/GameManager")
-	if gm and gm.has_method("spawn_golden_essence_orbs"):
-		gm.spawn_golden_essence_orbs(global_position, 2)
 
 	var tw = create_tween()
 	tw.tween_property(self, "scale", Vector2(0.2, 0.2), 0.15)

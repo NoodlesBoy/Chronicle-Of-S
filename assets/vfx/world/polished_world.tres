@@ -3,13 +3,15 @@
 [resource]
 resource_name = "Chronicles - World VFX"
 script = ExtResource("1")
-mote_scale = Vector2(0.13, 0.25)
+near_motes = 16
+mote_scale = Vector2(0.15, 0.29)
 mote_drift = Vector2(3.0, 8.0)
 dust_tint = Color(0.56, 0.64, 0.69, 0.34)
 dust_size = 1.0
 dash_gain = 0.62
 ghost_count = 7
-ghost_lifetime = 0.32
+ghost_opacity = 0.11
+ghost_lifetime = 0.46
 ghost_interval = 0.035
 smoke_gain = 0.85
 smoke_tint = Color(0.64, 0.76, 0.82, 0.23)
@@ -31,7 +33,7 @@ cryo_cold_gain = 0.1
 condensation_gain = 0.08
 podium_pulse_gain = 0.18
 server_activity_gain = 0.1
-background_arc_gain = 0.08
+background_arc_gain = 0.0
 background_arc_period = 22.0
 jump_gain = 0.6
 air_jump_gain = 0.65

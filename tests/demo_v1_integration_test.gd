@@ -17,11 +17,10 @@ func run() -> void:
 	var combat = game.player.combat
 	combat.set_physics_process(false)
 	combat.state = combat.CombatState.ATTACK3
-	check(combat._get_current_attack_damage() == 5,"Preserve new Demo third-hit damage")
+	check(combat._get_current_attack_damage() == 3,"Preserve third-hit damage")
 	combat.state = combat.CombatState.CHARGED_ATTACK
-	check(combat._get_current_attack_damage() == 9,"Preserve new Demo charge damage")
-	combat.state = combat.CombatState.UNBOUNDED_COUNTER
-	check(combat._get_current_attack_damage() == 12,"Preserve new Demo counter damage")
+	check(combat._get_current_attack_damage() == 5,"Preserve charge damage")
+	check(not combat.CombatState.has("UNBOUNDED_COUNTER"),"Unbounded Counter removed cleanly")
 	combat.reset_combat()
 	var adapter = game.get_node("ParticlePrototype/EnvironmentOverlays")
 	check(game.current_room.has_node("LabAtmosphere") and game.current_room.has_node("ElectricalAccents"), "Attach environment behind the first-entry checkpoint cinematic")

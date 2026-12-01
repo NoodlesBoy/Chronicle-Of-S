@@ -16,7 +16,7 @@ extends "res://scenes/world/hazard/hazard.gd"
 
 @export var on_duration := 2.0
 @export var off_duration := 2.0
-@export var warning_duration := 0.5
+@export var warning_duration := 1.5
 @export var phase_offset := 0.0
 @export var is_electric_trap := false:
 	set(value):
@@ -30,13 +30,18 @@ var _in_warning := false
 func _ready() -> void:
 	instant_kill = true # Chạm phải tia laser là chết luôn ngay lập tức
 	_refresh_geometry()
-	_timer = phase_offset
+	var total := maxf(0.5, on_duration + off_duration)
+	_timer = phase_offset if not is_zero_approx(phase_offset) else maxf(on_duration, total - warning_duration)
+	if not Engine.is_editor_hint():
+		var phase := fposmod(_timer, total)
+		_active = phase < on_duration
+		_in_warning = _warning_at(phase, total)
+		$CollisionShape2D.set_deferred("disabled", not _active)
 	if has_node("Beam"):
 		$Beam.visible = false
 	if has_node("CoreLine"):
 		$CoreLine.visible = false
 	if not Engine.is_editor_hint():
-		super._ready()
 		body_entered.connect(func(b: Node2D):
 			if _active and b.is_in_group("player") and is_instance_valid(b):
 				if not b.get("is_dead"):
@@ -81,7 +86,7 @@ func _physics_process(dt: float) -> void:
 	var total: float = maxf(0.5, on_duration + off_duration)
 	var t: float = fposmod(_timer, total)
 	var now_on: bool = t < on_duration
-	_in_warning = (not now_on) and (t >= total - warning_duration)
+	_in_warning = _warning_at(t, total)
 	if now_on != _active:
 		_active = now_on
 		if has_node("CollisionShape2D"):
@@ -93,6 +98,9 @@ func _physics_process(dt: float) -> void:
 					if not b.get("is_dead"):
 						_kill_player_instantly(b)
 						break
+
+func _warning_at(phase: float, total: float) -> bool:
+	return warning_duration > 0.0 and phase >= maxf(on_duration, total - warning_duration)
 
 func _draw() -> void:
 	var half := size * 0.5
@@ -131,6 +139,10 @@ func _draw() -> void:
 			warning.draw_warning(self,size,warning.progress(_timer,on_duration,off_duration,warning_duration),_timer)
 		else:
 			draw_line(left_pt, right_pt, Color(helix_col1.r, helix_col1.g, helix_col1.b, 0.15), 1.4)
+
+	if not _active and not _in_warning:
+		var elapsed := fposmod(_timer, maxf(0.5, on_duration + off_duration)) - on_duration
+		preload("res://scenes/vfx/environment/laser_contact_vfx.gd").draw_cooldown(self, size, elapsed, helix_col1)
 
 func _draw_emitter_housing(anchor: Vector2, dir_y: float, glow_col: Color) -> void:
 	# Armored Magi-Tech Emitter Pod mounted on ceiling (dir_y = 1) or floor (dir_y = -1)

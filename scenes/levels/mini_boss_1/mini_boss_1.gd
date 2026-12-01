@@ -17,7 +17,7 @@ const DOOR_W := 36.0
 @export var camera_bounds := Rect2(0, 0, 1280, 720)
 
 @export_group("💬 Lời thoại KCC (Báo động Mini Boss 1)")
-@export var kcc_speaker_name: String = "KCC"
+@export var kcc_speaker_name: String = "Kiên Cún Con"
 @export_multiline var kcc_alarm_lines: PackedStringArray = PackedStringArray([
 	"Thôi chết, ta quên tắt hệ thống báo động mất rồi. Đây là các Robot bảo vệ phòng thí nghiệm này, hãy tấn công hoặc nhảy lên đầu chúng 3 lần để tiêu diệt chúng nhé Sam"
 ])

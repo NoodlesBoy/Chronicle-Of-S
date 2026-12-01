@@ -45,8 +45,8 @@ func _ready() -> void:
 	_kcc_sprite.name = "KccBridgeSprite"
 	_kcc_sprite.texture = TEX_KCC_SPRITE
 	_kcc_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_kcc_sprite.position = Vector2(42.0, -43.0)
-	_kcc_sprite.scale = Vector2(0.0928, 0.0928)
+	_kcc_sprite.position = Vector2(42.0, -60.2)
+	_kcc_sprite.scale = Vector2(0.12992, 0.12992)
 
 	var gm := get_node_or_null("/root/GameManager")
 	var has_glove: bool = gm != null and bool(gm.get_meta("r10_kcc_glove_installed", false))
@@ -141,7 +141,7 @@ func _try_open_service() -> void:
 			if is_instance_valid(panel):
 				panel.close()
 		)
-	, "TRẠM SỬA CHỮA CẦU RỒNG — BÀI TEST TAY 1 (GĂNG MA SÁT)", "Chọn đáp án đúng (A: Đúng / B: Sai) để KCC hỗ trợ sửa chữa & trang bị Găng ma sát.")
+	, "TRẠM SỬA CHỮA CẦU RỒNG — BÀI TEST TAY 1 (GĂNG MA SÁT)", "Chọn đáp án đúng (A: Đúng / B: Sai) để Kiên Cún Con hỗ trợ sửa chữa & trang bị Găng ma sát.")
 	panel.closed.connect(func():
 		_busy = false
 		gm.upgrade_dialog_open = false
@@ -171,7 +171,7 @@ func _play_kcc_reward_dialogue(gm: Node) -> void:
 	var box := DIALOGUE_BOX_SCRIPT.new()
 	box.custom_final_button_text = "NHẬN GĂNG TAY & VÀO LUYỆN TẬP (J / Space) [OK]"
 	get_tree().root.add_child(box)
-	box.open_dialogue("KCC — TRẠM SỬA CHỮA CẦU RỒNG", lines, TEX_KCC_PORTRAIT, _player_near)
+	box.open_dialogue("Kiên Cún Con — TRẠM SỬA CHỮA CẦU RỒNG", lines, TEX_KCC_PORTRAIT, _player_near)
 	box.closed.connect(func():
 		_apply_glove_upgrade(gm)
 	)
@@ -219,13 +219,13 @@ func _play_kcc_chat_dialogue() -> void:
 	if not is_inside_tree():
 		return
 	var lines := PackedStringArray([
-		"KCC: \"Găng ma sát (Tay 1) đã thuần thục! Giờ hãy bám lên Cột trạm cao 4 ô ngay phía trước để lấy Hộp Năng Lượng trước khi tiến sâu vào Cầu Rồng nhé!\"",
+		"Kiên Cún Con: \"Găng ma sát (Tay 1) đã thuần thục! Giờ hãy bám lên Cột trạm cao 4 ô ngay phía trước để lấy Hộp Năng Lượng trước khi tiến sâu vào Cầu Rồng nhé!\"",
 		"Sam: \"Được rồi, tôi sẽ leo lên lấy ngay.\"",
 	])
 	var box := DIALOGUE_BOX_SCRIPT.new()
 	box.custom_final_button_text = "TIẾP TỤC (J / Space) [OK]"
 	get_tree().root.add_child(box)
-	box.open_dialogue("KCC — TRẠM SỬA CHỮA CẦU RỒNG", lines, TEX_KCC_PORTRAIT, _player_near)
+	box.open_dialogue("Kiên Cún Con — TRẠM SỬA CHỮA CẦU RỒNG", lines, TEX_KCC_PORTRAIT, _player_near)
 
 static func _get_left_glove_texture() -> Texture2D:
 	if _cached_glove_tex != null:
@@ -360,7 +360,7 @@ func _draw() -> void:
 	if _kcc_visible or Engine.is_editor_hint():
 		draw_circle(Vector2(42.0, -34.0), 28.0, Color(0.22, 0.92, 0.85, 0.16))
 		if font:
-			draw_string(font, Vector2(22.0, -90.0), "KCC", HORIZONTAL_ALIGNMENT_CENTER, 40, 12, Color(0.42, 0.98, 0.92))
+			draw_string(font, Vector2(-12.0, -124.0), "Kiên Cún Con", HORIZONTAL_ALIGNMENT_CENTER, 108, 12, Color(0.42, 0.98, 0.92))
 		if is_done and font:
 			var px := 60.0 + sin(_time * 4.8) * 4.0
 			draw_string(font, Vector2(52.0, -52.0), "LEO CỘT 4 Ô ->", HORIZONTAL_ALIGNMENT_LEFT, 110, 10, Color(1.0, 0.92, 0.32, 0.95 * pulse))

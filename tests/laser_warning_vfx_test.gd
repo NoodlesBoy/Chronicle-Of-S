@@ -28,6 +28,26 @@ func run() -> void:
 			if maxf(size.x,size.y) < 36.0:
 				check(geometry.ticks.is_empty(),"Very short warnings do not pile travelling ticks at one point")
 	var world := Node2D.new(); root.add_child(world); current_scene = world
+	var initial = load("res://scenes/levels/hanoi_research/timed_laser.tscn").instantiate()
+	initial.on_duration = 1.5
+	initial.off_duration = 1.8
+	world.add_child(initial)
+	initial.set_physics_process(false)
+	await process_frame
+	check(initial.warning_duration == 1.5 and initial._in_warning and not initial._active,
+		"The first shot must start with a full warning")
+	check(initial.get_node("CollisionShape2D").disabled, "Charging laser has no live collision")
+	initial._physics_process(1.49)
+	check(initial._in_warning and not initial._active, "No beam before 1.5 seconds of charge")
+	initial._physics_process(0.02)
+	await process_frame
+	check(initial._active and not initial._in_warning and not initial.get_node("CollisionShape2D").disabled,
+		"Beam and collision activate together after charge")
+	initial._physics_process(1.59)
+	check(not initial._active and not initial._in_warning, "Cooldown precedes the next charge")
+	initial._physics_process(0.22)
+	check(initial._in_warning and not initial._active, "Recurring charge starts 1.5 seconds before firing")
+	initial.queue_free()
 	for size in [Vector2(20,260),Vector2(300,18)]:
 		var laser = load("res://scenes/levels/hanoi_research/timed_laser.tscn").instantiate()
 		laser.size = size; laser.on_duration = 0.9; laser.off_duration = 1.3; laser.warning_duration = 0.4

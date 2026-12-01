@@ -1,5 +1,5 @@
 extends RefCounted
-## Five native GPU particle presets. No imported smoke/dust sprites.
+## Native GPU particle presets with generated particle textures.
 
 static var _texture: GradientTexture2D
 static var _wisp_quad: GradientTexture2D
@@ -14,6 +14,8 @@ static var _pm_smoke: ParticleProcessMaterial
 static var _pm_dust_right: ParticleProcessMaterial
 static var _pm_dust_left: ParticleProcessMaterial
 static var _pm_dash: ParticleProcessMaterial
+static var _pm_air_jump: ParticleProcessMaterial
+static var _pm_landing_sparks: ParticleProcessMaterial
 const WISP := preload("res://scenes/vfx/particles/soft_wisp.gdshader")
 
 static func glint_texture() -> ImageTexture:
@@ -142,7 +144,7 @@ static func ambient_motes(area := Vector2(1100, 650)) -> GPUParticles2D:
 	var fx := _base_node("AmbientMotes", 24, 5.0, true, false)
 	if area == Vector2(1100, 650):
 		if _pm_motes_default == null:
-			var pm := _build_process_material(Color(1.0,0.85,0.50,0.90))
+			var pm := _build_process_material(Color(0.46, 0.76, 1.0, 0.90))
 			pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 			pm.emission_box_extents = Vector3(area.x * 0.5, area.y * 0.5, 0)
 			pm.initial_velocity_min = 3.0
@@ -152,7 +154,7 @@ static func ambient_motes(area := Vector2(1100, 650)) -> GPUParticles2D:
 			_pm_motes_default = pm
 		fx.process_material = _pm_motes_default
 	else:
-		var pm := _build_process_material(Color(1.0,0.85,0.50,0.90))
+		var pm := _build_process_material(Color(0.46, 0.76, 1.0, 0.90))
 		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 		pm.emission_box_extents = Vector3(area.x * 0.5, area.y * 0.5, 0)
 		pm.initial_velocity_min = 3.0
@@ -287,6 +289,47 @@ static func dash_trail() -> GPUParticles2D:
 		_pm_dash = pm
 	fx.texture = glint_texture()
 	fx.process_material = _pm_dash
+	return fx
+
+static func landing_sparks() -> GPUParticles2D:
+	var fx := _base_node("LandingSparks", 3, 0.18, true, true)
+	fx.explosiveness = 0.88
+	fx.texture = glint_texture()
+	if _pm_landing_sparks == null:
+		var pm := _build_process_material(Color(0.51, 0.90, 1.0, 0.95))
+		pm.direction = Vector3.RIGHT
+		pm.spread = 14.0
+		pm.gravity = Vector3(0.0, 105.0, 0.0)
+		pm.particle_flag_align_y = true
+		pm.initial_velocity_min = 148.0
+		pm.initial_velocity_max = 265.0
+		pm.lifetime_randomness = 0.30
+		pm.scale_min = 0.19
+		pm.scale_max = 0.30
+		pm.scale_curve = _curve([Vector2(0.0, 1.0), Vector2(1.0, 0.24)])
+		_pm_landing_sparks = pm
+	fx.process_material = _pm_landing_sparks
+	return fx
+
+static func air_jump_exhaust() -> GPUParticles2D:
+	var fx := _base_node("AirJumpExhaust", 8, 0.27, true, true)
+	fx.explosiveness = 0.78
+	if _pm_air_jump == null:
+		var pm := _build_process_material(Color(0.64, 0.93, 1.0, 0.95))
+		pm.direction = Vector3(0.0, 1.0, 0.0)
+		pm.spread = 29.0
+		pm.gravity = Vector3(0.0, 120.0, 0.0)
+		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+		pm.emission_box_extents = Vector3(12.0, 3.0, 0.0)
+		pm.particle_flag_align_y = true
+		pm.initial_velocity_min = 120.0
+		pm.initial_velocity_max = 235.0
+		pm.lifetime_randomness = 0.23
+		pm.scale_min = 0.105
+		pm.scale_max = 0.18
+		pm.scale_curve = _curve([Vector2(0.0, 1.0), Vector2(1.0, 0.22)])
+		_pm_air_jump = pm
+	fx.process_material = _pm_air_jump
 	return fx
 
 static func spawn(parent: Node, fx: GPUParticles2D, world_position: Vector2) -> GPUParticles2D:

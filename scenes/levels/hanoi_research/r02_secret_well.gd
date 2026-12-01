@@ -26,6 +26,7 @@ var _glass_broken: bool = false
 var _stand_time: float = 0.0
 var _sam_on_glass: bool = false
 var _anim_time: float = 0.0
+var _redraw_accum: float = 0.0
 var _crack_lines: Array[PackedVector2Array] = []
 var _shatter_pieces: Array[Dictionary] = []
 var _piston_cooldown: float = 0.0
@@ -176,7 +177,11 @@ func _process(dt: float) -> void:
 		if not active_pieces and _shatter_pieces.size() > 0:
 			_shatter_pieces.clear()
 
-	queue_redraw()
+	var active_anim := _sam_on_glass or _stand_time > 0.0 or not _shatter_pieces.is_empty()
+	_redraw_accum += dt
+	if active_anim or _redraw_accum >= 0.066:
+		_redraw_accum = 0.0
+		queue_redraw()
 
 func _shatter_glass() -> void:
 	_glass_broken = true

@@ -15,8 +15,62 @@ extends StaticBody2D
 
 const HTC_BOSS_ID := "r03_htc_one_m7"
 const CHECKPOINT_ID := "R03_TRAM_LUU_DAU_TIEN"
+const SCAN_SEEN_META := &"r03_west_door_scan_seen"
+const DialogueBox = preload("res://scenes/actors/npc_kien/npc_dialogue_box.gd")
+const KCC_PORTRAIT: Texture2D = preload("res://assets/characters/npc_kien/kien_portrait.png")
 
 enum DoorState { HIDDEN = 0, LOCKED = 1, OPENED = 2 }
+
+class LaserScanOverlay extends Node2D:
+	var emitter_pos := Vector2.ZERO
+	var target_pos := Vector2.ZERO
+	var scan_t := 0.0
+	var alert_mode := false
+	var _pulse := 0.0
+
+	func _init() -> void:
+		z_index = 40
+		process_mode = Node.PROCESS_MODE_ALWAYS
+
+	func _process(dt: float) -> void:
+		_pulse += dt
+		queue_redraw()
+
+	func _draw() -> void:
+		var half_w := 30.0
+		var top_y := target_pos.y - 54.0
+		var bot_y := target_pos.y + 56.0
+		var sweep := 0.5 - 0.5 * cos(scan_t * TAU)
+		var line_y := lerpf(top_y, bot_y, sweep)
+		var col := Color(1.0, 0.16, 0.22, 0.92) if alert_mode else Color(1.0, 0.28, 0.20, 0.88)
+		var glow := Color(1.0, 0.18, 0.25, 0.24)
+
+		# Laser cone from door top scanner onto Sam's scan line
+		var left_pt := Vector2(target_pos.x - half_w, line_y)
+		var right_pt := Vector2(target_pos.x + half_w, line_y)
+		draw_colored_polygon(PackedVector2Array([emitter_pos, left_pt, right_pt]), Color(col.r, col.g, col.b, 0.18))
+		draw_line(emitter_pos, left_pt, Color(col.r, col.g, col.b, 0.55), 1.6, true)
+		draw_line(emitter_pos, right_pt, Color(col.r, col.g, col.b, 0.55), 1.6, true)
+
+		# Glowing horizontal scan bar sweeping Sam's whole body
+		draw_line(left_pt - Vector2(6.0, 0.0), right_pt + Vector2(6.0, 0.0), glow, 10.0, true)
+		draw_line(left_pt, right_pt, col, 3.0, true)
+		draw_line(left_pt, right_pt, Color(1.0, 0.88, 0.85, 0.95), 1.2, true)
+
+		# Scanner emitter lens flare
+		var flare := 5.0 + 1.5 * sin(_pulse * 14.0)
+		draw_circle(emitter_pos, flare + 4.0, glow)
+		draw_circle(emitter_pos, flare, col)
+
+		# Targeting bracket corners around Sam
+		var b_col := Color(col.r, col.g, col.b, 0.65 + 0.25 * sin(_pulse * 10.0))
+		var bx0 := target_pos.x - half_w - 6.0
+		var bx1 := target_pos.x + half_w + 6.0
+		var c_len := 10.0
+		draw_polyline(PackedVector2Array([Vector2(bx0, top_y + c_len), Vector2(bx0, top_y), Vector2(bx0 + c_len, top_y)]), b_col, 2.0)
+		draw_polyline(PackedVector2Array([Vector2(bx1 - c_len, top_y), Vector2(bx1, top_y), Vector2(bx1, top_y + c_len)]), b_col, 2.0)
+		draw_polyline(PackedVector2Array([Vector2(bx0, bot_y - c_len), Vector2(bx0, bot_y), Vector2(bx0 + c_len, bot_y)]), b_col, 2.0)
+		draw_polyline(PackedVector2Array([Vector2(bx1 - c_len, bot_y), Vector2(bx1, bot_y), Vector2(bx1, bot_y - c_len)]), b_col, 2.0)
 
 var current_state: int = DoorState.HIDDEN
 var _time: float = 0.0
@@ -24,6 +78,8 @@ var _slide_offset: float = 0.0
 var _spark_timer: float = 0.0
 var _spark_points: Array[PackedVector2Array] = []
 var _col_shape: CollisionShape2D = null
+var _touch_trigger: Area2D = null
+var _cutscene_playing: bool = false
 var _notice_cooldown: float = 0.0
 
 func _ready() -> void:
@@ -45,6 +101,20 @@ func _setup_collision() -> void:
 		rect.size = size
 		_col_shape.shape = rect
 		add_child(_col_shape)
+	_touch_trigger = get_node_or_null("TouchTrigger") as Area2D
+	if _touch_trigger == null and not Engine.is_editor_hint():
+		_touch_trigger = Area2D.new()
+		_touch_trigger.name = "TouchTrigger"
+		_touch_trigger.collision_layer = 0
+		_touch_trigger.collision_mask = 2
+		_touch_trigger.monitorable = false
+		var tshape := CollisionShape2D.new()
+		var trect := RectangleShape2D.new()
+		trect.size = size + Vector2(36.0, 0.0)
+		tshape.shape = trect
+		_touch_trigger.add_child(tshape)
+		add_child(_touch_trigger)
+		_touch_trigger.body_entered.connect(_on_touch_trigger_body_entered)
 
 func _refresh_collision() -> void:
 	if _col_shape != null and _col_shape.shape is RectangleShape2D:
@@ -163,16 +233,162 @@ func _regenerate_sparks() -> void:
 func receive_hit(_damage: int = 1, _direction: Vector2 = Vector2.ZERO, _point: Vector2 = Vector2.ZERO) -> bool:
 	if current_state == DoorState.LOCKED:
 		var gm := get_node_or_null("/root/GameManager")
+		if gm != null and not bool(gm.get_meta(SCAN_SEEN_META, false)) and not _cutscene_playing:
+			var p := get_tree().get_first_node_in_group("player") as Node2D
+			if is_instance_valid(p):
+				_play_first_touch_cutscene(p)
+				return true
 		if gm != null:
 			if gm.has_method("play_sfx"):
 				gm.call("play_sfx", "laser_fire", 0.03)
 			if _notice_cooldown <= 0.0 and gm.has_signal("notice"):
 				_notice_cooldown = 2.5
-				gm.emit_signal("notice", "🔒 CỔNG KHU ẨN ĐANG BỊ PHONG TỎA! Cần đánh bại Mini-Boss HTC One M7 phía trước để ngắt điện trường!")
+				gm.emit_signal("notice", "🔒 Cửa đang thiếu Camera nhận diện — hãy sang phòng kho phía Đông lấy bộ dự phòng!")
 		_regenerate_sparks()
 		queue_redraw()
 		return true
 	return false
+
+
+func _on_touch_trigger_body_entered(body: Node) -> void:
+	if _cutscene_playing or current_state == DoorState.OPENED:
+		return
+	if not body.is_in_group("player"):
+		return
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null and (bool(gm.get_meta(SCAN_SEEN_META, false)) or _is_htc_defeated()):
+		return
+	_play_first_touch_cutscene(body as Node2D)
+
+
+func _play_first_touch_cutscene(player_node: Node2D) -> void:
+	if _cutscene_playing or not is_inside_tree():
+		return
+	var tree := get_tree()
+	if tree == null or tree.paused:
+		return
+	var world := tree.get_first_node_in_group("world_controller")
+	var camera := world.get("camera") as Camera2D if is_instance_valid(world) else null
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null:
+		gm.set_meta(SCAN_SEEN_META, true)
+
+	_cutscene_playing = true
+	var start_pos := camera.global_position if is_instance_valid(camera) else global_position
+	var start_zoom := camera.zoom if is_instance_valid(camera) else Vector2.ONE
+	var prev_interp := camera.physics_interpolation_mode if is_instance_valid(camera) else Node.PHYSICS_INTERPOLATION_MODE_INHERIT
+	if is_instance_valid(camera):
+		camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+
+	tree.paused = true
+
+	# 1. Tia laser quét toàn người Sam từ đỉnh cửa
+	var scan_fx := LaserScanOverlay.new()
+	scan_fx.emitter_pos = global_position + Vector2(size.x * 0.5, -size.y * 0.5 + 8.0)
+	scan_fx.target_pos = player_node.global_position
+	get_tree().current_scene.add_child(scan_fx)
+	if gm != null and gm.has_method("play_sfx"):
+		gm.call("play_sfx", "laser_fire", 0.04)
+
+	var scan_tw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	scan_tw.tween_property(scan_fx, "scan_t", 1.0, 1.35)
+	await scan_tw.finished
+	scan_fx.alert_mode = true
+
+	# 2. Textbox cảnh báo hệ thống cửa
+	var alert_box := DialogueBox.new()
+	get_tree().current_scene.add_child(alert_box)
+	alert_box.open_dialogue(
+		"HỆ THỐNG AN NINH",
+		PackedStringArray(["CẢNH BÁO, CẢNH BÁO\nKHÔNG XÁC NHẬN ĐƯỢC CHỦ NHÂN\nTHIẾU CAMERA NHẬN DIỆN"]),
+		null,
+		player_node,
+		true,
+		{"show_portrait": false, "next_button_text": "TIẾP TỤC", "close_button_text": "TIẾP TỤC"}
+	)
+	await alert_box.closed
+	if is_instance_valid(scan_fx):
+		scan_fx.queue_free()
+
+	# 3. Kiên Cún Con thoại phần 1
+	var kcc_box1 := DialogueBox.new()
+	get_tree().current_scene.add_child(kcc_box1)
+	kcc_box1.open_dialogue(
+		"Kiên Cún Con",
+		PackedStringArray(["Thôi rồi, Camera nhận diện gương mặt của chiếc cửa này đang bị hỏng mất rồi. May mà tôi có 1 bộ dự phòng ở phòng kho phía bên phải"]),
+		KCC_PORTRAIT,
+		player_node,
+		false,
+		{"show_portrait": true, "next_button_text": "TIẾP TỤC", "close_button_text": "TIẾP TỤC"}
+	)
+	await kcc_box1.closed
+
+	# 4. Lia camera sang phòng kho phía Đông
+	if is_instance_valid(camera):
+		var east_target := Vector2(4520.0, 110.0)
+		var current_room := world.get("current_room") as Node2D if is_instance_valid(world) else null
+		if is_instance_valid(current_room):
+			var portal_east := current_room.find_child("Portal_To_HTC_Boss", true, false) as Node2D
+			if is_instance_valid(portal_east):
+				east_target = portal_east.global_position + Vector2(-120.0, -20.0)
+			if "camera_bounds" in current_room:
+				var rb: Rect2 = current_room.get("camera_bounds")
+				var half_v: Vector2 = camera.get_viewport_rect().size / start_zoom * 0.5
+				var min_b := rb.position + half_v
+				var max_b := rb.end - half_v
+				if min_b.x > max_b.x:
+					min_b.x = rb.get_center().x
+					max_b.x = rb.get_center().x
+				if min_b.y > max_b.y:
+					min_b.y = rb.get_center().y
+					max_b.y = rb.get_center().y
+				east_target = east_target.clamp(min_b, max_b)
+		await _pan_camera(camera, east_target, start_zoom, 1.45)
+
+	# 5. Kiên Cún Con thoại phần 2 khi camera đang ở phía Đông
+	var kcc_box2 := DialogueBox.new()
+	get_tree().current_scene.add_child(kcc_box2)
+	kcc_box2.open_dialogue(
+		"Kiên Cún Con",
+		PackedStringArray(["Bạn hãy đến và lấy camera thay thế nhé"]),
+		KCC_PORTRAIT,
+		player_node,
+		false,
+		{"show_portrait": true, "next_button_text": "TIẾP TỤC", "close_button_text": "ĐÓNG"}
+	)
+	await kcc_box2.closed
+
+	# 6. Lia camera quay lại Sam và mở khóa điều khiển
+	if is_instance_valid(camera):
+		await _pan_camera(camera, start_pos, start_zoom, 1.15)
+		camera.global_position = start_pos
+		camera.zoom = start_zoom
+		camera.physics_interpolation_mode = prev_interp
+		camera.reset_physics_interpolation()
+		camera.force_update_scroll()
+
+	if is_inside_tree() and get_tree() != null:
+		get_tree().paused = false
+	if gm != null and gm.has_method("isolate_menu_input"):
+		gm.isolate_menu_input(player_node)
+	_cutscene_playing = false
+
+
+func _pan_camera(camera: Camera2D, target_pos: Vector2, target_zoom: Vector2, duration: float) -> void:
+	if not is_instance_valid(camera):
+		return
+	var from_pos := camera.global_position
+	var from_zoom := camera.zoom
+	var tw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(func(w: float) -> void:
+		if not is_instance_valid(camera):
+			return
+		camera.global_position = from_pos.lerp(target_pos, w)
+		camera.zoom = from_zoom.lerp(target_zoom, w)
+		camera.force_update_scroll()
+	, 0.0, 1.0, duration)
+	await tw.finished
 
 func _draw() -> void:
 	var half := size * 0.5
@@ -220,13 +436,3 @@ func _draw() -> void:
 		for sp in _spark_points:
 			draw_polyline(sp, Color(1.0, 0.9, 0.4, 0.95), 1.8)
 			draw_polyline(sp, Color(1.0, 0.3, 0.1, 0.50), 3.0)
-
-	# 3. Biển hiệu Hologram trên đỉnh cửa
-	var font := ThemeDB.fallback_font
-	if font != null:
-		var sign_title := "⚡ CỬA PHỤ KHU ẨN (PHONG TỎA)" if current_state == DoorState.LOCKED else "🔓 CỬA PHỤ KHU ẨN (ĐÃ MỞ)"
-		var sign_sub := "CẦN HẠ BOSS HTC ONE M7" if current_state == DoorState.LOCKED else "LỐI VÀO PHÒNG LƯU TRỮ DỮ LIỆU 2/3"
-		var sign_color := Color(1.0, 0.55, 0.35, 0.95) if current_state == DoorState.LOCKED else Color(0.35, 0.98, 0.85, 0.95)
-
-		draw_string(font, Vector2(-120.0, -half.y - 28.0), sign_title, HORIZONTAL_ALIGNMENT_CENTER, 240.0, 11, sign_color)
-		draw_string(font, Vector2(-120.0, -half.y - 14.0), sign_sub, HORIZONTAL_ALIGNMENT_CENTER, 240.0, 10, Color(sign_color.r, sign_color.g, sign_color.b, 0.75 * pulse))

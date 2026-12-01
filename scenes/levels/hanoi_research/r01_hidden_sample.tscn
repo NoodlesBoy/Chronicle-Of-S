@@ -4,18 +4,27 @@
 [ext_resource type="PackedScene" path="res://scenes/world/platform/platform.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/world/prefabs/terrain_polygon.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/world/prefabs/spike_hazard.tscn" id="7_hazard"]
-[ext_resource type="PackedScene" path="res://scenes/monster/scrap_mite.tscn" id="15"]
+[ext_resource type="PackedScene" path="res://scenes/monster/patrol_bot.tscn" id="15"]
+[ext_resource type="PackedScene" path="res://scenes/monster/volt_mantis.tscn" id="16_mantis"]
+[ext_resource type="PackedScene" path="res://scenes/monster/watcher_turret.tscn" id="17_turret"]
 [ext_resource type="PackedScene" path="res://scenes/levels/hanoi_research/antenna_pickup.tscn" id="33_ant"]
 [ext_resource type="PackedScene" path="res://scenes/levels/hanoi_research/moving_platform.tscn" id="36_mplat"]
 [ext_resource type="Script" uid="uid://chdqtqxxvabwp" path="res://scenes/levels/hanoi_research/r01_parallax.gd" id="43_zbg"]
 [ext_resource type="Script" uid="uid://5kgvr31dsokf" path="res://scenes/levels/hanoi_research/r01_lab_playground_props.gd" id="44_labprops"]
+[ext_resource type="Script" uid="uid://d4gbmuf1xdmgv" path="res://scenes/levels/hanoi_research/r01_hightech_chamber.gd" id="chamber"]
 [ext_resource type="Script" uid="uid://bibgqco47nyk2" path="res://scenes/levels/hanoi_research/r01_crowbar.gd" id="crowbar"]
+[ext_resource type="Texture2D" uid="uid://hluk2r6n8xur" path="res://assets/Background/R01/R01_Dark_Ruined_Lab_Backdrop.png" id="foundry_art"]
 [ext_resource type="Script" uid="uid://cxqprgxj575dv" path="res://scenes/levels/hanoi_research/r01_opening_intro.gd" id="intro"]
 [ext_resource type="PackedScene" path="res://scenes/actors/npc_kien/npc_kien.tscn" id="kien"]
 [ext_resource type="PackedScene" path="res://scenes/world/prefabs/room_portal.tscn" id="portal_prefab"]
+[ext_resource type="Script" uid="uid://bgv8cf3crxts8" path="res://scenes/levels/hanoi_research/r01_bright_lab_backdrop.gd" id="rnd_bays"]
+[ext_resource type="Texture2D" uid="uid://c0ags2rvcqi1t" path="res://scenes/levels/hanoi_research/r01_clean_bulkhead.svg" id="rnd_bulkhead"]
+[ext_resource type="Texture2D" uid="uid://qxpngkwbge8x" path="res://scenes/levels/hanoi_research/r01_clean_deck.svg" id="rnd_deck"]
+[ext_resource type="Texture2D" uid="uid://c61jla5heawvh" path="res://scenes/levels/hanoi_research/r01_clean_trim.svg" id="rnd_trim"]
+[ext_resource type="Script" uid="uid://dt277nigcaj1j" path="res://scenes/levels/hanoi_research/r01_tool_vault_decor.gd" id="tool_vault_decor"]
 
 [sub_resource type="RectangleShape2D" id="CrowbarPickup"]
-size = Vector2(76, 66)
+size = Vector2(96, 96)
 
 [node name="Hanoi_R01" type="Node2D" unique_id=1363551238]
 script = ExtResource("1")
@@ -24,30 +33,35 @@ is_r01_start_room = true
 kcc_dialogue_lines = PackedStringArray()
 room_id = "Hanoi_R01"
 room_title = "R01 — BUỒNG TRÙNG SINH"
-camera_bounds = Rect2(-4664, 320, 10264, 1060)
+camera_bounds = Rect2(-4664, 40, 12024, 1340)
 
 [node name="Boundaries" type="Node2D" parent="." unique_id=2029397520]
 
 [node name="Khu_R01_BuongTrungSinh" type="Node2D" parent="." unique_id=1204289235]
 
 [node name="R01_CustomBackdrop" type="Node2D" parent="Khu_R01_BuongTrungSinh" unique_id=716811078]
+visible = false
 z_index = -15
 script = ExtResource("43_zbg")
-zone_rect = Rect2(-4604, 360, 10164, 940)
+zone_rect = Rect2(-4604, 360, 11904, 940)
 
 [node name="R01_LabPlaygroundProps" type="Node2D" parent="Khu_R01_BuongTrungSinh" unique_id=1711000167]
 z_index = -5
 script = ExtResource("44_labprops")
 
 [node name="R01_Floor" parent="Khu_R01_BuongTrungSinh" unique_id=688835330 instance=ExtResource("4")]
-polygon = PackedVector2Array(-4604, 1140, 236, 1140, 236, 1340, -4604, 1340)
-fill_color = Color(0.08, 0.13, 0.2, 1)
-border_color = Color(0.28, 0.76, 0.96, 1)
+polygon = PackedVector2Array(-4680, 1140, 236, 1140, 236, 1420, -4680, 1420)
+fill_color = Color(0.93, 0.96, 0.99, 1)
+border_color = Color(0.24, 0.62, 0.84, 1)
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
 
 [node name="R01_Floor_East" parent="Khu_R01_BuongTrungSinh" unique_id=1202093813 instance=ExtResource("4")]
-polygon = PackedVector2Array(3220, 1140, 5560, 1140, 5560, 1340, 3220, 1340)
-fill_color = Color(0.08, 0.13, 0.2, 1)
-border_color = Color(0.28, 0.76, 0.96, 1)
+polygon = PackedVector2Array(3220, 1140, 7300, 1140, 7300, 1420, 3220, 1420)
+fill_color = Color(0.93, 0.96, 0.99, 1)
+border_color = Color(0.24, 0.62, 0.84, 1)
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
 
 [node name="R01_BioLab_DeadZone" parent="Khu_R01_BuongTrungSinh" unique_id=1380162082 instance=ExtResource("7_hazard")]
 position = Vector2(1728, 1265)
@@ -55,71 +69,126 @@ size = Vector2(2984, 90)
 fill_color = Color(0.88, 0.14, 0.26, 0.88)
 
 [node name="R01_BioLab_PitBottom" parent="Khu_R01_BuongTrungSinh" unique_id=1135434704 instance=ExtResource("4")]
-polygon = PackedVector2Array(236, 1310, 3220, 1310, 3220, 1360, 236, 1360)
+polygon = PackedVector2Array(236, 1310, 3220, 1310, 3220, 1420, 236, 1420)
 fill_color = Color(0.14, 0.04, 0.08, 1)
 border_color = Color(0.95, 0.24, 0.34, 1)
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
 
 [node name="R01_CeilingLeft" parent="Khu_R01_BuongTrungSinh" unique_id=2050701017 instance=ExtResource("4")]
-polygon = PackedVector2Array(-4604, 340, 5426, 340, 5426, 400, -4604, 400)
-fill_color = Color(0.06, 0.1, 0.16, 1)
-border_color = Color(0.2, 0.55, 0.8, 1)
+polygon = PackedVector2Array(-4680, 340, -2680, 340, -2680, 400, -4680, 400)
+fill_color = Color(0.88, 0.92, 0.96, 1)
+border_color = Color(0.26, 0.56, 0.76, 1)
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
+
+[node name="R01_CeilingVaultExitCap" parent="Khu_R01_BuongTrungSinh" unique_id=1710741107 instance=ExtResource("4")]
+polygon = PackedVector2Array(-2680, 250, -2460, 250, -2460, 310, -2680, 310)
+fill_color = Color(0.88, 0.92, 0.96, 1)
+border_color = Color(0.26, 0.56, 0.76, 1)
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
+
+[node name="R01_CeilingVault" parent="Khu_R01_BuongTrungSinh" unique_id=920145572 instance=ExtResource("4")]
+polygon = PackedVector2Array(-2460, 40, 120, 40, 120, 100, -2460, 100)
+fill_color = Color(0.88, 0.92, 0.96, 1)
+border_color = Color(0.26, 0.56, 0.76, 1)
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
+
+[node name="R01_CeilingMid" parent="Khu_R01_BuongTrungSinh" unique_id=240579766 instance=ExtResource("4")]
+polygon = PackedVector2Array(120, 340, 5380, 340, 5380, 400, 120, 400)
+fill_color = Color(0.88, 0.92, 0.96, 1)
+border_color = Color(0.26, 0.56, 0.76, 1)
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
 
 [node name="R01_CeilingRight" parent="Khu_R01_BuongTrungSinh" unique_id=499749193 instance=ExtResource("4")]
-polygon = PackedVector2Array(5474, 340, 5620, 340, 5620, 400, 5474, 400)
-fill_color = Color(0.06, 0.1, 0.16, 1)
-border_color = Color(0.2, 0.55, 0.8, 1)
+polygon = PackedVector2Array(5488, 340, 6790, 340, 6790, 400, 5488, 400)
+fill_color = Color(0.88, 0.92, 0.96, 1)
+border_color = Color(0.26, 0.56, 0.76, 1)
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
+
+[node name="R01_CeilingFarRight" parent="Khu_R01_BuongTrungSinh" unique_id=262023617 instance=ExtResource("4")]
+polygon = PackedVector2Array(6930, 340, 7360, 340, 7360, 400, 6930, 400)
+fill_color = Color(0.88, 0.92, 0.96, 1)
+border_color = Color(0.26, 0.56, 0.76, 1)
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
 
 [node name="R01_RightWall" parent="Khu_R01_BuongTrungSinh" unique_id=499749194 instance=ExtResource("4")]
-polygon = PackedVector2Array(5560, 400, 5620, 400, 5620, 1340, 5560, 1340)
-fill_color = Color(0.06, 0.1, 0.16, 1)
-border_color = Color(0.2, 0.55, 0.8, 1)
+polygon = PackedVector2Array(7300, 400, 7360, 400, 7360, 1420, 7300, 1420)
+fill_color = Color(0.88, 0.92, 0.96, 1)
+border_color = Color(0.26, 0.56, 0.76, 1)
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
+
+[node name="R01_HightechChamber" type="Node2D" parent="Khu_R01_BuongTrungSinh" unique_id=1794407973]
+z_index = -2
+position = Vector2(6860, 1140)
+script = ExtResource("chamber")
 
 [node name="R01_R02_DividerWall" parent="Khu_R01_BuongTrungSinh" unique_id=1185834237 instance=ExtResource("4")]
-position = Vector2(53, 0)
-polygon = PackedVector2Array(-4654, 340, -4584, 340, -4584, 990, -4654, 990)
-fill_color = Color(0.06, 0.1, 0.16, 1)
-border_color = Color(0.2, 0.55, 0.8, 1)
-
-[node name="R01_Reactor_CapacitorPodium" parent="Khu_R01_BuongTrungSinh" unique_id=1903719275 instance=ExtResource("4")]
-polygon = PackedVector2Array(-3654, 1005, -3094, 1005, -3064, 1140, -3684, 1140)
-fill_color = Color(0.1, 0.15, 0.22, 1)
-border_color = Color(0.95, 0.75, 0.28, 1)
+polygon = PackedVector2Array(-4680, 340, -4580, 340, -4580, 990, -4680, 990)
+fill_color = Color(0.88, 0.92, 0.96, 1)
+border_color = Color(0.26, 0.56, 0.76, 1)
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
 
 [node name="R01_Platform_StepRight" parent="Khu_R01_BuongTrungSinh" unique_id=1236146695 instance=ExtResource("3")]
 position = Vector2(4834, 1005)
 size = Vector2(240, 24)
-fill_color = Color(0.14, 0.24, 0.36, 1)
-edge_color = Color(0.38, 0.86, 0.98, 1)
+fill_color = Color(0.86, 0.92, 0.97, 1)
+edge_color = Color(0.22, 0.64, 0.86, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 
 [node name="R01_Platform_Antenna" parent="Khu_R01_BuongTrungSinh" unique_id=2051888323 instance=ExtResource("3")]
 position = Vector2(4480, 900)
 size = Vector2(456, 28)
-fill_color = Color(0.16, 0.28, 0.42, 1)
-edge_color = Color(0.45, 0.95, 1, 1)
+fill_color = Color(0.9, 0.95, 0.99, 1)
+edge_color = Color(0.24, 0.68, 0.9, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 
 [node name="R01_Platform_StepUp" parent="Khu_R01_BuongTrungSinh" unique_id=816743428 instance=ExtResource("3")]
 position = Vector2(4126, 1010)
 size = Vector2(264, 24)
-fill_color = Color(0.14, 0.24, 0.36, 1)
-edge_color = Color(0.38, 0.86, 0.98, 1)
+fill_color = Color(0.86, 0.92, 0.97, 1)
+edge_color = Color(0.22, 0.64, 0.86, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 
 [node name="R01_EastCatwalk" parent="Khu_R01_BuongTrungSinh" unique_id=1874722120 instance=ExtResource("3")]
 position = Vector2(3040, 1014)
 size = Vector2(156, 26)
-fill_color = Color(0.14, 0.22, 0.36, 1)
-edge_color = Color(0.58, 0.76, 1, 1)
+fill_color = Color(0.88, 0.93, 0.98, 1)
+edge_color = Color(0.26, 0.64, 0.88, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 
 [node name="R01_BioLab_MidEast" parent="Khu_R01_BuongTrungSinh" unique_id=702365030 instance=ExtResource("3")]
 position = Vector2(2686, 890)
 size = Vector2(156, 26)
-fill_color = Color(0.15, 0.22, 0.38, 1)
-edge_color = Color(0.68, 0.62, 1, 1)
+fill_color = Color(0.88, 0.93, 0.98, 1)
+edge_color = Color(0.24, 0.66, 0.88, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 
 [node name="R01_BioLab_MidEast2" parent="Khu_R01_BuongTrungSinh" unique_id=702365031 instance=ExtResource("3")]
 position = Vector2(2337, 722)
 size = Vector2(156, 26)
-fill_color = Color(0.15, 0.22, 0.38, 1)
-edge_color = Color(0.68, 0.62, 1, 1)
+fill_color = Color(0.88, 0.93, 0.98, 1)
+edge_color = Color(0.24, 0.66, 0.88, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 
 [node name="R01_BioLab_MovingBridge" parent="Khu_R01_BuongTrungSinh" unique_id=331908185 instance=ExtResource("36_mplat")]
 position = Vector2(1725, 731)
@@ -127,50 +196,69 @@ move_offset = Vector2(500, 0)
 cycle_duration = 6.8
 platform_size = Vector2(168, 24)
 size = Vector2(168, 24)
-fill_color = Color(0.18, 0.26, 0.44, 1)
-edge_color = Color(0.45, 0.96, 1, 1)
+fill_color = Color(0.86, 0.94, 0.98, 1)
+edge_color = Color(0.2, 0.68, 0.88, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 
 [node name="R01_BioLab_MidWest3" parent="Khu_R01_BuongTrungSinh" unique_id=2109477718 instance=ExtResource("3")]
 position = Vector2(1133, 728)
 size = Vector2(156, 26)
-fill_color = Color(0.15, 0.22, 0.38, 1)
-edge_color = Color(0.68, 0.62, 1, 1)
+fill_color = Color(0.88, 0.93, 0.98, 1)
+edge_color = Color(0.24, 0.66, 0.88, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 
 [node name="R01_BioLab_MidWest" parent="Khu_R01_BuongTrungSinh" unique_id=2109477717 instance=ExtResource("3")]
 position = Vector2(770, 890)
 size = Vector2(156, 26)
-fill_color = Color(0.15, 0.22, 0.38, 1)
-edge_color = Color(0.68, 0.62, 1, 1)
+fill_color = Color(0.88, 0.93, 0.98, 1)
+edge_color = Color(0.24, 0.66, 0.88, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 
 [node name="R01_Reactor_LowerEast" parent="Khu_R01_BuongTrungSinh" unique_id=605887806 instance=ExtResource("3")]
 position = Vector2(-2700, 1005)
 size = Vector2(360, 28)
-fill_color = Color(0.14, 0.22, 0.32, 1)
-edge_color = Color(0.95, 0.78, 0.32, 1)
+fill_color = Color(0.9, 0.93, 0.96, 1)
+edge_color = Color(0.86, 0.68, 0.28, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 
 [node name="R01_Reactor_MidCenter" parent="Khu_R01_BuongTrungSinh" unique_id=1893159150 instance=ExtResource("3")]
 position = Vector2(-3350, 867)
 size = Vector2(640, 28)
-fill_color = Color(0.16, 0.24, 0.36, 1)
-edge_color = Color(0.42, 0.92, 1, 1)
+fill_color = Color(0.9, 0.94, 0.98, 1)
+edge_color = Color(0.24, 0.66, 0.88, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 
 [node name="R01_Reactor_MidWest" parent="Khu_R01_BuongTrungSinh" unique_id=335579794 instance=ExtResource("3")]
 position = Vector2(-4140, 980)
 size = Vector2(300, 28)
-fill_color = Color(0.15, 0.23, 0.34, 1)
-edge_color = Color(0.96, 0.8, 0.35, 1)
+fill_color = Color(0.9, 0.93, 0.96, 1)
+edge_color = Color(0.86, 0.68, 0.28, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 
 [node name="AntennaPickup_S1" parent="Khu_R01_BuongTrungSinh" unique_id=744732607 instance=ExtResource("33_ant")]
 position = Vector2(4480, 850)
 title_text = "GALAXY S1"
-pickup_title = "Mảnh kí ức S1 . KHỞI NGUỒN SẮC MÀU"
+pickup_title = "MẢNH KÍ ỨC S1"
 pickup_lines = PackedStringArray("Chiếc điện thoại huyền thoại Galaxy S1 (Super AMOLED) đã dung hợp vào lõi của Sam!", "Từ vùng hào quang vàng kim của Galaxy S1, toàn bộ sắc màu rực rỡ bắt đầu lan tỏa khắp thế giới đơn sắc!")
-quick_pickup_text = "Galaxy S1 là chiếc smartphone đầu tiên được trang bị tấm nền Super AMOLED"
+quick_pickup_text = "Thuở sơ khai, ánh sáng Super AMOLED bừng lên giữa màn đêm. Mang trong mình sức mạnh 1 GHz cùng đôi mắt 5 MP, kẻ tiên phong đã khai mở kỷ nguyên Galaxy S.
+Nhờ sức mạnh này, Sam đã có thể thấy thế giới màu sắc hơn."
 
 [node name="CrowbarPickup" type="Area2D" parent="Khu_R01_BuongTrungSinh" unique_id=1416158678]
 z_index = 4
 texture_filter = 1
-position = Vector2(-1044, 965)
+position = Vector2(-1090, 342)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("crowbar")
@@ -184,43 +272,164 @@ shape = SubResource("CrowbarPickup")
 [node name="R01_BioLab_MidWest2" parent="Khu_R01_BuongTrungSinh" unique_id=1670977498 instance=ExtResource("3")]
 position = Vector2(416, 1014)
 size = Vector2(156, 26)
-fill_color = Color(0.15, 0.22, 0.38, 1)
-edge_color = Color(0.68, 0.62, 1, 1)
+fill_color = Color(0.88, 0.93, 0.98, 1)
+edge_color = Color(0.24, 0.66, 0.88, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 
-[node name="R01_Combat_EntryDais" parent="Khu_R01_BuongTrungSinh" unique_id=68014383 instance=ExtResource("4")]
-position = Vector2(952, 0)
-polygon = PackedVector2Array(-2300, 1008, -1700, 1008, -1670, 1140, -2330, 1140)
-fill_color = Color(0.08, 0.16, 0.25, 1)
-border_color = Color(0.32, 0.88, 0.98, 1)
+[node name="R01_ToolVault_Decor" type="Node2D" parent="Khu_R01_BuongTrungSinh" unique_id=1414263528]
+z_index = -6
+script = ExtResource("tool_vault_decor")
+
+[node name="R01_ToolVault_WallEast" parent="Khu_R01_BuongTrungSinh" unique_id=1396614997 instance=ExtResource("4")]
+polygon = PackedVector2Array(60, 100, 120, 100, 120, 955, 60, 955)
+fill_color = Color(0.88, 0.92, 0.96, 1)
+border_color = Color(0.26, 0.56, 0.76, 1)
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
+
+[node name="R01_ToolVault_WallWestLower" parent="Khu_R01_BuongTrungSinh" unique_id=154388841 instance=ExtResource("4")]
+polygon = PackedVector2Array(-2460, 490, -2400, 490, -2400, 1140, -2460, 1140)
+fill_color = Color(0.88, 0.92, 0.96, 1)
+border_color = Color(0.26, 0.56, 0.76, 1)
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
+
+[node name="R01_ToolVault_WallWestUpper" parent="Khu_R01_BuongTrungSinh" unique_id=1860706304 instance=ExtResource("4")]
+polygon = PackedVector2Array(-2460, 100, -2400, 100, -2400, 310, -2460, 310)
+fill_color = Color(0.88, 0.92, 0.96, 1)
+border_color = Color(0.26, 0.56, 0.76, 1)
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
+
+[node name="R01_ToolVault_ExitFloor" parent="Khu_R01_BuongTrungSinh" unique_id=1920187857 instance=ExtResource("4")]
+polygon = PackedVector2Array(-2460, 490, -2120, 490, -2120, 530, -2460, 530)
+fill_color = Color(0.9, 0.94, 0.98, 1)
+border_color = Color(0.24, 0.62, 0.84, 1)
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
+
+[node name="R01_ToolVault_ExitCeiling" parent="Khu_R01_BuongTrungSinh" unique_id=874413384 instance=ExtResource("4")]
+polygon = PackedVector2Array(-2400, 100, -2120, 100, -2120, 310, -2400, 310)
+fill_color = Color(0.86, 0.91, 0.96, 1)
+border_color = Color(0.24, 0.6, 0.8, 1)
+fill_texture = ExtResource("rnd_bulkhead")
+border_texture = ExtResource("rnd_trim")
+
+[node name="R01_ToolVault_Plat_W1" parent="Khu_R01_BuongTrungSinh" unique_id=2048593416 instance=ExtResource("3")]
+position = Vector2(-2150, 1000)
+fill_color = Color(0.88, 0.93, 0.98, 1)
+edge_color = Color(0.24, 0.66, 0.88, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
+
+[node name="R01_ToolVault_Plat_W2" parent="Khu_R01_BuongTrungSinh" unique_id=945537900 instance=ExtResource("3")]
+position = Vector2(-1780, 865)
+size = Vector2(150, 24)
+fill_color = Color(0.88, 0.93, 0.98, 1)
+edge_color = Color(0.24, 0.66, 0.88, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
+
+[node name="R01_ToolVault_MovingMid" parent="Khu_R01_BuongTrungSinh" unique_id=1238893937 instance=ExtResource("36_mplat")]
+position = Vector2(-1340, 865)
+move_offset = Vector2(180, 0)
+cycle_duration = 4.6
+platform_size = Vector2(150, 24)
+size = Vector2(150, 24)
+fill_color = Color(0.86, 0.94, 0.98, 1)
+edge_color = Color(0.2, 0.68, 0.88, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
+
+[node name="R01_ToolVault_Plat_E1" parent="Khu_R01_BuongTrungSinh" unique_id=1244180805 instance=ExtResource("3")]
+position = Vector2(-890, 740)
+size = Vector2(150, 24)
+fill_color = Color(0.88, 0.93, 0.98, 1)
+edge_color = Color(0.24, 0.66, 0.88, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
+
+[node name="R01_ToolVault_Plat_E2" parent="Khu_R01_BuongTrungSinh" unique_id=676588322 instance=ExtResource("3")]
+position = Vector2(-520, 610)
+size = Vector2(170, 24)
+fill_color = Color(0.88, 0.93, 0.98, 1)
+edge_color = Color(0.24, 0.66, 0.88, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
+
+[node name="R01_ToolVault_Plat_E3" parent="Khu_R01_BuongTrungSinh" unique_id=1147618825 instance=ExtResource("3")]
+position = Vector2(-160, 480)
+size = Vector2(180, 24)
+fill_color = Color(0.88, 0.93, 0.98, 1)
+edge_color = Color(0.24, 0.66, 0.88, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
+
+[node name="R01_ToolVault_Plat_Top1" parent="Khu_R01_BuongTrungSinh" unique_id=1163558444 instance=ExtResource("3")]
+position = Vector2(-610, 430)
+fill_color = Color(0.88, 0.93, 0.98, 1)
+edge_color = Color(0.24, 0.66, 0.88, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
+
+[node name="R01_ToolVault_Plat_Top2" parent="Khu_R01_BuongTrungSinh" unique_id=2082780678 instance=ExtResource("3")]
+position = Vector2(-1090, 390)
+size = Vector2(240, 24)
+fill_color = Color(0.88, 0.93, 0.98, 1)
+edge_color = Color(0.95, 0.42, 0.34, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
+
+[node name="R01_ToolVault_MovingTop" parent="Khu_R01_BuongTrungSinh" unique_id=1057052930 instance=ExtResource("36_mplat")]
+position = Vector2(-1540, 465)
+move_offset = Vector2(180, 0)
+cycle_duration = 4.4
+platform_size = Vector2(150, 24)
+size = Vector2(150, 24)
+fill_color = Color(0.86, 0.94, 0.98, 1)
+edge_color = Color(0.2, 0.68, 0.88, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
+
+[node name="R01_ToolVault_Plat_Top3" parent="Khu_R01_BuongTrungSinh" unique_id=1199658911 instance=ExtResource("3")]
+position = Vector2(-1910, 490)
+size = Vector2(130, 24)
+fill_color = Color(0.88, 0.93, 0.98, 1)
+edge_color = Color(0.24, 0.66, 0.88, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
 
 [node name="R01_BioLab_DeadZone2" parent="Khu_R01_BuongTrungSinh" unique_id=604734684 instance=ExtResource("7_hazard")]
-position = Vector2(-3376, 980)
+position = Vector2(-3375, 1101)
 size = Vector2(570, 50)
 fill_color = Color(0.88, 0.14, 0.26, 0.88)
 
-[node name="ScrapMite" parent="." unique_id=1568933234 instance=ExtResource("15")]
-position = Vector2(-2317, 1127)
-patrol_distance = 220.0
+[node name="PatrolBot_1" parent="." unique_id=1568933234 instance=ExtResource("15")]
+position = Vector2(-2860, 1127)
+patrol_distance = 140.0
 
-[node name="ScrapMite2" parent="." unique_id=1091859530 instance=ExtResource("15")]
-position = Vector2(-1696, 1126)
+[node name="VoltMantis_1" parent="." unique_id=1091859530 instance=ExtResource("16_mantis")]
+position = Vector2(-3618.9998, 849)
+patrol_distance = 100.0
 
-[node name="ScrapMite3" parent="." unique_id=278536887 instance=ExtResource("15")]
-position = Vector2(-4140, 964)
+[node name="PatrolBot_2" parent="." unique_id=278536887 instance=ExtResource("15")]
+position = Vector2(-3953, 1127)
 patrol_distance = 108.0
 
-[node name="ScrapMite4" parent="." unique_id=1871566830 instance=ExtResource("15")]
-position = Vector2(-3480, 851)
-patrol_distance = 126.0
-
-[node name="ScrapMite5" parent="." unique_id=431800053 instance=ExtResource("15")]
-position = Vector2(-3200, 851)
-patrol_distance = 126.0
-starts_facing_left = true
-
-[node name="ScrapMite6" parent="." unique_id=2015729648 instance=ExtResource("15")]
-position = Vector2(-2700, 989)
-patrol_distance = 138.0
+[node name="WatcherTurret_1" parent="." unique_id=431800053 instance=ExtResource("17_turret")]
+position = Vector2(-4146.0005, 965.00006)
 
 [node name="KienCunCon" parent="." unique_id=1582958002 instance=ExtResource("kien")]
 z_index = 2
@@ -237,14 +446,15 @@ dash_guide_lines = PackedStringArray("Kỹ năng cậu vừa nhận được là
 double_jump_guide_lines = PackedStringArray("Kỹ năng cậu vừa nhận được là DOUBLE JUMP (Nhảy Đôi)! Khi đang ở trên không, hãy bấm Space (hoặc Z) thêm lần nữa để bật nhảy cao hơn.", "Hãy dùng Nhảy Đôi để chinh phục 5 thử thách leo vách cao và vượt vực gai phía trước, sau đó bước vào Cổng Hoàn Thành ở cuối đường nhé!")
 air_dash_guide_lines = PackedStringArray("Kỹ năng cậu vừa nhận được là AIR DASH (Lướt Trên Không)! Khi đang ở trên không, bấm Shift (hoặc X) để lướt ngang mà không bị rơi độ cao.", "Mẹo nhỏ: Chém xuống (S + J/C) vào quả cầu Pogo xanh sẽ hồi lại Double Jump và Air Dash. Hãy kết hợp Pogo + Double Jump + Air Dash để vượt qua vực rộng phía trước nhé!")
 
-[node name="OpeningIntro" type="Node" parent="." unique_id=28037100 node_paths=PackedStringArray("speaker")]
+[node name="OpeningIntro" type="Node" parent="." unique_id=28037100 node_paths=PackedStringArray("speaker", "chamber")]
 script = ExtResource("intro")
 speaker = NodePath("../KienCunCon")
+chamber = NodePath("../Khu_R01_BuongTrungSinh/R01_HightechChamber")
 
 [node name="Spawns" type="Node2D" parent="." unique_id=862242155]
 
 [node name="default" type="Marker2D" parent="Spawns" unique_id=977241972]
-position = Vector2(5200, 1084)
+position = Vector2(6860, 1084)
 
 [node name="from_r02" type="Marker2D" parent="Spawns" unique_id=258764228]
 position = Vector2(-4504, 1084)
@@ -259,3 +469,9 @@ position = Vector2(-4581, 1070)
 target_room = "Hanoi_MiniBoss1"
 entry_marker = "from_r01"
 size = Vector2(60, 200)
+
+[node name="LabPanorama" type="Node2D" parent="." unique_id=521209972]
+z_index = -12
+script = ExtResource("rnd_bays")
+bounds = Rect2(-4664, 40, 12024, 1340)
+painting = ExtResource("foundry_art")

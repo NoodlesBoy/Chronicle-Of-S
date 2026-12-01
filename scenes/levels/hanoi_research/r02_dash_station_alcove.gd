@@ -3,15 +3,33 @@ extends Polygon2D
 
 ## Vòm Trạm Trang Bị Dash (R02 Tech Alcove) - Tạo vòm công nghệ đẹp mắt bao trọn Trạm Học Kỹ Năng & KCC
 var _pulse: float = 0.0
+var _redraw_accum: float = 0.0
+var _arch_pts := PackedVector2Array()
+var _truss_pts := PackedVector2Array()
 
 func _ready() -> void:
 	color = Color(0, 0, 0, 0)
 	z_index = -4
+	var x0: float = 1885.0
+	var x1: float = 2125.0
+	var y0: float = 960.0
+	var w: float = x1 - x0
+	var num_pts := 24
+	_arch_pts.resize(num_pts + 1)
+	_truss_pts.resize(num_pts + 1)
+	for i in range(num_pts + 1):
+		var t := float(i) / float(num_pts)
+		var px := x0 + t * w
+		_arch_pts[i] = Vector2(px, (y0 + 28.0) - sin(t * PI) * 28.0)
+		_truss_pts[i] = Vector2(px, (y0 + 40.0) - sin(t * PI) * 22.0)
 	queue_redraw()
 
 func _process(dt: float) -> void:
 	_pulse += dt
-	queue_redraw()
+	_redraw_accum += dt
+	if _redraw_accum >= 0.066:
+		_redraw_accum = 0.0
+		queue_redraw()
 
 func _draw() -> void:
 	var x0: float = 1885.0
@@ -42,24 +60,11 @@ func _draw() -> void:
 	draw_rect(Rect2(x1 - 12.0, y0 + 18.0, 20.0, h - 18.0), trim_col, false, 2.0)
 	draw_line(Vector2(x1 - 2.0, y0 + 30.0), Vector2(x1 - 2.0, y1 - 10.0), Color(0.35, 0.95, 1.0, 0.9), 2.0)
 
-	# 4. Mái Vòm Thép Công Nghệ (Arched Canopy Roof)
-	var arch_pts := PackedVector2Array()
-	var num_pts := 24
-	for i in range(num_pts + 1):
-		var t := float(i) / float(num_pts)
-		var px := x0 + t * w
-		var py := (y0 + 28.0) - sin(t * PI) * 28.0
-		arch_pts.append(Vector2(px, py))
-	draw_polyline(arch_pts, Color(0.35, 0.92, 1.0, 0.95), 3.5)
-
-	# Khung giàn chịu lực dưới mái vòm
-	var truss_pts := PackedVector2Array()
-	for i in range(num_pts + 1):
-		var t := float(i) / float(num_pts)
-		var px := x0 + t * w
-		var py := (y0 + 40.0) - sin(t * PI) * 22.0
-		truss_pts.append(Vector2(px, py))
-	draw_polyline(truss_pts, Color(0.18, 0.32, 0.44, 0.85), 2.0)
+	# 4. Mái Vòm Thép Công Nghệ (Arched Canopy Roof — cached polyline)
+	if not _arch_pts.is_empty():
+		draw_polyline(_arch_pts, Color(0.35, 0.92, 1.0, 0.95), 3.5)
+	if not _truss_pts.is_empty():
+		draw_polyline(_truss_pts, Color(0.18, 0.32, 0.44, 0.85), 2.0)
 
 	# Đèn xưởng chiếu sáng (Warm Workshop Spotlights)
 	var glow_alpha := 0.22 + 0.08 * sin(_pulse * 3.5)
