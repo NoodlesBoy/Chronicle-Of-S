@@ -9,9 +9,12 @@ const ATMOSPHERE := preload("res://scenes/vfx/environment/map_atmosphere.gd")
 @export var enabled := true
 @export var electrical_accents_enabled := false
 const CYBER_DETAILS := preload("res://scenes/vfx/environment/cyberpunk_details.gd")
+const MAP1_ULTRA := preload("res://scenes/vfx/map1_ultra/map1_ultra_director.gd")
 const ARC_LAYER := 2
 var _cyber_room: Node
 var _cyber_details: Node2D
+var _ultra_room: Node
+var _map1_ultra: Node2D
 var _room: Node
 var _effects: Node2D
 var _electrical: Node2D
@@ -29,7 +32,7 @@ func _ready() -> void:
 
 func _process(dt: float) -> void:
 	_poll += dt
-	if _poll >= (0.25 if OS.has_feature("web") else 0.1):
+	if _poll >= 0.1:
 		_poll = 0.0
 		sync_room()
 
@@ -38,7 +41,9 @@ func sync_room() -> void:
 	if game == null or not game.has_method("load_room"): return
 	var room: Node = game.get("current_room")
 	var id: String = str(game.get("current_room_id"))
-	_sync_cyber(room, id)
+	var player_actor := game.get("player") as Node2D
+	_sync_cyber(room, id, player_actor)
+	_sync_map1_ultra(room, id, player_actor)
 	if not enabled or not is_instance_valid(room) or not LAYOUTS.ROOMS.has(id):
 		_clear()
 		_room = null
@@ -110,7 +115,7 @@ func _clear() -> void:
 	_electrical = null
 	_effects = null
 
-func _sync_cyber(room: Node, id: String) -> void:
+func _sync_cyber(room: Node, id: String, actor: Node2D) -> void:
 	var key := CYBER_DETAILS.room_key(id)
 	if not enabled or not is_instance_valid(room) or not CYBER_DETAILS.ROOMS.has(key):
 		_clear_cyber()
@@ -122,7 +127,7 @@ func _sync_cyber(room: Node, id: String) -> void:
 	_cyber_details = CYBER_DETAILS.new()
 	_cyber_details.name = "CyberpunkDetails"
 	room.add_child(_cyber_details)
-	_cyber_details.bind_room(room, key)
+	_cyber_details.bind_room(room, key, actor)
 
 
 func _clear_cyber() -> void:
@@ -134,6 +139,30 @@ func _clear_cyber() -> void:
 	_cyber_room = null
 
 
+func _sync_map1_ultra(room: Node, id: String, actor: Node2D) -> void:
+	if not enabled or not is_instance_valid(room) or not (room is Node2D) or not MAP1_ULTRA.supports_room(id):
+		_clear_map1_ultra()
+		return
+	if _ultra_room == room and is_instance_valid(_map1_ultra):
+		return
+	_clear_map1_ultra()
+	_ultra_room = room
+	_map1_ultra = MAP1_ULTRA.new()
+	_map1_ultra.name = "Map1UltraVFX"
+	room.add_child(_map1_ultra)
+	_map1_ultra.bind_room(room as Node2D, id, actor)
+
+
+func _clear_map1_ultra() -> void:
+	if is_instance_valid(_map1_ultra):
+		if _map1_ultra.get_parent() != null:
+			_map1_ultra.get_parent().remove_child(_map1_ultra)
+		_map1_ultra.queue_free()
+	_map1_ultra = null
+	_ultra_room = null
+
+
 func _exit_tree() -> void:
 	_clear()
 	_clear_cyber()
+	_clear_map1_ultra()

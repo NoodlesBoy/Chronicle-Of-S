@@ -458,10 +458,17 @@ void fragment() {
 	if (wave_progress <= 0.001) {
 		COLOR = vec4(base_world, 1.0);
 	} else {
-		float dist = distance(SCREEN_UV, wave_center);
-		float mask = smoothstep(wave_progress - 0.08, wave_progress, dist);
-		float ring = smoothstep(wave_progress - 0.05, wave_progress - 0.015, dist) * (1.0 - smoothstep(wave_progress - 0.015, wave_progress + 0.02, dist));
-		vec3 final_rgb = mix(col.rgb, base_world, mask) + vec3(1.0, 0.88, 0.28) * ring * 1.6;
+		vec2 radial = (SCREEN_UV - wave_center) * vec2(1.0, SCREEN_PIXEL_SIZE.x / SCREEN_PIXEL_SIZE.y);
+		float dist = length(radial);
+		float front = dist - wave_progress;
+		float mask = smoothstep(-0.052, 0.01, front);
+		float sweep_angle = atan(radial.y, radial.x + 0.00001);
+		float shimmer = 0.55 + 0.27 * sin(sweep_angle * 5.0 + wave_progress * 14.0)
+			+ 0.18 * sin(sweep_angle * 11.0 - wave_progress * 8.0);
+		float core = exp(-pow(abs(front) / 0.004, 2.0)) * (0.23 + 0.36 * shimmer);
+		float soft = exp(-pow(abs(front + 0.010) / 0.023, 2.0)) * 0.15;
+		vec3 refraction = vec3(1.0, 0.84, 0.52) * core + vec3(0.46, 0.68, 0.85) * soft;
+		vec3 final_rgb = mix(col.rgb, base_world, mask) + refraction;
 		COLOR = vec4(final_rgb, 1.0);
 	}
 }
@@ -485,11 +492,15 @@ func unlock_world_color(world_pos: Vector2) -> void:
 		var vp_rect := get_viewport().get_visible_rect()
 		var vp_size := vp_rect.size if vp_rect.size.x > 0.0 else Vector2(1280.0, 720.0)
 		var screen_pos: Vector2 = get_viewport().get_canvas_transform() * world_pos
-		_bw_mat.set_shader_parameter("wave_center", Vector2(clampf(screen_pos.x / vp_size.x, 0.0, 1.0), clampf(screen_pos.y / vp_size.y, 0.0, 1.0)))
+		var wave_center := (screen_pos / vp_size).clamp(Vector2.ZERO, Vector2.ONE)
+		_bw_mat.set_shader_parameter("wave_center", wave_center)
+		var fixtures := get_node_or_null("CyberpunkDetails")
 		var tw := create_tween()
 		tw.tween_method(func(v: float):
 			if is_instance_valid(_bw_mat):
-				_bw_mat.set_shader_parameter("wave_progress", v),
+				_bw_mat.set_shader_parameter("wave_progress", v)
+			if is_instance_valid(fixtures):
+				fixtures.set_opening_wave(wave_center, v),
 			0.0, 1.6, 1.25
 		)
 		tw.tween_callback(func():

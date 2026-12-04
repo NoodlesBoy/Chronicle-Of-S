@@ -2,6 +2,7 @@
 extends Area2D
 
 const PickupShowcase = preload("res://scenes/ui/hud/item_pickup_showcase.gd")
+const VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
 
 @export var data_id := "r01_data_1"
 @export_enum("research_data", "experimental_gloves", "gold_chest") var reward_type: String = "research_data"
@@ -157,16 +158,10 @@ func _draw() -> void:
 		draw_line(Vector2(-28.0, 14.0), Vector2(28.0, 14.0), accent, 2.5)
 
 		if not _collected:
-			# Volumetric spotlight upward inside the glass display case
-			var beam_pts := PackedVector2Array([
-				Vector2(-26.0, 0.0),
-				Vector2(26.0, 0.0),
-				Vector2(34.0, -64.0),
-				Vector2(-34.0, -64.0)
-			])
-			draw_colored_polygon(beam_pts, Color(accent.r, accent.g, accent.b, 0.14 * pulse))
-			draw_circle(Vector2(0.0, -28.0), 42.0 + pulse * 5.0, Color(accent.r, accent.g, accent.b, 0.16 * pulse))
-			draw_arc(Vector2(0.0, -28.0), 48.0, _time * 1.8, _time * 1.8 + PI * 1.4, 24, Color(1.0, 0.90, 0.32, 0.55 * pulse), 2.5, true)
+			# Soft volumetric spotlight + painted shock ring inside the glass display case
+			VFX_ART.draw_soft_light(self, Vector2(0.0, -32.0), Vector2(138.0, 148.0) * (0.9 + 0.1 * pulse), accent, 0.36 * pulse)
+			VFX_ART.draw_optical_flare(self, Vector2(0.0, -2.0), Vector2(96.0, 26.0), 0.0, accent.lightened(0.3), 0.62 * pulse)
+			VFX_ART.draw_emp_ring(self, Vector2(0.0, -28.0), 42.0 + pulse * 4.0, _time * 1.6, Color(1.0, 0.90, 0.36), 0.52 * pulse)
 
 			# 2. The Precious Artifact Floating Inside the Glass Case!
 			var hover_y: float = -30.0 + sin(_time * 3.4) * 4.5
@@ -209,39 +204,29 @@ func _draw() -> void:
 	var shard_center := Vector2(0.0, shard_float_y)
 
 	if not _collected:
-		# 1. Vertical Beacon Beam (Cột hào quang bốc lên trời)
-		var beam_top_y := -115.0
-		var beam_pts := PackedVector2Array([
-			Vector2(-24.0, 10.0),
-			Vector2(24.0, 10.0),
-			Vector2(42.0, beam_top_y),
-			Vector2(-42.0, beam_top_y)
-		])
-		draw_colored_polygon(beam_pts, Color(0.20, 0.85, 1.0, 0.14 * glow_pulse))
+		# 1. Soft vertical beacon column + multi-layered radiant auras (zero raw polygon/circle/arc)
+		VFX_ART.draw_energy_beam(self, Vector2(0.0, 10.0), Vector2(0.0, -120.0), 62.0, Color(0.28, 0.92, 1.0), 0.34 * glow_pulse)
+		VFX_ART.draw_soft_light(self, shard_center, Vector2(142.0, 142.0) * (0.92 + 0.08 * glow_pulse), Color(0.22, 0.90, 1.0), 0.42 * glow_pulse)
+		VFX_ART.draw_optical_flare(self, shard_center, Vector2(124.0, 42.0) * (0.90 + 0.10 * glow_pulse), 0.0, Color(1.0, 0.92, 0.48), 0.56 * glow_pulse)
+		VFX_ART.draw_emp_ring(self, shard_center, 36.0 + glow_pulse * 4.0, _time * 1.8, Color(0.38, 0.98, 1.0), 0.62 * glow_pulse)
 
-		# 2. Pulsing Glow Auras (Hào quang tỏa sáng đa tầng)
-		draw_circle(shard_center, 44.0 + glow_pulse * 6.0, Color(0.18, 0.88, 1.0, 0.16 * glow_pulse))
-		draw_circle(shard_center, 26.0 + glow_pulse * 4.0, Color(1.0, 0.90, 0.35, 0.18 * glow_pulse))
-		draw_arc(shard_center, 38.0, _time * 2.0, _time * 2.0 + PI * 1.3, 24, Color(0.35, 0.98, 1.0, 0.65 * glow_pulse), 2.2)
-
-		# 3. Floating Sparkling Energy Motes (Các hạt photon dữ liệu bay lượn bốc lên)
+		# 2. Floating sparkling energy motes rising along the beacon column
 		for i in range(6):
 			var seed_f := float(i) * 1.047
-			var mote_phase := fmod(_time * 1.5 + float(i) * 0.28, 1.0)
-			var my := lerpf(8.0, -85.0, mote_phase)
+			var mote_phase := fmod(_time * 1.35 + float(i) * 0.28, 1.0)
+			var my := lerpf(8.0, -92.0, mote_phase)
 			var mx := sin(_time * 2.5 + seed_f) * (18.0 + float(i % 3) * 6.0)
-			var m_alpha := sin(mote_phase * PI) * 0.85 * glow_pulse
-			var m_sz := 2.0 + float(i % 2) * 1.5
-			var m_col := Color(0.35, 0.98, 1.0, m_alpha) if (i % 2 == 0) else Color(1.0, 0.92, 0.40, m_alpha)
-			draw_circle(Vector2(mx, my), m_sz, m_col)
+			var m_alpha := sin(mote_phase * PI) * 0.88 * glow_pulse
+			var m_col := Color(0.38, 0.98, 1.0) if (i % 2 == 0) else Color(1.0, 0.92, 0.44)
+			VFX_ART.draw_optical_flare(self, Vector2(mx, my), Vector2(14.0, 10.0), 0.0, m_col, m_alpha)
 
-		# 4. Spinning Hologram Orbit Rings (Vòng đĩa quỹ đạo dữ liệu xoay)
+		# 3. Spinning Hologram Orbit Energy Ribbon
 		var ring_angle := _time * 2.8
 		var rx := 28.0 * cos(ring_angle)
 		var ry := 9.0 * sin(ring_angle)
-		draw_line(shard_center + Vector2(-rx, -ry), shard_center + Vector2(rx, ry), Color(0.45, 1.0, 0.90, 0.75 * glow_pulse), 2.0)
-		draw_circle(shard_center + Vector2(rx, ry), 3.2, Color(1.0, 0.95, 0.50, 0.95))
-		draw_circle(shard_center + Vector2(-rx, -ry), 3.2, Color(0.35, 0.95, 1.0, 0.95))
+		VFX_ART.draw_energy_beam(self, shard_center + Vector2(-rx, -ry), shard_center + Vector2(rx, ry), 7.5, Color(0.45, 1.0, 0.90), 0.72 * glow_pulse)
+		VFX_ART.draw_parry_star(self, shard_center + Vector2(rx, ry), 22.0, _time * 3.0, Color(1.0, 0.95, 0.55), 0.85)
+		VFX_ART.draw_parry_star(self, shard_center + Vector2(-rx, -ry), 20.0, -_time * 3.0, Color(0.40, 0.96, 1.0), 0.85)
 
 		# 5. The Legendary Super AMOLED Data Shard (Lõi Tinh Thể Dữ Liệu Lơ Lửng)
 		var outer_pts := PackedVector2Array([
@@ -498,35 +483,28 @@ class FlyingDataChipEffect extends Node2D:
 		elif is_gold_only:
 			col = Color(1.0, 0.85, 0.25, 0.95)
 
-		for i in range(_trail.size()):
-			var local_pt := to_local(_trail[i])
-			var alpha := (1.0 - float(i) / float(_trail.size())) * 0.55
-			draw_circle(local_pt, lerpf(12.0 if is_relic else 10.0, 2.5, float(i) / float(_trail.size())), Color(col.r, col.g, col.b, alpha))
+		for i in range(1, _trail.size()):
+			var a := to_local(_trail[i - 1])
+			var b := to_local(_trail[i])
+			var alpha := (1.0 - float(i) / float(_trail.size())) * 0.85
+			VFX_ART.draw_energy_beam(self, a, b, lerpf(16.0 if is_relic else 12.0, 4.0, float(i) / float(_trail.size())), col, alpha)
 
 		if is_relic:
-			# 12-Ray Rotating Sunburst Halo for Precious Relics!
-			for r_idx in range(12):
-				var ang := float(r_idx) * TAU / 12.0 + _t * 3.2
-				var ray_len := 34.0 if r_idx % 2 == 0 else 22.0
-				draw_line(Vector2.ZERO, Vector2(cos(ang), sin(ang)) * ray_len, Color(1.0, 0.92, 0.35, 0.75), 2.4, true)
-			draw_circle(Vector2.ZERO, 24.0, Color(col.r, col.g, col.b, 0.36))
+			# Painted Nine Sols Star-Flare & EMP Sunburst Halo for Precious Relics
+			VFX_ART.draw_soft_light(self, Vector2.ZERO, Vector2(115.0, 115.0), col, 0.55)
+			VFX_ART.draw_parry_star(self, Vector2.ZERO, 92.0, _t * 2.8, Color(1.0, 0.94, 0.48), 0.92)
+			VFX_ART.draw_emp_ring(self, Vector2.ZERO, 32.0, -_t * 3.4, col.lightened(0.3), 0.72)
 			# Draw glowing Prototype Cybernetic Gauntlet Icon
 			draw_rect(Rect2(-12, -10, 24, 20), Color(0.10, 0.24, 0.36, 0.98), true)
 			draw_rect(Rect2(-12, -10, 24, 20), col, false, 2.6)
-			for k in range(4):
-				draw_circle(Vector2(12.0, -7.0 + float(k) * 4.6), 3.0, Color(1.0, 0.96, 0.65, 0.98))
 			return
 
-		# Standard Research Data Microchip body + Gold pins
-		draw_circle(Vector2.ZERO, 18.0, Color(col.r, col.g, col.b, 0.32))
+		# Standard Research Data Microchip body + Radiant Halo
+		VFX_ART.draw_soft_light(self, Vector2.ZERO, Vector2(78.0, 78.0), col, 0.48)
+		VFX_ART.draw_parry_star(self, Vector2.ZERO, 52.0, _t * 3.2, col.lightened(0.45), 0.78)
 		draw_rect(Rect2(-9, -9, 18, 18), Color(0.06, 0.16, 0.28, 0.98), true)
 		draw_rect(Rect2(-9, -9, 18, 18), col, false, 2.2)
 		draw_rect(Rect2(-5, -5, 10, 10), Color(1.0, 0.96, 0.65, 0.98), true)
-		for pin_ofs in [-6.0, 0.0, 6.0]:
-			draw_line(Vector2(-13, pin_ofs), Vector2(-9, pin_ofs), col, 2.0)
-			draw_line(Vector2(9, pin_ofs), Vector2(13, pin_ofs), col, 2.0)
-			draw_line(Vector2(pin_ofs, -13), Vector2(pin_ofs, -9), col, 2.0)
-			draw_line(Vector2(pin_ofs, 9), Vector2(pin_ofs, 13), col, 2.0)
 
 
 class SamAuraRingEffect extends Node2D:
@@ -537,6 +515,8 @@ class SamAuraRingEffect extends Node2D:
 	func _ready() -> void:
 		z_index = 45
 		position = Vector2(0, -16)
+		material = VFX_ART.additive_material()
+		VFX_ART.spawn_spark_burst(self, global_position, Vector2.UP, 20 if is_precious_relic else 14, Color(1.0, 0.88, 0.36) if is_precious_relic else Color(0.38, 0.96, 1.0), 1.25 if is_precious_relic else 0.95)
 
 	func _process(dt: float) -> void:
 		_t += dt
@@ -547,20 +527,18 @@ class SamAuraRingEffect extends Node2D:
 
 	func _draw() -> void:
 		var u := clampf(_t / _duration, 0.0, 1.0)
-		var fade := 1.0 - u
-		var max_r := 118.0 if is_precious_relic else 78.0
-		var r1 := lerpf(14.0, max_r, 1.0 - pow(1.0 - u, 2.4))
-		var r2 := lerpf(8.0, max_r * 0.68, u)
-		var cyan_glow := Color(0.32, 0.96, 1.0, fade * 0.88)
-		var gold_glow := Color(1.0, 0.90, 0.32, fade * 0.96)
-		draw_circle(Vector2.ZERO, r2 * 0.8, Color(1.0, 0.88, 0.28, fade * 0.26) if is_precious_relic else Color(0.28, 0.92, 1.0, fade * 0.22))
-		draw_arc(Vector2.ZERO, r1, 0.0, TAU, 40, gold_glow if is_precious_relic else cyan_glow, 5.2 * fade + 1.2, true)
-		draw_arc(Vector2.ZERO, r2, 0.0, TAU, 36, cyan_glow if is_precious_relic else gold_glow, 3.6 * fade + 1.0, true)
-		if is_precious_relic:
-			draw_arc(Vector2.ZERO, r1 * 0.84, 0.0, TAU, 36, Color(0.95, 0.45, 1.0, fade * 0.85), 3.0 * fade + 1.0, true)
-		var pillar_count := 10 if is_precious_relic else 6
-		for i in range(pillar_count):
-			var ang := float(i) * TAU / float(pillar_count) + u * 2.8
-			var px := cos(ang) * lerpf(18.0, 56.0 if is_precious_relic else 42.0, u)
-			var py := sin(ang) * 16.0 - u * (54.0 if is_precious_relic else 36.0)
-			draw_line(Vector2(px, py + 18.0), Vector2(px, py - 18.0), gold_glow, 3.0, true)
+		var fade := 1.0 - smoothstep(0.12, 1.0, u)
+		var max_r := 124.0 if is_precious_relic else 84.0
+		var r1 := lerpf(16.0, max_r, 1.0 - pow(1.0 - u, 2.4))
+		var r2 := lerpf(10.0, max_r * 0.70, u)
+		var primary := Color(1.0, 0.90, 0.38) if is_precious_relic else Color(0.34, 0.96, 1.0)
+		var secondary := Color(0.42, 1.0, 0.82) if is_precious_relic else Color(1.0, 0.92, 0.45)
+
+		VFX_ART.draw_soft_light(self, Vector2.ZERO, Vector2(r1 * 2.4, r1 * 2.4), primary, fade * 0.42)
+		VFX_ART.draw_emp_ring(self, Vector2.ZERO, r1, u * 2.8, primary, fade * 0.92)
+		VFX_ART.draw_emp_ring(self, Vector2.ZERO, r2, -u * 3.4, secondary, fade * 0.78)
+		VFX_ART.draw_parry_star(self, Vector2.ZERO, lerpf(64.0, 168.0 if is_precious_relic else 118.0, u), u * 1.1, Color(0.96, 1.0, 0.90), fade * 0.88)
+		# Rising twin energy restoration ribbons flanking Sam
+		var frame := mini(3, int(u * 4.0))
+		VFX_ART.draw_motion_frame(self, Vector2(-26.0, lerpf(36.0, -56.0, u)), Vector2.UP, 88.0, 38.0, 2 if is_precious_relic else 1, frame, primary, fade * 0.72)
+		VFX_ART.draw_motion_frame(self, Vector2(26.0, lerpf(42.0, -52.0, u)), Vector2.UP, 82.0, 36.0, 1, frame, secondary, fade * 0.65)

@@ -1,6 +1,8 @@
 @tool
 extends "res://scenes/world/hazard/hazard.gd"
 
+const VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
+
 @export var size := Vector2(20, 260):
 	set(value):
 		size = Vector2(maxf(value.x, 8.0), maxf(value.y, 8.0))
@@ -42,6 +44,7 @@ func _ready() -> void:
 	if has_node("CoreLine"):
 		$CoreLine.visible = false
 	if not Engine.is_editor_hint():
+		add_to_group(&"stance_hazard")
 		body_entered.connect(func(b: Node2D):
 			if _active and b.is_in_group("player") and is_instance_valid(b):
 				if not b.get("is_dead"):
@@ -63,7 +66,10 @@ func _kill_player_instantly(player: Node2D) -> void:
 	if player.has_method("update_respawn_to_nearest_platform"):
 		player.call("update_respawn_to_nearest_platform")
 	if player.has_method("die"):
-		player.call("die")
+		if player.has_signal("impact_feedback"):
+			player.call("die", &"laser", global_position)
+		else:
+			player.call("die")
 
 func _refresh_geometry() -> void:
 	if not has_node("CollisionShape2D"):
@@ -162,4 +168,8 @@ func _draw_emitter_housing(anchor: Vector2, dir_y: float, glow_col: Color) -> vo
 	])
 	var lens_alpha: float = 0.98 if (_active or _in_warning) else 0.45
 	draw_colored_polygon(crystal_poly, Color(glow_col.r, glow_col.g, glow_col.b, lens_alpha))
-	draw_circle(Vector2(anchor.x, noz_y), 4.5, Color(1.0, 1.0, 1.0, lens_alpha))
+	var lens_pt := Vector2(anchor.x, noz_y)
+	VFX_ART.draw_soft_light(self, lens_pt, Vector2(64.0, 64.0), glow_col, (0.48 if _active else (0.34 if _in_warning else 0.14)))
+	VFX_ART.draw_optical_flare(self, lens_pt, Vector2(56.0 if _active else 34.0, 16.0), 0.0, glow_col, (0.86 if _active else (0.58 if _in_warning else 0.22)))
+	if _active or _in_warning:
+		VFX_ART.draw_parry_star(self, lens_pt, 30.0 if _active else 20.0, _timer * 4.5, Color(1.0, 0.98, 0.92, 1.0), 0.72 if _active else 0.45)

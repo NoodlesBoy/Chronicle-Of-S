@@ -133,6 +133,7 @@ func _terrain(parent: Node2D, pts: PackedVector2Array, fill: Color, border: Colo
 	n.set("polygon", pts)
 	n.set("fill_color", fill)
 	n.set("border_color", border)
+	n.set("weathered_panels", true)
 	parent.add_child(n)
 
 func _platform(parent: Node2D, pos: Vector2, sz: Vector2) -> void:

@@ -5,6 +5,7 @@ extends CanvasLayer
 ## - 2.0s .. 4.0s: Hiển thị rõ nét & mạch phát sáng xung nhịp (Hold 2s)
 ## - 4.0s .. 6.0s: Từ từ tắt xung & mờ dần biến mất (Fade-out 2s)
 
+const VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
 const FADE_IN_TIME := 2.0
 const HOLD_TIME := 2.0
 const FADE_OUT_TIME := 2.0
@@ -106,13 +107,13 @@ func _draw_glow_polyline(pts: PackedVector2Array, core_col: Color, glow_col: Col
 	_canvas.draw_polyline(pts, core_col, core_w, true)
 
 func _draw_via_node(pos: Vector2, radius: float, core_col: Color, glow_col: Color, hollow: bool = true) -> void:
-	_canvas.draw_circle(pos, radius * 2.4, Color(glow_col.r, glow_col.g, glow_col.b, glow_col.a * 0.35))
+	VFX_ART.draw_optical_flare(_canvas, pos, Vector2(radius * 7.5, radius * 2.8), 0.0, glow_col, glow_col.a * 0.85)
 	if hollow:
 		_canvas.draw_circle(pos, radius, Color(0.02, 0.06, 0.12, core_col.a * 0.95))
-		_canvas.draw_arc(pos, radius, 0.0, TAU, 16, core_col, 2.0, true)
+		_canvas.draw_arc(pos, radius, 0.0, TAU, 16, core_col, 1.8, true)
 		_canvas.draw_circle(pos, radius * 0.42, core_col)
 	else:
-		_canvas.draw_circle(pos, radius, core_col)
+		_canvas.draw_circle(pos, radius * 0.85, core_col)
 
 func _draw_circuit_pulse_along(pts: PackedVector2Array, phase: float, core_col: Color, glow_col: Color) -> void:
 	if pts.size() < 2:
@@ -132,8 +133,9 @@ func _draw_circuit_pulse_along(pts: PackedVector2Array, phase: float, core_col: 
 		if accum + sl >= target_d or i == seg_lens.size() - 1:
 			var local_t := clampf((target_d - accum) / maxf(0.001, sl), 0.0, 1.0)
 			var p := pts[i].lerp(pts[i + 1], local_t)
-			_canvas.draw_circle(p, 7.5, Color(glow_col.r, glow_col.g, glow_col.b, glow_col.a * 0.55))
-			_canvas.draw_circle(p, 3.2, core_col)
+			var dir := (pts[i + 1] - pts[i]).normalized()
+			VFX_ART.draw_optical_flare(_canvas, p, Vector2(36.0, 14.0), dir.angle(), core_col, core_col.a * 0.92)
+			VFX_ART.draw_parry_star(_canvas, p, 20.0, _elapsed * 4.5, glow_col, core_col.a * 0.78)
 			return
 		accum += sl
 
@@ -183,7 +185,14 @@ func _draw_banner() -> void:
 		Vector2(center_x + plate_w - cut, center_y + plate_h),
 		Vector2(center_x - plate_w + cut, center_y + plate_h),
 	])
-	_canvas.draw_colored_polygon(plate_pts, Color(0.015, 0.045, 0.095, 0.66 * alpha))
+	_canvas.draw_colored_polygon(plate_pts, Color(0.015, 0.045, 0.095, 0.68 * alpha))
+	VFX_ART.draw_soft_light(_canvas, Vector2(center_x, center_y), Vector2(plate_w * 2.25, plate_h * 3.1), Color(0.18, 0.88, 1.0, 1.0), 0.22 * alpha * pulse)
+	if _elapsed < FADE_IN_TIME + 0.6:
+		var sweep_u := clampf(_elapsed / (FADE_IN_TIME + 0.6), 0.0, 1.0)
+		var sweep_x := lerpf(center_x - plate_w * 0.9, center_x + plate_w * 0.9, sweep_u)
+		var sweep_a := sin(sweep_u * PI) * alpha
+		VFX_ART.draw_energy_beam(_canvas, Vector2(sweep_x, center_y - plate_h), Vector2(sweep_x, center_y + plate_h), 26.0, Color(0.45, 0.98, 1.0, 1.0), 0.42 * sweep_a)
+		VFX_ART.draw_optical_flare(_canvas, Vector2(sweep_x, center_y), Vector2(120.0, 34.0), 0.0, gold_core, 0.62 * sweep_a)
 
 	# Lưới vi mạch mờ nền (Subtle Cyber Grid lines inside the plate)
 	var grid_col := Color(0.12, 0.75, 0.95, 0.08 * alpha)
@@ -209,7 +218,8 @@ func _draw_banner() -> void:
 	])
 	_canvas.draw_colored_polygon(bot_chip, Color(0.03, 0.10, 0.18, 0.95 * alpha))
 	_draw_glow_polyline(bot_chip + PackedVector2Array([bot_chip[0]]), gold_core, gold_glow, 2.0, 6.5)
-	_canvas.draw_circle(Vector2(center_x, bot_y), 3.2, gold_core)
+	VFX_ART.draw_parry_star(_canvas, Vector2(center_x, bot_y), 34.0 * lerpf(0.6, 1.0, alpha), _elapsed * 1.4, gold_core, 0.85 * alpha * pulse)
+	VFX_ART.draw_optical_flare(_canvas, Vector2(center_x, bot_y), Vector2(88.0, 20.0), 0.0, gold_core, 0.72 * alpha * pulse)
 
 	# Node thu phát nhỏ ở chính giữa đường mạch trên
 	_draw_via_node(Vector2(center_x, top_y), 4.5, gold_core, gold_glow, true)

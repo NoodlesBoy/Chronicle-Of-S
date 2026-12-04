@@ -27,6 +27,7 @@ extends StaticBody2D
 		if is_node_ready():
 			refresh_visuals()
 
+const SURFACE_ART := preload("res://scenes/world/map_material_art.gd")
 const DEFAULT_FILL_TEX := preload("res://assets/environment/lab_tiles/terrain_fill.png")
 const DEFAULT_BORDER_TEX := preload("res://assets/environment/lab_tiles/floor_trim.png")
 
@@ -39,6 +40,13 @@ const DEFAULT_BORDER_TEX := preload("res://assets/environment/lab_tiles/floor_tr
 @export var border_texture: Texture2D = DEFAULT_BORDER_TEX:
 	set(value):
 		border_texture = value
+		if is_node_ready():
+			refresh_visuals()
+
+## Recessed metal sheets and a brushed edge for Map 1 service corridors.
+@export var weathered_panels := false:
+	set(value):
+		weathered_panels = value
 		if is_node_ready():
 			refresh_visuals()
 
@@ -73,6 +81,8 @@ func refresh_visuals() -> void:
 	if fill != null:
 		fill.polygon = poly
 		var tex_fill := fill_texture if fill_texture != null else DEFAULT_FILL_TEX
+		if weathered_panels:
+			tex_fill = SURFACE_ART.bulkhead_texture()
 		if tex_fill != null and poly.size() > 0:
 			var min_pt := poly[0]
 			for pt in poly:
@@ -97,6 +107,8 @@ func refresh_visuals() -> void:
 			pts.append(pts[0])
 		border.points = pts
 		var tex_border := border_texture if border_texture != null else DEFAULT_BORDER_TEX
+		if weathered_panels:
+			tex_border = SURFACE_ART.rail_texture()
 		if tex_border != null:
 			border.texture = tex_border
 			border.texture_mode = Line2D.LINE_TEXTURE_TILE

@@ -5,6 +5,8 @@ const WORLD_STYLE := preload("res://assets/vfx/world/polished_world.tres")
 const FALLBACK_SAM_GHOST := preload("res://assets/characters/sam/idle/Sam_sprite_transparent.png")
 @export var style: Resource = WORLD_STYLE
 const FACTORY := preload("res://scenes/vfx/particles/particle_factory.gd")
+const HanoiFloorContact := preload("res://scenes/vfx/environment/hanoi_floor_contact.gd")
+const HANOI_ROOM_ALIASES := ["Mini_Boss_1", "MiniBoss1", "R03_HTC", "M7_Boss"]
 const DUST_POOL_SIZE := 4
 const HIGH_DROP_DISTANCE := 110.0
 const BrushDust := preload("res://scenes/vfx/particles/brush_dust.gd")
@@ -37,6 +39,7 @@ var _progression: Node
 var _room_id := ""
 var _was_dead := false
 var ground: Node2D
+var _floor_contact: HanoiFloorContact
 var _was_dashing := false
 var _dash_age := 0.0
 var _thrusters: Node2D
@@ -127,6 +130,10 @@ func _ready() -> void:
 	ground.name = "GroundResponse"
 	ground.style = style
 	add_child(ground)
+	_floor_contact = HanoiFloorContact.new()
+	_floor_contact.name = "FloorContact"
+	add_child(_floor_contact)
+	_floor_contact.bind_actor(actor)
 	actor.respawned.connect(_reset_ground_response)
 	if get_parent().has_method("load_room"):
 		var room_effects := Node.new()
@@ -228,6 +235,11 @@ func _physics_process(dt: float) -> void:
 		_ghost_clock = 0.0
 		if teleported or room_changed or dead_started: dash.restart()
 		dash.emitting = false
+	if not discontinuity and (room_now.begins_with("Hanoi_") or room_now in HANOI_ROOM_ALIASES):
+		var contact_gain: float = style.landing_gain if dust_enabled and style.response_enabled else 0.0
+		_floor_contact.observe(actor, grounded and not _grounded, contact_gain)
+	else:
+		_floor_contact.reset_shadow()
 	if active and not _was_dashing and grounded and not discontinuity and dust_enabled:
 		_spawn_brush_dust(_last_position + Vector2(-actor.facing * 12.0, 55.625), 1.01, actor.facing)
 	_was_dashing = active and not discontinuity
@@ -265,6 +277,8 @@ func _physics_process(dt: float) -> void:
 func _reset_ground_response() -> void:
 	_reset_transient_feedback()
 	if is_instance_valid(ground): ground.reset_response()
+	if is_instance_valid(_floor_contact):
+		_floor_contact.reset_shadow()
 	for i in _ghost_pool.size():
 		_ghost_pool[i].visible = false
 		_ghost_ages[i] = style.ghost_lifetime

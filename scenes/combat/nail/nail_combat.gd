@@ -14,6 +14,7 @@ const WORLD_U := 2.95
 const FRAME_SEC := 1.0 / 60.0
 const ATTACK_SPEED_SCALE := 0.70
 const ATTACK_TIME_SCALE := 1.0 / ATTACK_SPEED_SCALE
+const CHARGE_HOLD_SECONDS := 0.70
 
 enum CombatState {
 	NONE,
@@ -134,7 +135,7 @@ func _physics_process(dt: float) -> void:
 	# 1. Nine Sols Charged Strike Hold (0.70s hold on attack button)
 	if Input.is_action_pressed("attack"):
 		charge_hold_time += dt
-		if charge_hold_time >= 0.70 and not charge_ready:
+		if charge_hold_time >= CHARGE_HOLD_SECONDS and not charge_ready:
 			charge_ready = true
 	elif charge_hold_time > 0.0:
 		var released_ready := charge_ready
@@ -217,6 +218,9 @@ func _can_start_parry() -> bool:
 func request_attack() -> void:
 	if not actor.is_dead and actor.menu_input_lock <= 0.0 and not _is_weapon_locked():
 		buffer_left = 0.15
+
+func get_charge_feedback_progress() -> float:
+	return clampf(charge_hold_time / CHARGE_HOLD_SECONDS, 0.0, 1.0)
 
 func _is_weapon_locked() -> bool:
 	return progression != null and progression.current_room_id == "Hanoi_R01" and not progression.has_crowbar

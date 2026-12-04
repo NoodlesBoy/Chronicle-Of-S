@@ -15,6 +15,7 @@ const WORLD_STYLE := preload("res://assets/vfx/world/polished_world.tres")
 const LED := preload("res://scenes/vfx/environment/cyber_led.tscn")
 const ARC := preload("res://scenes/vfx/environment/cyber_arc.tscn")
 const PARTICLES := preload("res://scenes/vfx/particles/particle_factory.gd")
+const VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
 
 @export_enum("dash", "double_jump", "air_dash") var skill: String = "dash":
 	set(value):
@@ -55,6 +56,9 @@ const PARTICLES := preload("res://scenes/vfx/particles/particle_factory.gd")
 var nearby: CharacterBody2D
 var busy := false
 var _question_pending := false
+var _aura_fx: Node2D
+var _aura_time := 0.0
+var _aura_unlocked := false
 
 func _validate_property(property: Dictionary) -> void:
 	if property.name == "correct_answer":
@@ -80,6 +84,13 @@ func _ready() -> void:
 		arc.intensity = WORLD_STYLE.led_gain * 1.6
 		arc.flash_period = 3.2
 		add_child(arc)
+	_aura_fx = Node2D.new()
+	_aura_fx.name = "StationAuraFX"
+	_aura_fx.position = $Core.position
+	_aura_fx.z_index = -1
+	_aura_fx.material = VFX_ART.additive_material()
+	_aura_fx.draw.connect(_draw_station_aura)
+	add_child(_aura_fx)
 	body_entered.connect(_on_body_entered)
 	tree_exiting.connect(_cancel_pending_question)
 	body_exited.connect(func(body):
@@ -98,7 +109,28 @@ func update_visual() -> void:
 	if not is_inside_tree() or progression == null:
 		return
 	var unlocked: bool = progression.has_skill(skill)
+	_aura_unlocked = unlocked
 	$Core.modulate = Color("8cf5c3") if unlocked else Color("5ee6ff")
+	if is_instance_valid(_aura_fx):
+		_aura_fx.queue_redraw()
+
+
+func _process(dt: float) -> void:
+	if Engine.is_editor_hint() or get_tree().paused:
+		return
+	_aura_time += dt
+	if is_instance_valid(_aura_fx):
+		_aura_fx.queue_redraw()
+
+
+func _draw_station_aura() -> void:
+	if not is_instance_valid(_aura_fx):
+		return
+	var pulse := 0.72 + 0.28 * sin(_aura_time * 3.4)
+	var tint := Color(0.42, 1.0, 0.78, 1.0) if _aura_unlocked else Color(0.28, 0.92, 1.0, 1.0)
+	VFX_ART.draw_soft_light(_aura_fx, Vector2.ZERO, Vector2(138.0, 138.0), tint, (0.24 if _aura_unlocked else 0.34) * pulse)
+	VFX_ART.draw_emp_ring(_aura_fx, Vector2.ZERO, 30.0 + 3.0 * pulse, _aura_time * (0.8 if _aura_unlocked else 1.5), tint, (0.30 if _aura_unlocked else 0.48) * pulse)
+	VFX_ART.draw_optical_flare(_aura_fx, Vector2.ZERO, Vector2(88.0, 20.0), 0.0, tint, (0.38 if _aura_unlocked else 0.62) * pulse)
 
 func _on_body_entered(body: Node2D) -> void:
 	if not body.is_in_group("player"):
@@ -159,4 +191,17 @@ func show_question() -> void:
 		if progression != null and progression.has_skill(skill) and progression.has_method("start_skill_trial"):
 			progression.call_deferred("start_skill_trial", skill, student)
 	)
+	panel.skill_reward_accepted.connect(_on_skill_reward_accepted.bind(student), CONNECT_ONE_SHOT)
 	panel.open(_build_question_data(), nearby)
+
+func _on_skill_reward_accepted(unlocked_skill: String, student: CharacterBody2D) -> void:
+	if unlocked_skill != "double_jump" or name != &"R04_SkillStation_DOUBLE_JUMP":
+		return
+	var room := get_parent().get_parent()
+	if not ("room_id" in room and room.room_id == "Hanoi_R04"):
+		return
+	if not is_instance_valid(student) or student.is_dead:
+		return
+	var jump_feedback := student.get_node_or_null("JumpFeedback")
+	if jump_feedback != null:
+		jump_feedback.play_upgrade_charge($Core.global_position)

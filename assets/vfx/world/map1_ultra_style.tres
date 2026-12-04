@@ -1,0 +1,24 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scenes/vfx/map1_ultra/map1_ultra_style.gd" id="1"]
+
+[resource]
+resource_name = "Map 1 Textured VFX Profile"
+script = ExtResource("1")
+enabled = true
+cryo_chamber_vapor_gain = 0.95
+s1_awakening_gain = 1.0
+cracked_door_blast_gain = 1.0
+reactor_shimmer_gain = 0.9
+canopy_godrays_gain = 0.9
+floor_reflection_gain = 0.8
+rim_spill_gain = 0.85
+pit_haze_gain = 0.85
+slash_wall_sparks_gain = 0.95
+parry_flare_gain = 1.0
+ground_slash_wake_gain = 0.9
+hologram_terminal_gain = 0.9
+checkpoint_gate_gain = 0.95
+monster_vfx_gain = 1.0
+boss_cinema_gain = 0.95
+city_portal_leak_gain = 0.95

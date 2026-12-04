@@ -121,6 +121,7 @@ position = Vector2(1820, 804)
 size = Vector2(180, 32)
 
 [node name="Gate_C3" parent="Hazards" unique_id=374165906 instance=ExtResource("5")]
+painted_break_art = true
 position = Vector2(2500, 561)
 size = Vector2(36, 90)
 hits_required = 2

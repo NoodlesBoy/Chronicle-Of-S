@@ -1,5 +1,6 @@
 extends Node2D
 
+const VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
 const EDGE := Color("#16152b")
 const VIOLET := Color("#c37bfa")
 const AQUA := Color("#67ffe4")
@@ -51,8 +52,10 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	draw_circle(Vector2.ZERO, 70.0 + _energy * 16.0, Color(0.77, 0.20, 1.0, 0.08), true, -1, true)
-	draw_circle(Vector2.ZERO, 57.0, Color(0.82, 0.25, 1.0, 0.13), true, -1, true)
+	var accent: Color = boss.accent if ("accent" in boss) else VIOLET
+	var aura_col := accent.lerp(VIOLET, 0.45)
+	VFX_ART.draw_soft_light(self, Vector2.ZERO, Vector2(180.0 + _energy * 48.0, 180.0 + _energy * 48.0), aura_col, 0.24 + _energy * 0.26)
+	VFX_ART.draw_emp_ring(self, Vector2.ZERO, 48.0 + _energy * 12.0, _clock * (1.2 + _energy * 2.4), aura_col, 0.20 + _energy * 0.38)
 	_halo()
 	for side in [-1.0, 1.0]:
 		_arm(side, false)
@@ -83,19 +86,34 @@ func _draw() -> void:
 	_facet([Vector2(5,-56), Vector2(13,-63), Vector2(20,-54), Vector2(16,-46)], PINK)
 	draw_set_transform(Vector2.ZERO, 0.08 * sin(_clock * 4.0), Vector2.ONE * (1.0 + _energy * 0.14))
 	_crystal(29.0, 21.0)
+	draw_set_transform(Vector2.ZERO)
+	VFX_ART.draw_optical_flare(self, Vector2.ZERO, Vector2(82.0 + _energy * 56.0, 26.0 + _energy * 14.0), 0.0, AQUA.lerp(PINK, _energy * 0.5), 0.55 + _energy * 0.42)
+	if _energy > 0.35:
+		VFX_ART.draw_parry_star(self, Vector2.ZERO, 52.0 + _energy * 36.0, _clock * 2.4, Color(0.95, 0.90, 1.0, 1.0), (_energy - 0.35) * 1.1)
+	var arc_frame := int(_clock * 24.0)
 	for i in range(5):
 		var angle := _orbit + TAU * i / 5.0
 		var radius := 75.0 + sin(_clock * 2.1 + i) * 13.0 - _energy * 29.0 + _breakup * 94.0
 		var center := Vector2(cos(angle) * radius, sin(angle) * radius * 0.72)
+		if _energy > 0.20 and _breakup <= 0.01:
+			VFX_ART.draw_lightning_arc(self, center, Vector2.ZERO, 22.0 + _energy * 14.0, aura_col.lightened(0.32), 0.52 + _energy * 0.45, arc_frame + i * 7, false)
 		draw_set_transform(center, angle)
 		_crystal(7.0 + i * 1.2, 3.5 + i * 0.6)
+		draw_set_transform(Vector2.ZERO)
+		VFX_ART.draw_optical_flare(self, center, Vector2(24.0, 10.0), angle, AQUA, 0.45 + _energy * 0.45)
 	draw_set_transform(Vector2.ZERO)
 	if boss.hit_flash > 0.0:
-		draw_arc(Vector2.ZERO, 48, 0, TAU, 48, Color(1, 0.89, 1, boss.hit_flash * 5.0), 3.0, true)
+		var hf: float = clampf(boss.hit_flash * 5.0, 0.0, 1.0)
+		VFX_ART.draw_emp_ring(self, Vector2.ZERO, lerpf(42.0, 72.0, 1.0 - hf), _clock * 6.0, Color(1.0, 0.90, 1.0, 1.0), hf * 0.85)
+		VFX_ART.draw_parry_star(self, Vector2.ZERO, 88.0 * hf, _clock * 5.0, Color(1.0, 0.94, 1.0, 1.0), hf * 0.92)
+	if _breakup > 0.02:
+		VFX_ART.draw_emp_ring(self, Vector2.ZERO, lerpf(32.0, 128.0, _breakup), _breakup * 4.5, PINK, (1.0 - _breakup) * 0.85)
+		VFX_ART.draw_parry_star(self, Vector2.ZERO, lerpf(40.0, 120.0, _breakup), _breakup * 3.0, AQUA, (1.0 - _breakup) * 0.90)
 
 func _halo() -> void:
 	var tilt := 0.15 + sin(_clock * 2.0) * 0.13 - _open * 0.16
 	var halo_center := Vector2(0, -94.0 - _open * 7.0 - _breakup * 25.0)
+	VFX_ART.draw_optical_flare(self, halo_center, Vector2(126.0 + _energy * 26.0, 26.0), tilt, VIOLET.lightened(0.2), 0.45 + _energy * 0.42)
 	draw_set_transform(halo_center, tilt, Vector2(1.0, 0.27 + sin(_clock * 2.8) * 0.035))
 	var radius := 53.0 + _energy * 8.0
 	draw_arc(Vector2.ZERO, radius, 0, TAU, 64, Color(0.83, 0.28, 1, 0.22), 16, true)
@@ -103,6 +121,7 @@ func _halo() -> void:
 	for i in range(3):
 		var start := _clock * 1.25 + TAU * i / 3.0
 		draw_arc(Vector2.ZERO, radius, start, start + 0.85, 24, Color("#fff0ff"), 4, true)
+	draw_set_transform(Vector2.ZERO)
 
 func _arm(side: float, lower: bool) -> void:
 	var pivot := Vector2((42.0 if lower else 51.0) + _open * 8.0 + _breakup * 55.0,

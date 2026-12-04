@@ -6,6 +6,7 @@ var progression: Node:
 		return get_node("/root/GameManager")
 
 signal closed
+signal skill_reward_accepted(skill: String)
 
 @onready var title_label: Label = $Shade/Center/Panel/Margin/Content/Title
 @onready var question_label: Label = $Shade/Center/Panel/Margin/Content/Question
@@ -87,7 +88,7 @@ func _build_answers() -> void:
 		var button := Button.new()
 		button.text = "%s. %s" % [String.chr(65 + index), data.answers[index]]
 		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		button.custom_minimum_size = Vector2(0, 22)
+		button.custom_minimum_size = Vector2(0, 54)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		button.alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -126,7 +127,10 @@ func submit(index: int) -> void:
 			msg = "Chính xác! Đã lưu Checkpoint."
 		feedback.text = msg + "\nNhận thưởng: +5 vàng."
 	elif review_questions.is_empty():
+		var was_unlocked: bool = progression.unlocked_skills.get(data.skill, false)
 		progression.unlock_skill(data.skill)
+		if not was_unlocked and progression.unlocked_skills.get(data.skill, false):
+			skill_reward_accepted.emit(data.skill)
 		if is_instance_valid(player) and player is Node2D:
 			progression.award_gold(10, player.global_position, self, reward_position)
 		feedback.text = data.success_message + "\nNhận thưởng: +10 vàng."

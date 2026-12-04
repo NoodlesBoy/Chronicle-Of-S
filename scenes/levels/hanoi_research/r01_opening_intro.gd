@@ -1,6 +1,7 @@
 extends Node
 
 const DialogueBox = preload("res://scenes/actors/npc_kien/npc_dialogue_box.gd")
+const VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
 const INTRO_SHOWN := &"s1_intro_shown"
 const AWAKENING_DONE := &"r01_awakening_done"
 const EYES_SPLASH_PATH := "res://assets/ui/sam_eyes_splash.png"
@@ -30,8 +31,6 @@ var _camera_taken := false
 var _tunnel_layer: CanvasLayer
 var _tunnel_mat: ShaderMaterial
 var _tunnel_focus_world := Vector2.ZERO
-var _last_tunnel_uv := Vector2(-999.0, -999.0)
-var _last_tunnel_aspect := -1.0
 var _tunnel_track_player := false
 var _waiting_for_kcc := false
 var _kcc_intro_running := false
@@ -50,6 +49,9 @@ class _BlueOrbOverlay extends Node2D:
 	var burst_progress := 0.0
 	var _t := 0.0
 
+	func _ready() -> void:
+		material = VFX_ART.additive_material()
+
 	func _process(dt: float) -> void:
 		_t += dt
 		queue_redraw()
@@ -58,39 +60,29 @@ class _BlueOrbOverlay extends Node2D:
 		if orb_alpha <= 0.005 and burst_progress <= 0.005:
 			return
 		var pulse := 0.92 + 0.08 * sin(_t * 9.0)
-		var r := 22.0 * orb_scale * pulse
+		var r := 24.0 * orb_scale * pulse
+		var tail_top := screen_pos + Vector2(0.0, -trail_length)
 
-		# Comet light tail stretching upward behind the falling orb
-		if trail_length > 2.0 and orb_alpha > 0.01:
-			var steps := 6
-			for i in range(steps):
-				var frac := float(i) / float(steps)
-				var py := screen_pos.y - trail_length * frac
-				var tr := lerpf(r * 0.95, 2.5, frac)
-				var ta := (1.0 - frac) * (1.0 - frac) * 0.42 * orb_alpha
-				draw_circle(Vector2(screen_pos.x, py), tr, Color(0.10, 0.56, 1.0, ta))
-			# Tiny sparkling blue motes in the wake
-			for j in range(4):
-				var phase := fmod(_t * 2.2 + float(j) * 0.25, 1.0)
-				var mx := screen_pos.x + sin(_t * 6.0 + float(j) * 1.9) * (6.0 + phase * 14.0)
-				var my := screen_pos.y - phase * trail_length * 0.95
-				var msz := lerpf(4.0, 1.5, phase)
-				draw_rect(Rect2(mx - msz * 0.5, my - msz * 0.5, msz, msz), Color(0.45, 0.88, 1.0, (1.0 - phase) * 0.65 * orb_alpha), true)
+		# Tapered luminous soul-comet tail + painted thrust wake (zero stacked draw_circle balls)
+		if trail_length > 4.0 and orb_alpha > 0.01:
+			VFX_ART.draw_energy_beam(self, tail_top, screen_pos, r * 1.45, Color(0.14, 0.68, 1.0), 0.72 * orb_alpha)
+			VFX_ART.draw_energy_beam(self, screen_pos + Vector2(0.0, -trail_length * 0.62), screen_pos, r * 0.62, Color(0.84, 0.98, 1.0), 0.92 * orb_alpha)
+			VFX_ART.draw_approved_cell(self, screen_pos + Vector2(0.0, 10.0), Vector2.DOWN, trail_length * 1.15, r * 2.3, 5, Color(0.28, 0.86, 1.0), 0.68 * orb_alpha)
+			VFX_ART.draw_lightning_arc(self, tail_top, screen_pos, r * 1.15, Color(0.55, 0.94, 1.0), 0.45 * orb_alpha, int(_t * 24.0), true)
 
-		# Ocean-blue glowing orb body (layered additive-feel circles)
+		# Soft radiant soul orb core + Nine Sols star-flare + anamorphic sheen
 		if orb_alpha > 0.01:
-			draw_circle(screen_pos, r * 3.4, Color(0.05, 0.36, 0.92, 0.14 * orb_alpha))
-			draw_circle(screen_pos, r * 2.2, Color(0.10, 0.58, 1.0, 0.28 * orb_alpha))
-			draw_circle(screen_pos, r * 1.35, Color(0.24, 0.78, 1.0, 0.62 * orb_alpha))
-			draw_circle(screen_pos, r * 0.78, Color(0.70, 0.94, 1.0, 0.92 * orb_alpha))
-			draw_circle(screen_pos, r * 0.42, Color(0.95, 0.99, 1.0, orb_alpha))
+			VFX_ART.draw_soft_light(self, screen_pos, Vector2(r * 7.8, r * 7.8), Color(0.12, 0.64, 1.0), 0.56 * orb_alpha)
+			VFX_ART.draw_optical_flare(self, screen_pos, Vector2(r * 5.2, r * 1.8), 0.0, Color(0.58, 0.95, 1.0), 0.86 * orb_alpha)
+			VFX_ART.draw_parry_star(self, screen_pos, r * 3.1, _t * 1.8, Color(0.92, 0.99, 1.0), 0.96 * orb_alpha)
 
-		# Impact blue energy ripple when touching Sam
+		# Impact awakening wave when the soul orb fuses into Sam
 		if burst_progress > 0.005 and burst_progress < 1.0:
-			var fade := 1.0 - burst_progress
-			var ring_r := lerpf(18.0, 210.0, burst_progress)
-			draw_arc(screen_pos, ring_r, 0.0, TAU, 48, Color(0.24, 0.80, 1.0, fade * 0.85), lerpf(6.0, 1.5, burst_progress))
-			draw_circle(screen_pos, lerpf(28.0, 95.0, burst_progress), Color(0.18, 0.70, 1.0, fade * 0.36))
+			var fade := 1.0 - smoothstep(0.12, 1.0, burst_progress)
+			var ring_r := lerpf(20.0, 215.0, 1.0 - pow(1.0 - burst_progress, 2.2))
+			VFX_ART.draw_emp_ring(self, screen_pos, ring_r, burst_progress * 2.2, Color(0.32, 0.88, 1.0), fade * 0.92)
+			VFX_ART.draw_parry_star(self, screen_pos, lerpf(64.0, 240.0, burst_progress), burst_progress * 0.9, Color(0.88, 0.99, 1.0), fade * 0.95)
+			VFX_ART.draw_soft_light(self, screen_pos, Vector2(ring_r * 2.4, ring_r * 2.4), Color(0.24, 0.80, 1.0), fade * 0.45)
 
 
 func _ready() -> void:
@@ -551,13 +543,8 @@ func _update_tunnel_shader() -> void:
 		vp_size = Vector2(1280.0, 720.0)
 	var sp := _world_to_screen(_tunnel_focus_world)
 	var uv := Vector2(sp.x / vp_size.x, sp.y / vp_size.y)
-	var aspect := vp_size.x / vp_size.y
-	if not uv.is_equal_approx(_last_tunnel_uv):
-		_last_tunnel_uv = uv
-		_tunnel_mat.set_shader_parameter("focus_uv", uv)
-	if not is_equal_approx(aspect, _last_tunnel_aspect):
-		_last_tunnel_aspect = aspect
-		_tunnel_mat.set_shader_parameter("aspect", aspect)
+	_tunnel_mat.set_shader_parameter("focus_uv", uv)
+	_tunnel_mat.set_shader_parameter("aspect", vp_size.x / vp_size.y)
 
 
 func _clear_tunnel_vision() -> void:

@@ -1,6 +1,8 @@
 @tool
 extends Node2D
 
+const VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
+
 @export var passage_width: float = 520.0:
 	set(value):
 		passage_width = maxf(120.0, value)
@@ -78,6 +80,8 @@ func _physics_process(dt: float) -> void:
 			_passing_through = true
 			_pass_dir = -1.0 if local_pos.x > 0.0 else 1.0
 			col.disabled = true
+			if get_parent() != null:
+				VFX_ART.spawn_spark_burst(get_parent(), sam_center, Vector2(_pass_dir, -0.15).normalized(), 12, Color(0.86, 0.42, 1.0, 1.0), 0.95)
 			var gm := get_node_or_null("/root/GameManager")
 			if gm != null and gm.has_signal("notice") and _notice_cooldown <= 0.0:
 				_notice_cooldown = 2.5
@@ -100,18 +104,31 @@ func _draw() -> void:
 	# Dark narrow ventilation/crevice background
 	draw_rect(rect, Color(0.06, 0.02, 0.12, 0.92), true)
 
-	# Upper & lower low-clearance mechanical壓plates (showing why Sam cannot stand/walk through)
-	draw_rect(Rect2(-half_w, -half_h, passage_width, 16.0), Color(0.18, 0.10, 0.28, 0.96), true)
-	draw_rect(Rect2(-half_w, half_h - 10.0, passage_width, 10.0), Color(0.18, 0.10, 0.28, 0.96), true)
-	draw_line(Vector2(-half_w, -half_h + 16.0), Vector2(half_w, -half_h + 16.0), Color(0.85, 0.38, 1.0, 0.9), 2.5)
-	draw_line(Vector2(-half_w, half_h - 10.0), Vector2(half_w, half_h - 10.0), Color(0.35, 0.92, 1.0, 0.9), 2.5)
+	# Upper & lower low-clearance mechanical plates (showing why Sam cannot stand/walk through)
+	draw_rect(Rect2(-half_w, -half_h, passage_width, 16.0), Color(0.14, 0.08, 0.22, 0.96), true)
+	draw_rect(Rect2(-half_w, half_h - 10.0, passage_width, 10.0), Color(0.14, 0.08, 0.22, 0.96), true)
 
-	# Animated Dash-phase laser bars & directional chevrons
-	var pulse: float = 0.55 + 0.40 * sin(_t * 5.0)
-	var step: float = 64.0
-	var x: float = -half_w + 36.0
-	while x < half_w - 20.0:
-		var bar_col := Color(0.82, 0.35, 1.0, 0.22 * pulse) if _passing_through else Color(0.35, 0.90, 1.0, 0.55 * pulse)
-		draw_line(Vector2(x, -half_h + 16.0), Vector2(x - 14.0, 2.0), bar_col, 3.0)
-		draw_line(Vector2(x - 14.0, 2.0), Vector2(x, half_h - 10.0), bar_col, 3.0)
-		x += step
+	# Textured rim beams & volumetric vent slipstream (replaces flat vector chevrons)
+	var pulse: float = 0.62 + 0.38 * sin(_t * 4.5)
+	var top_tint := Color(0.86, 0.38, 1.0, 1.0)
+	var bot_tint := Color(0.32, 0.92, 1.0, 1.0)
+	var flow_tint := Color(0.92, 0.42, 1.0, 1.0) if _passing_through else Color(0.36, 0.94, 1.0, 1.0)
+	VFX_ART.draw_energy_beam(self, Vector2(-half_w, -half_h + 16.0), Vector2(half_w, -half_h + 16.0), 10.0, top_tint, 0.62 * pulse)
+	VFX_ART.draw_energy_beam(self, Vector2(-half_w, half_h - 10.0), Vector2(half_w, half_h - 10.0), 10.0, bot_tint, 0.62 * pulse)
+
+	var slip_speed: float = 380.0 if _passing_through else 155.0
+	var slip_step: float = 96.0
+	var scroll: float = fposmod(_t * slip_speed, slip_step)
+	var x: float = half_w - scroll
+	while x > -half_w + 26.0:
+		var seg_end := maxf(-half_w + 10.0, x - 78.0)
+		var y_wave: float = sin(x * 0.025 + _t * 5.0) * 7.5
+		var beam_a: float = (0.85 if _passing_through else 0.54) * pulse
+		VFX_ART.draw_energy_beam(self, Vector2(x, y_wave), Vector2(seg_end, y_wave * 0.6), 20.0 if _passing_through else 15.0, flow_tint, beam_a)
+		VFX_ART.draw_optical_flare(self, Vector2(seg_end, y_wave * 0.6), Vector2(36.0, 14.0), 0.0, flow_tint, beam_a * 0.78)
+		x -= slip_step
+
+	# Vertical-aligned portal mouth flares at both ends of the dash passage
+	for side_x in [-half_w + 8.0, half_w - 8.0]:
+		VFX_ART.draw_energy_beam(self, Vector2(side_x, -half_h + 16.0), Vector2(side_x, half_h - 10.0), 14.0, flow_tint, 0.48 * pulse)
+		VFX_ART.draw_optical_flare(self, Vector2(side_x, 2.0), Vector2(passage_height * 0.92, 22.0), PI * 0.5, flow_tint, 0.62 * pulse)

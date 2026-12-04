@@ -39,3 +39,44 @@ Controls: `polished_world.tres` → Small Enemy Feedback / Boss Feedback. Guide:
 ## Boss melee contact detail — 2026-11-23
 `nail_combat.query_hits` captures read-only boss HP immediately before receiver acceptance, then confirms only actual reduction. `boss_feedback.gd` upgrades the same finite loss cue with a surface/real-drone payload, attack tier, and a damage generation guard; projectiles and lethal melee cannot recycle each other's contact. `boss_contact_art.gd` draws tapered cuts, asymmetric electric forks, steel flecks, delayed open armor paths and short boss weapon arcs. `event_vfx.gd` follows a weak hurtbox reference, expires in 0.18–0.38 seconds and cancels on teleport/removal. No actor material override. `hit_feedback.gd` retains hit-stop/shake/serials while bypassing the old generic starburst/material flash for boss-specific receivers; small enemies retain existing presentation. Original boss-owned flashes remain authored by PIC.
 Controls: polished_world → Boss Contact Detail (size 1.0, armor gain 0.65, duration 0.30), existing Boss Feedback gains. Guide: `docs/vfx/VFX-Boss-Combat-Polish-23-11.vi.md`. New check: `boss_contact_polish_test`; full manifest 35. Native review uses real floor/physics melee and scripted warning/attack poses; M7's two-hit opening remains intact. No map, AI, damage, rewards, audio or Ultimate changes.
+
+## Map 1 presentation — V1.7
+
+- R01 Galaxy S1 drives the existing screen-space color return and the delayed spill on the authored glass and fixtures. The bright-lab painting keeps its original base grade. Runtime lighting masks respond to existing glass/steel tones in the Hanoi panoramas.
+- R01–R03 spike rims track active spike collision. Sam's floor contact projects onto the supporting surface, and accepted landings distinguish metal and concrete. The shadow fades across pits and landing dust follows moving decks.
+- R02 Checkpoint arms on approach, stamps after the real save and resumes under a closed quiz. The secret archive chip reflects onto the deck only after room reveal, then acknowledges the actual pickup. R03's gate shows lock, moving and open cues on its physical rail. Saved state reloads quietly.
+- The R04 Trial quiz signals the actual Double Jump unlock. The next accepted air jump adds one boot ignition cue. R06 shaft lamps trace movement along the existing ladder in the direction Sam travels.
+- Neo's S Pen windup, outbound/return and storm read the existing attack states. The City exit receives a finite traveling light trail on actual post-encounter activation. M7's archive sill shows lock/open and the three R01 drones use their own muzzle origins at windup. Nearby decorative lights yield to active gates or attack cues.
+
+## Map 1 boss presentation — V1.7 polish
+
+- Mini Boss 1 uses each drone's accent and actual muzzle/beam line for inward charge, a solid firing core, contact flare, and a short spent trace at the last shot. Door panels and the deck acknowledge a live lockdown, then settle toward the unlocked exits after the last accepted defeat.
+- HTC One M7 uses an edged, filled wave crest with a soft wake, a descending focus pulse, one floor-and-bulkhead phase response, and a short armor shutdown at the rig. Refuge lights, damage windows and shatter ownership remain on their existing tracks.
+- Neo dash/dive afterimages sample the current animated frame, world transform and facing. The dive projects along the native aim to the arena floor. Counter, S Pen, storm and barbs each have a separate silhouette. The blast gate adds a finite contact flash when the panel hits its sill.
+- Direction and release timing draw from [Nine Sols beta notes](https://shop.redcandlegames.com/policy/beta-1-notice) and [Hades update notes](https://www.supergiantgames.com/blog/hades-updates/). The boss phase design uses [Itay Keren's GDC talk](https://media.gdcvault.com/gdc2018/presentations/Keren_Itay_BossUp.pdf#page=116) as a reference. Visual checks use the actual Hanoi rooms and include saved reentry.
+
+## Map 1 textured & shader VFX overhaul — 2026-12-02
+
+- Upgraded vector-drawn combat/hazard/monster visuals (`paralysis_vfx.gd`, `watcher_turret.gd`, `phantom_moth_shot.gd`, `combat_actor_vfx.gd`, `event_vfx.gd`, `laser_beam_vfx.gd`, `r01_cracked_door.gd`, `mini_boss_1_drone.gd`, `htc_boss_room.gd`, `neo_hornet_boss.gd`) to painted RGBA atlases (`assets/vfx/studio_baked/*`, `medusam_approved_vfx.png`, `cyber_arc.png`), `plasma_beam.gdshader`, `Line2D` ribbons, and Kenney `GPUParticles2D` sparks while preserving all gameplay/collision/test contracts.
+- `environment_overlay_adapter.gd` attaches purposeful prop-anchored room layers (`scenes/vfx/map1_ultra/map1_ultra_director.gd`): shattered cryo chamber nitrogen mist, canopy `volumetric_godrays.gdshader` + Tyndall motes, brushed-steel `planar_floor_reflection.gdshader`, noise-perturbed S1/Parry `chromatic_shockwave.gdshader`, terminal `hologram_projection.gdshader`, R03 gate steam, HTC foundry heat/embers, and `Portal_To_City` neon spill.
+- Editable resource: `assets/vfx/world/map1_ultra_style.tres`. Guide: `docs/vfx/VFX-Map1-Ultra-Textured.vi.md`. Check: `map1_ultra_vfx_test`. Ultimate VFX remains deferred.
+
+## Neo R05 arena lighting — V1.7
+
+`neo_encounter.gd` drives the room-owned `NeoArenaVFX` at lockdown, accepted combat start, surrender and real City release. `neo_arena_relay.gdshader` uses the authored deck and ceiling extents for teal first-phase light, a one-shot bilateral phase pulse, and a warmer back wall in phase two. The room foreground gains priority during a main attack. S Pen reflection follows its real outbound/return position, dive response starts at the recorded floor contact and storm spill aligns to the real radius. Barb charge marks only actual trap spawns. The short surrender beat finishes through the existing outro, and saved revisits restore the quiet room. Tune `Arena Vfx Gain` on `NeoEncounter`.
+
+References include Red Candle's discussion of [Eigong's phase identity](https://www.reddit.com/r/xbox/comments/1h2a6f1/comment/lznehgq/) and Supergiant's [distinct last-hit presentation](https://www.supergiantgames.com/blog/hades-welcome-to-hell-update-patch-notes/). The R05 layer shares the textured Map1 Ultra art helpers without adding a screen-space flash.
+
+## Sam action readability — V1.7
+
+`ActionFeedback` reads the real charged-strike hold threshold and waits for the active hitbox before adding its short, hitbox-width release glint. Accepted body, airborne, interrupted dash, energy, hazard, and fatal fall outcomes use distinct bursts. The hit signal is raised after damage gates, and the small armor ticks read the existing invulnerability timer.
+
+`PlatformHint` marks the near lip of a real platform and the ground below a descending Sam. It hides landing marks around active hazards and footsteps in narrow gaps, honors drop-through exceptions, and reads the existing double-jump resource for the heel LED. Tune `Platform Hint Gain` on Sam. The marks communicate local support and skill state.
+
+## Map 1 VFX integration — V1.9
+
+- R01 disables the corridor floor mist and coordinate-only cryo emitters. The authored awakening pod keeps its local effect. The shortcut outlet vents only during transit. R06 has light from the transfer portals without a shaft mist emitter.
+- The active Sam rig hides its embedded preview shadows. The floor contact sprite uses the supporting collider in world space and fades with separation. Rig poses and animation tracks are preserved.
+- R02 uses textured glass, progressive cracks and a finite glass burst; its break cue still follows Sam standing on the hatch. The three skill-trial barriers use textured steel and finite metal debris. These are Map 1 visual changes.
+- The morning visual pass brings in the contextual elevator cues, three enemy cues, Mini Boss drone art, boss/room HUD, Kiên interaction and parry art on the active guard rig. The V1.9 Phantom Moth contact damage and new Sam rig timing stay authored by PIC.
+- Charged strike VFX now gathers short textured streaks at the visible weapon, then gives one glint at the accepted readiness threshold. The release accent still starts at the real active hitbox.

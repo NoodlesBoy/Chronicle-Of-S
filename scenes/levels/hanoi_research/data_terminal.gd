@@ -2,6 +2,7 @@
 extends Area2D
 
 const PickupShowcase = preload("res://scenes/ui/hud/item_pickup_showcase.gd")
+const VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
 const TEX_KEYCARD_RED: Texture2D = preload("res://assets/items/keycards/keycard_red.png")
 const TEX_KEYCARD_BLUE: Texture2D = preload("res://assets/items/keycards/keycard_blue.png")
 const TEX_KEYCARD_YELLOW: Texture2D = preload("res://assets/items/keycards/keycard_yellow.png")
@@ -114,6 +115,8 @@ func activate_terminal() -> void:
 			gm.call("play_sfx", "terminal_activate", 0.02)
 	_update_visual()
 	queue_redraw()
+	if not Engine.is_editor_hint() and get_parent() != null:
+		VFX_ART.spawn_spark_burst(get_parent(), global_position, Vector2.UP, 14, get_keycard_color(terminal_index), 1.05)
 	for gp in guard_paths:
 		var g := get_node_or_null(gp)
 		if is_instance_valid(g):
@@ -199,14 +202,17 @@ func _draw() -> void:
 	draw_rect(Rect2(-24.0, 20.0, 48.0, 6.0), Color(col.r, col.g, col.b, 0.45 if _activated else 0.90), false, 1.5)
 
 	if not _activated:
-		# Hào quang sáng phía sau chiếc Keycard
-		draw_circle(Vector2(0.0, bob_y), 28.0 + pulse * 3.0, Color(col.r, col.g, col.b, 0.18 * pulse))
-		draw_rect(Rect2(-30.0, bob_y - 21.0, 60.0, 42.0), Color(col.r, col.g, col.b, 0.35 * pulse), false, 1.5)
+		# Holographic pedestal beam + textured aura + rotating EMP ring behind the Keycard
+		VFX_ART.draw_energy_beam(self, Vector2(0.0, 20.0), Vector2(0.0, bob_y - 24.0), 30.0, col, 0.30 * pulse)
+		VFX_ART.draw_soft_light(self, Vector2(0.0, bob_y), Vector2(118.0, 118.0), col, 0.34 * pulse)
+		VFX_ART.draw_emp_ring(self, Vector2(0.0, bob_y), 25.0 + pulse * 2.5, _time * 1.15, col, 0.42 * pulse)
+		VFX_ART.draw_optical_flare(self, Vector2(0.0, 20.0), Vector2(72.0, 18.0), 0.0, col, 0.56 * pulse)
 		# Nếu node KeycardSprite chưa kịp tạo trong cảnh cũ, vẽ trực tiếp pixel art texture
 		if not has_node("KeycardSprite"):
 			var tex := get_keycard_texture(terminal_index)
 			if tex != null:
 				draw_texture_rect(tex, Rect2(-26.0, bob_y - 18.0, 52.0, 36.0), false)
 	else:
-		# Khung viền mờ báo hiệu thẻ đã được nhặt
-		draw_rect(Rect2(-24.0, -16.0, 48.0, 32.0), Color(col.r, col.g, col.b, 0.22), false, 1.5)
+		# Đế hologram mờ dịu báo hiệu thẻ đã được nhặt
+		VFX_ART.draw_soft_light(self, Vector2(0.0, 14.0), Vector2(68.0, 34.0), col, 0.16)
+		VFX_ART.draw_optical_flare(self, Vector2(0.0, 20.0), Vector2(44.0, 12.0), 0.0, col, 0.24)

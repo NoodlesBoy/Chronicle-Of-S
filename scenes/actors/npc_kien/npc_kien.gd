@@ -3,6 +3,7 @@ extends Area2D
 
 const DIALOGUE_BOX_SCRIPT = preload("res://scenes/actors/npc_kien/npc_dialogue_box.gd")
 const DEFAULT_PORTRAIT: Texture2D = preload("res://assets/characters/npc_kien/kien_portrait.png")
+const VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
 
 var _progression_ref: Node
 var progression: Node:
@@ -136,6 +137,8 @@ var greeted_this_visit: bool = false
 var anim_time: float = 0.0
 var base_sprite_y: float = -60.2
 var base_sprite_scale: Vector2 = Vector2(0.12992, 0.12992)
+var _aura_fx: Node2D
+var _nearby_blend: float = 0.0
 
 func _ready() -> void:
 	if has_node("Sprite2D"):
@@ -145,6 +148,12 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		set_process(false)
 		return
+	_aura_fx = Node2D.new()
+	_aura_fx.name = "KienAuraFX"
+	_aura_fx.z_index = -1
+	_aura_fx.material = VFX_ART.additive_material()
+	_aura_fx.draw.connect(_draw_kien_aura)
+	add_child(_aura_fx)
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(func(body):
 		if body == nearby:
@@ -160,6 +169,10 @@ func _process(dt: float) -> void:
 	if is_instance_valid(player) and global_position.distance_squared_to(player.global_position) > 900.0 * 900.0:
 		return
 	anim_time += dt
+	var target_blend := 1.0 if is_instance_valid(nearby) else 0.0
+	_nearby_blend = move_toward(_nearby_blend, target_blend, dt * 4.5)
+	if is_instance_valid(_aura_fx):
+		_aura_fx.queue_redraw()
 	if has_node("Sprite2D"):
 		var breathe := sin(anim_time * 3.2) * 0.018
 		$Sprite2D.scale = Vector2(base_sprite_scale.x * (1.0 - breathe * 0.4), base_sprite_scale.y * (1.0 + breathe))
@@ -305,3 +318,22 @@ func _exit_tree() -> void:
 		else:
 			_active_dialogue_box.queue_free()
 		_active_dialogue_box = null
+
+
+func _draw_kien_aura() -> void:
+	if not is_instance_valid(_aura_fx):
+		return
+	var pulse := 0.72 + 0.28 * sin(anim_time * 3.0)
+	var warm := Color(1.0, 0.86, 0.44, 1.0)
+	var cyan := Color(0.38, 0.94, 1.0, 1.0)
+	var tint := cyan.lerp(warm, _nearby_blend)
+	VFX_ART.draw_soft_light(_aura_fx, Vector2(0.0, -34.0), Vector2(118.0, 126.0), tint, (0.14 + 0.16 * _nearby_blend) * pulse)
+	VFX_ART.draw_optical_flare(_aura_fx, Vector2(0.0, -2.0), Vector2(92.0 + 36.0 * _nearby_blend, 16.0), 0.0, tint, (0.26 + 0.44 * _nearby_blend) * pulse)
+	if _nearby_blend > 0.02:
+		var ring_tex := VFX_ART.painted_emp_ring()
+		if ring_tex != null:
+			var d := (34.0 + 4.0 * pulse) * 2.55
+			_aura_fx.draw_set_transform(Vector2(0.0, -2.0), 0.0, Vector2(1.0, 0.28))
+			_aura_fx.draw_texture_rect(ring_tex, Rect2(-d * 0.5, -d * 0.5, d, d), false, Color(warm.r, warm.g, warm.b, 0.42 * _nearby_blend * pulse))
+			_aura_fx.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		VFX_ART.draw_parry_star(_aura_fx, Vector2(0.0, -112.0 + sin(anim_time * 4.0) * 3.0), 22.0, anim_time * 1.8, warm, 0.72 * _nearby_blend * pulse)

@@ -37,6 +37,7 @@ const WAVE_CORE := Color("#fff5d8")
 const OPEN_COLOR := Color("#94ffd8")
 
 const PARTICLES := preload("res://scenes/vfx/particles/particle_factory.gd")
+const VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
 const BOSS_KEY := "r03_htc_one_m7"
 const KienDialogue := preload("res://scenes/actors/npc_kien/npc_dialogue_box.gd")
 const KIEN_PORTRAIT: Texture2D = preload("res://assets/characters/npc_kien/kien_portrait.png")
@@ -84,6 +85,10 @@ var _walking := false
 
 var _boss_active := false
 var _intro_playing := false
+var _landing_vfx_progress := 1.0
+var _lock_vfx_at := -1.0
+var _release_vfx_at := -1.0
+var _shutdown_at := Vector2.ZERO
 
 var _sam: CharacterBody2D
 var _body: CollisionShape2D
@@ -175,6 +180,10 @@ func _reset_encounter() -> void:
 	if is_in_group("bosses"):
 		remove_from_group("bosses")
 	_set_arena_locked(false)
+	_landing_vfx_progress = 1.0
+	_lock_vfx_at = -1.0
+	_release_vfx_at = -1.0
+	queue_redraw()
 
 	if _is_boss_defeated():
 		health = 0
@@ -267,7 +276,8 @@ func _play_camera_ambush_sequence() -> void:
 		cam.call("trigger_impulse", 13.0, 0.30)
 
 	var settle_tw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	settle_tw.tween_interval(0.28)
+	_set_landing_vfx_progress(0.0)
+	settle_tw.tween_method(_set_landing_vfx_progress, 0.0, 1.0, 0.28)
 	await settle_tw.finished
 
 	# 3. Kiên Cún Con warning text box (always full official name "Kiên Cún Con")
@@ -290,6 +300,7 @@ func _play_camera_ambush_sequence() -> void:
 	if not is_in_group("bosses"):
 		add_to_group("bosses")
 	_set_arena_locked(true)
+	_lock_vfx_at = _clock
 	_hurtbox.set_deferred("monitorable", true)
 	if is_instance_valid(_sam):
 		_sam_side = -1.0 if _sam.position.x <= HOME else 1.0
@@ -321,6 +332,8 @@ func receive_hit(damage: int, _direction: Vector2, _point: Vector2) -> bool:
 		_hurtbox.set_deferred("monitorable", false)
 		_enter(Stage.DEFEATED, 1.85)
 		_set_arena_locked(false)
+		_release_vfx_at = _clock
+		_shutdown_at = _boss.position
 		if is_instance_valid(_rig) and _rig.has_method("trigger_death_shatter"):
 			_rig.call("trigger_death_shatter")
 		$Boss/ImpactSound.play()
@@ -527,11 +540,14 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+func _set_landing_vfx_progress(progress: float) -> void:
+	_landing_vfx_progress = progress
+	queue_redraw()
+
+
 func _draw() -> void:
-	# Arena left barrier glow while boss is active
-	if _boss_active:
-		var b_alpha := 0.55 + 0.25 * sin(_clock * 8.0)
-		draw_line(Vector2(1384, 20), Vector2(1384, 590), Color(0.95, 0.28, 0.36, b_alpha), 4.0)
+	_draw_arena_transition()
+	_draw_shutdown()
 
 	if _stage == Stage.DEFEATED or not _boss_active:
 		return
@@ -540,9 +556,8 @@ func _draw() -> void:
 	_draw_refuge_lights()
 	if _block_flash > 0.0:
 		var alpha := _block_flash / 0.18
-		for i in range(8):
-			var ray := Vector2.from_angle(i * TAU / 8.0)
-			draw_line(_block_point + ray * 4, _block_point + ray * (25 - alpha * 14), Color(BLUE, alpha), 2, true)
+		VFX_ART.draw_parry_star(self, _block_point, lerpf(36.0, 68.0, 1.0 - alpha), 0.18, BLUE.lightened(0.35), alpha * 0.92)
+		VFX_ART.draw_emp_ring(self, _block_point, lerpf(12.0, 32.0, 1.0 - alpha), 0.0, BLUE, alpha * 0.72)
 	if _stage == Stage.RECOVER:
 		return
 	match _move:
@@ -556,10 +571,79 @@ func _draw() -> void:
 			_draw_punch()
 
 
+func _draw_arena_transition() -> void:
+	if _intro_playing and _landing_vfx_progress < 1.0:
+		var reach := lerpf(18.0, 148.0, ease(_landing_vfx_progress, 0.32))
+		var alpha := 1.0 - _landing_vfx_progress
+		var impact := _boss.position + Vector2(0.0, -3.0)
+		_draw_spill(impact, Vector2(reach * 2.0, 24.0), WAVE_CORE, alpha * 0.72)
+		for side in [-1.0, 1.0]:
+			var front := impact + Vector2(reach * side, 0.0)
+			draw_line(front - Vector2(side * 22.0, 0.0), front, Color(HOT, alpha), 2.5, true)
+
+	if not is_instance_valid(_arena_gate_col) or not _arena_gate_col.shape is RectangleShape2D:
+		return
+	var half := (_arena_gate_col.shape as RectangleShape2D).size * 0.5
+	var gate := to_local(_arena_gate_col.global_position)
+	var top := Vector2(gate.x, maxf(20.0, gate.y - half.y))
+	var sill := Vector2(gate.x, minf(FLOOR, gate.y + half.y) - 2.0)
+	if _boss_active:
+		_draw_arena_lock(top, sill)
+	elif _stage == Stage.DEFEATED:
+		_draw_arena_release(top, sill)
+
+
+func _draw_arena_lock(top: Vector2, sill: Vector2) -> void:
+	var lock_color := Color("#ff7773")
+	var sweep := clampf((_clock - _lock_vfx_at) / 0.44, 0.0, 1.0)
+	var head := top.lerp(sill, ease(sweep, 1.9))
+	var flash := 1.0 - sweep
+	var strength := 0.56 + 0.12 * sin(_clock * 6.0)
+	if sweep > 0.0:
+		draw_line(top, head, Color(lock_color, 0.24), 12.0, true)
+		draw_line(top, head, Color(lock_color, strength), 3.2, true)
+	if flash > 0.0:
+		_draw_spill(head, Vector2(86.0, 57.0), lock_color, 0.68)
+		draw_line(head + Vector2(-9.0, 0.0), head + Vector2(9.0, 0.0), HOT, 3.0, true)
+	_draw_spill(sill, Vector2(122.0, 28.0), lock_color, 0.25 * sweep)
+
+
+func _draw_arena_release(top: Vector2, sill: Vector2) -> void:
+	# These idle contact lights also describe a room restored from its existing defeat flag.
+	_draw_spill(sill + Vector2(0.0, -5.0), Vector2(136.0, 27.0), OPEN_COLOR, 0.36)
+	for side in [-1.0, 1.0]:
+		var contact := sill + Vector2(side * 11.0, -5.0)
+		var ledge := contact + Vector2(side * 14.0, 0.0)
+		var points := PackedVector2Array([contact, ledge, ledge + Vector2(side * 7.0, -6.0)])
+		draw_polyline(points, Color(OPEN_COLOR, 0.29), 6.0, true)
+		draw_polyline(points, Color(OPEN_COLOR.lightened(0.45), 0.83), 2.2, true)
+	if _release_vfx_at < 0.0:
+		return
+	var age := _clock - _release_vfx_at
+	if age < 0.28:
+		var retreat := smoothstep(0.0, 0.28, age)
+		var head := top.lerp(sill, retreat)
+		draw_line(head, sill, Color(RED, (1.0 - retreat) * 0.74), 3.0, true)
+		_draw_spill(head, Vector2(57.0, 34.0), OPEN_COLOR, (1.0 - retreat) * 0.75)
+	elif age < 0.83:
+		var spill := (age - 0.28) / 0.55
+		var cursor := sill + Vector2(lerpf(-10.0, -176.0, ease(spill, 0.42)), -3.0)
+		draw_line(cursor + Vector2(30.0, 0.0), cursor, Color(OPEN_COLOR, 0.75 * (1.0 - spill)), 3.0, true)
+		_draw_spill(cursor, Vector2(74.0, 23.0), OPEN_COLOR, 0.67 * (1.0 - spill))
+
+
 func _draw_arena_response() -> void:
 	var phase_age := _clock - _phase_fx_at
 	var relay := 1.0 - smoothstep(0.04, 0.90, phase_age)
 	var tint := Color("#e98068") if current_phase == 2 else Color("#6590b7")
+	if phase_age >= 0.0 and phase_age < 0.74:
+		var contact := _boss.position - Vector2(0.0, 4.0)
+		var short_flash := smoothstep(0.018, 0.10, phase_age) * (1.0 - smoothstep(0.20, 0.74, phase_age))
+		_draw_spill(contact, Vector2(188.0 + phase_age * 200.0, 35.0), WAVE_HEAT, short_flash * 0.59)
+		for side in [-1.0, 1.0]:
+			var tip := contact + Vector2(side * (24.0 + phase_age * 264.0), 0.0)
+			draw_polyline_colors(PackedVector2Array([tip - Vector2(side * 51.0, 0.0), tip]),
+				PackedColorArray([Color(RED, 0.0), Color(WAVE_CORE, short_flash * 0.78)]), 2.45, true)
 	var baseline := 0.25 if current_phase == 2 else 0.14
 	for side in [-1.0, 1.0]:
 		var edge := ARENA_LEFT + 13.0 if side < 0.0 else ARENA_RIGHT - 13.0
@@ -585,6 +669,30 @@ func _draw_arena_response() -> void:
 			var tail := lerpf(head, center, 0.20)
 			draw_polyline_colors(PackedVector2Array([Vector2(tail, 24.0), Vector2(head, 24.0)]),
 				PackedColorArray([Color(tint, 0.0), Color(tint.lightened(0.48), relay * 0.85)]), 3.0, true)
+
+
+func _draw_shutdown() -> void:
+	if _stage != Stage.DEFEATED or _release_vfx_at < 0.0:
+		return
+	var age := _clock - _release_vfx_at
+	if age >= 0.86:
+		return
+	# The rig owns shattering. Light falls to its feet and fades into the real floor.
+	var flash := 1.0 - smoothstep(0.018, 0.15, age)
+	var drift := 1.0 - smoothstep(0.18, 0.86, age)
+	_draw_spill(_shutdown_at - Vector2(0.0, 88.0), Vector2(138.0, 209.0), WAVE_CORE, flash * 0.69)
+	_draw_spill(_shutdown_at - Vector2(0.0, 4.0), Vector2(225.0 + age * 235.0, 35.0), WAVE_HEAT, drift * 0.63)
+	for i in range(13):
+		var lane := float(i - 6)
+		var offset := Vector2(lane * (13.0 + age * 22.0), -64.0 - float(i * 23 % 95))
+		var head := _shutdown_at + offset + Vector2(lane * age * 19.0, age * age * 530.0)
+		if head.y >= _shutdown_at.y:
+			continue
+		var tail := head + Vector2(-lane * 1.7, -6.0 - age * 28.0)
+		var glow := drift * (0.41 + flash * 0.56)
+		var spark := WAVE_HEAT.lerp(WAVE_CORE, float(i % 5) / 4.0)
+		draw_polyline_colors(PackedVector2Array([tail, tail.lerp(head, 0.72), head]),
+			PackedColorArray([Color(spark, 0.0), Color(spark, glow * 0.82), Color(HOT, glow)]), 1.6, true)
 
 
 func _draw_spill(center: Vector2, extent: Vector2, color: Color, strength: float, canvas: CanvasItem = null) -> void:
@@ -649,29 +757,19 @@ func _draw_punch_detail() -> void:
 	if _stage == Stage.CHARGE:
 		var hand := to_local(_rig.punch_hand())
 		var energy := smoothstep(0.08, 0.88, progress)
-		_draw_spill(hand, Vector2(72.0, 66.0), violet, energy * 0.89, ink)
-		for index in 3:
-			var turn := float(index) * 2.3 + progress * 4.2
-			var radius := lerpf(26.0, 13.0, energy) + index * 3.0
-			ink.draw_arc(hand, radius, turn, turn + 0.98, 13, Color(violet.lightened(0.32), energy * 0.82), 1.8, true)
-		ink.draw_circle(hand, 2.0 + energy * 3.0, Color(violet.lightened(0.64), energy), true, -1, true)
+		_draw_spill(hand, Vector2(84.0, 74.0), violet, energy * 0.85, ink)
+		VFX_ART.draw_emp_ring(ink, hand, lerpf(32.0, 14.0, energy), progress * 4.5, violet.lightened(0.28), energy * 0.88)
+		VFX_ART.draw_parry_star(ink, hand, lerpf(24.0, 56.0, energy), progress * 2.2, violet.lightened(0.55), energy * 0.92)
 		return
 
 	var ground := Vector2(_target, FLOOR - 7.0)
-	var flash := 1.0 - smoothstep(0.025, 0.17, _elapsed)
-	_draw_spill(ground - Vector2(0.0, 4.0), Vector2(159.0, 42.0), violet, flash * 0.85, ink)
-	_draw_spill(ground + Vector2(_punch_side * 13.0, -2.0), Vector2(73.0, 17.0), Color("#f3e9ff"), flash * 0.88, ink)
-	var life := 1.0 - smoothstep(0.19, 1.0, progress)
-	for index in range(9):
-		var offset := float(index - 4)
-		var direction := signf(offset + 0.1)
-		var travel := progress * (25.0 + float(index * 11 % 29))
-		var rise := sin(PI * progress) * (8.0 + float(index * 13 % 24))
-		var tip := ground + Vector2(offset * 9.0 + direction * travel, -rise)
-		var tail := tip - Vector2(direction * (17.0 - 10.0 * progress), -2.0)
-		ink.draw_polyline_colors(PackedVector2Array([tail, tail.lerp(tip, 0.64), tip]),
-			PackedColorArray([Color(violet, 0.0), Color(violet, life * 0.63),
-			Color(violet.lightened(0.66), life * 0.88)]), 1.65, true)
+	var flash := 1.0 - smoothstep(0.025, 0.18, _elapsed)
+	var life := 1.0 - smoothstep(0.16, 1.0, progress)
+	_draw_spill(ground - Vector2(0.0, 4.0), Vector2(172.0, 46.0), violet, flash * 0.85, ink)
+	VFX_ART.draw_muzzle_blast(ink, ground, Vector2.UP, 96.0 * (0.7 + progress * 0.4), 118.0, violet.lightened(0.35), life * 0.92)
+	VFX_ART.draw_emp_ring(ink, ground, lerpf(22.0, 78.0, progress), progress * 2.8, violet.lightened(0.45), life * 0.82)
+	VFX_ART.draw_motion_frame(ink, ground + Vector2(64.0 * progress, -8.0), Vector2.RIGHT, 92.0, 48.0, 1, mini(3, int(progress * 4.0)), violet.lightened(0.3), life * 0.78)
+	VFX_ART.draw_motion_frame(ink, ground + Vector2(-64.0 * progress, -8.0), Vector2.LEFT, 92.0, 48.0, 1, mini(3, int(progress * 4.0)), violet.lightened(0.3), life * 0.78)
 
 
 func _draw_ram() -> void:
@@ -682,34 +780,22 @@ func _draw_ram() -> void:
 		var left := minf(_origin, _target) - BODY_HALF_WIDTH
 		var right := maxf(_origin, _target) + BODY_HALF_WIDTH
 		var mid := Vector2((left + right) * 0.5, FLOOR - 12.0)
-		_draw_spill(mid, Vector2(right - left, 42.0), RED, 0.32 * rise)
-		draw_dashed_line(Vector2(left, FLOOR - 66.0), Vector2(right, FLOOR - 66.0), Color(RED, 0.31 + rise * 0.34), 1.5, 14)
-		for index in 10:
-			var step := float(index + 1) / 11.0
-			var head := Vector2(lerpf(_origin, _target, step), FLOOR - 9.0)
-			var lead := exp(-pow((step - progress) * 5.0, 2.0))
-			var back := head - Vector2(_ram_direction * 13.0, 0.0)
-			var mark := PackedVector2Array([back - Vector2(0, 7), head, back + Vector2(0, 5)])
-			draw_polyline(mark, Color(tint.lightened(0.27), 0.27 + lead * rise * 0.67), 2.0, true)
+		_draw_spill(mid, Vector2(right - left, 44.0), RED, 0.34 * rise)
+		VFX_ART.draw_energy_beam(self, Vector2(left, FLOOR - 42.0), Vector2(right, FLOOR - 42.0), 10.0, RED.lightened(0.2), 0.38 * rise)
+		for index in 6:
+			var step := float(index + 1) / 7.0
+			var head := Vector2(lerpf(_origin, _target, step), FLOOR - 16.0)
+			var lead := exp(-pow((step - progress) * 4.2, 2.0))
+			VFX_ART.draw_approved_cell(self, head, Vector2(_ram_direction, 0.0), 54.0, 28.0, 4, tint.lightened(0.28), (0.22 + lead * 0.68) * rise, true)
 		return
 
 	var wake := _boss.position - Vector2(_ram_direction * 125.0, 8.0)
-	_draw_spill(wake, Vector2(263.0, 43.0), tint, 0.59)
-	var nose := _boss.position + Vector2(_ram_direction * 56.0, -22.0)
-	_draw_spill(nose, Vector2(145.0, 67.0), RED, 0.54)
-	for i in range(13):
-		var t := fposmod(_elapsed * (3.1 + i % 3 * 0.38) + i * 0.169, 1.0)
-		var head := _boss.position - Vector2(_ram_direction * (41.0 + t * 180.0), 4.0 + float(i % 5) * 5.0)
-		var tail := head - Vector2(_ram_direction * (22.0 + float(i % 4) * 9.0), 2.5)
-		var power := sin(PI * t) * (1.0 - t * 0.36)
-		draw_polyline_colors(PackedVector2Array([tail, tail.lerp(head, 0.67), head]),
-			PackedColorArray([Color(tint, 0.0), Color(tint, power * 0.67), Color(HOT, power * 0.78)]), 1.7, true)
-
-
-func _glow_line(points: PackedVector2Array, tint: Color, alpha: float, width: float) -> void:
-	draw_polyline(points, Color(tint, alpha * 0.18), width * 4.0, true)
-	draw_polyline(points, Color(tint, alpha * 0.49), width * 2.0, true)
-	draw_polyline(points, Color(HOT, alpha), width, true)
+	_draw_spill(wake, Vector2(268.0, 46.0), tint, 0.62)
+	var nose := _boss.position + Vector2(_ram_direction * 54.0, -24.0)
+	_draw_spill(nose, Vector2(150.0, 68.0), RED, 0.58)
+	var frame := posmod(int(_elapsed * 22.0), 4)
+	VFX_ART.draw_approved_cell(self, nose + Vector2(_ram_direction * 24.0, 0.0), Vector2(_ram_direction, 0.0), 128.0, 74.0, 4, HOT, 0.88)
+	VFX_ART.draw_motion_frame(self, _boss.position - Vector2(_ram_direction * 34.0, 12.0), Vector2(-_ram_direction, 0.0), 165.0, 64.0, 0, frame, tint.lightened(0.22), 0.82)
 
 
 func _draw_wave() -> void:
@@ -727,16 +813,12 @@ func _draw_wave() -> void:
 
 func _draw_wave_charge(progress: float) -> void:
 	var energy := smoothstep(0.0, 0.88, progress)
-	_draw_spill(Vector2(_origin, FLOOR - 7.0), Vector2(370.0, 42.0), WAVE_HEAT, energy * 0.65)
+	var base := Vector2(_origin, FLOOR - 10.0)
+	_draw_spill(base, Vector2(370.0, 44.0), WAVE_HEAT, energy * 0.68)
+	VFX_ART.draw_emp_ring(self, base, lerpf(96.0, 28.0, progress), progress * 3.0, WAVE_COLOR, energy * 0.72)
 	for side in [-1.0, 1.0]:
-		for index in 9:
-			var travel := fposmod(progress * 1.55 + float(index) / 9.0, 1.0)
-			var distance := lerpf(213.0, 42.0, travel)
-			var head := Vector2(_origin + side * distance, FLOOR - 5.0 - sin(PI * travel) * (4.0 + index % 3 * 5.0))
-			var tail := head + Vector2(side * (12.0 + travel * 23.0), 2.0)
-			var power := energy * sin(PI * travel)
-			draw_polyline_colors(PackedVector2Array([tail, tail.lerp(head, 0.7), head]),
-				PackedColorArray([Color(WAVE_HEAT, 0.0), Color(WAVE_COLOR, power * 0.37), Color(WAVE_CORE, power * 0.72)]), 2.0, true)
+		var frame := posmod(int(progress * 12.0), 4)
+		VFX_ART.draw_motion_frame(self, base + Vector2(side * lerpf(160.0, 42.0, progress), -6.0), Vector2(-side, 0.0), 96.0, 42.0, 2, frame, WAVE_CORE, energy * 0.75)
 
 
 func _draw_wave_impact() -> void:
@@ -744,57 +826,24 @@ func _draw_wave_impact() -> void:
 		return
 	var t := clampf(_elapsed / 0.36, 0.0, 1.0)
 	var ground := Vector2(_origin, FLOOR)
-	var flash := 1.0 - smoothstep(0.01, 0.14, _elapsed)
-	var spill := Vector2(lerpf(108.0, 204.0, t), 24.0)
-	draw_texture_rect(_soft_glow, Rect2(ground - spill * 0.5, spill), false, Color(WAVE_COLOR, flash * 0.51))
-
+	var flash := 1.0 - smoothstep(0.01, 0.16, _elapsed)
+	var fade := 1.0 - smoothstep(0.15, 1.0, t)
+	var spill := Vector2(lerpf(116.0, 220.0, t), 28.0)
+	draw_texture_rect(_soft_glow, Rect2(ground - spill * 0.5, spill), false, Color(WAVE_COLOR, flash * 0.56))
+	VFX_ART.draw_muzzle_blast(self, ground, Vector2.UP, 92.0 * (0.75 + t * 0.4), 130.0, WAVE_CORE, fade * 0.85)
 	for side in [-1.0, 1.0]:
-		# Dust advances along the floor and loses opacity before the wave tail.
-		for index in 5:
-			var lane := float(index)
-			var age := clampf(t * 1.22 - lane * 0.054, 0.0, 1.0)
-			var fade := lerpf(1.0, 0.56, lane / 4.0) * (1.0 - smoothstep(0.12, 0.94, age))
-			var distance := 14.0 + lane * 20.0 + (64.0 + lane * 23.0) * (1.0 - pow(1.0 - age, 2.0))
-			var center := ground + Vector2(side * distance, -9.0 - sin(age * PI * 0.7) * (10.0 + lane * 1.1))
-			var extent := Vector2(45.0 + lane * 7.0 + age * 23.0, 19.0 + lane * 1.4 + age * 8.0)
-			var tint := Color("#b3a59b").lerp(WAVE_COLOR, flash * 0.32)
-			draw_texture_rect(_soft_glow, Rect2(center - extent * 0.5, extent), false, Color(tint, fade * 0.56))
-
-		var heel := ground + Vector2(side * 12.0, -1.0)
-		var belly := ground + Vector2(side * (30.0 + t * 38.0), -3.0)
-		var tip := ground + Vector2(side * (57.0 + t * 83.0), -0.5)
-		var trace := PackedVector2Array([heel, belly, tip])
-		draw_polyline_colors(trace, PackedColorArray([Color(WAVE_HEAT, flash * 0.22),
-			Color(WAVE_COLOR, flash * 0.78), Color(WAVE_COLOR, 0.0)]), 4.8, true)
-		draw_polyline_colors(trace, PackedColorArray([Color(WAVE_CORE, flash * 0.15),
-			Color(WAVE_CORE, flash * 0.92), Color(WAVE_CORE, 0.0)]), 1.5, true)
+		VFX_ART.draw_motion_frame(self, ground + Vector2(side * (42.0 + t * 88.0), -12.0), Vector2(side, 0.0), 115.0, 52.0, 0, mini(3, int(t * 4.0)), WAVE_COLOR, fade * 0.82)
 
 
 func _draw_sonic_front(center: Vector2, direction: float) -> void:
-	_draw_spill(center - Vector2(direction * 33.0, 5.0), Vector2(239.0, 38.0), WAVE_HEAT, 0.63)
-	draw_set_transform(center, 0.0, Vector2(direction, 1.0))
-	for band in range(3):
-		var crest := PackedVector2Array()
-		var colors := PackedColorArray()
-		var aura := PackedColorArray()
-		for i in range(27):
-			var t := float(i) / 26.0
-			var x := lerpf(-176.0, WAVE_WIDTH, t) - float(band) * 14.0 * (1.0 - t)
-			var lift := pow(maxf(0.0, sin(PI * pow(t, 3.0))), 1.13)
-			var y := -WAVE_HEIGHT * lift * (0.93 - 0.22 * float(band))
-			y += sin(t * 22.0 + _elapsed * 14.0 + band) * lift * (2.5 + band)
-			crest.append(Vector2(x, y))
-			var strength := smoothstep(0.12, 0.80, t) * (1.0 - smoothstep(0.91, 1.0, t))
-			colors.append(Color(WAVE_CORE.lerp(WAVE_COLOR, 0.30 * band), strength * (0.97 - 0.19 * band)))
-			aura.append(Color(WAVE_HEAT, strength * (0.44 - 0.065 * band)))
-		draw_polyline_colors(crest, aura, 12.0 - 2.3 * band, true)
-		draw_polyline_colors(crest, colors, 3.4 - 0.58 * band, true)
-	for index in 10:
-		var t := fposmod(_elapsed * (2.2 + float(index % 3) * 0.35) + index * 0.159, 1.0)
-		var head := Vector2(14.0 - t * (128.0 + index * 4.0), -2.0 - sin(PI * t) * (7.0 + index % 5 * 6.0))
-		var tail := head - Vector2(8.0 + t * 10.0, -1.0)
-		draw_line(tail, head, Color(WAVE_COLOR, sin(PI * t) * 0.76), 1.5, true)
-	draw_set_transform(Vector2.ZERO)
+	_draw_spill(center - Vector2(direction * 43.0, 4.0), Vector2(304.0, 42.0), WAVE_HEAT, 0.66)
+	var dir_v := Vector2(direction, 0.0)
+	var frame := posmod(int(_elapsed * 20.0), 4)
+	# Painted golden-amber sonic blade crest + trailing floor shock dust (zero jagged polygon)
+	VFX_ART.draw_approved_cell(self, center + Vector2(direction * 22.0, -WAVE_HEIGHT * 0.48), dir_v, 138.0, WAVE_HEIGHT * 1.45, 4, WAVE_CORE, 0.94)
+	VFX_ART.draw_motion_frame(self, center + Vector2(direction * 14.0, -WAVE_HEIGHT * 0.42), dir_v, 168.0, WAVE_HEIGHT * 1.25, 2, frame, WAVE_COLOR, 0.88)
+	VFX_ART.draw_motion_frame(self, center - Vector2(direction * 24.0, 16.0), dir_v, 142.0, 48.0, 0, frame, WAVE_HEAT.lightened(0.25), 0.72)
+	VFX_ART.draw_optical_flare(self, center + Vector2(0.0, -4.0), Vector2(110.0, 26.0), 0.0, WAVE_CORE, 0.82)
 
 
 func _draw_focus() -> void:
@@ -803,34 +852,26 @@ func _draw_focus() -> void:
 	var tip := Vector2(_target, 40.0)
 	if _stage == Stage.CHARGE:
 		var energy := smoothstep(0.02, 0.87, progress)
-		_draw_spill(ground - Vector2(0.0, 7.0), Vector2(138.0, 35.0), RED, 0.29 + energy * 0.33)
+		_draw_spill(ground - Vector2(0.0, 7.0), Vector2(146.0, 38.0), RED, 0.30 + energy * 0.36)
 		for side in [-1.0, 1.0]:
 			var edge := ground + Vector2(side * FOCUS_WIDTH, -3.0)
 			var end := tip + Vector2(side * FOCUS_WIDTH, 0.0)
-			draw_dashed_line(edge - Vector2(0.0, 9.0), end, Color(RED, 0.35 + energy * 0.40), 1.6, 9)
-			draw_polyline(PackedVector2Array([edge - Vector2(0, 15), edge,
-				edge - Vector2(side * (12.0 + energy * 30.0), 0)]), Color(HOT, 0.52 + energy * 0.39), 1.85, true)
+			VFX_ART.draw_energy_beam(self, end, edge, 6.0, RED.lightened(0.2), 0.32 + energy * 0.42)
 		var cursor := tip.lerp(ground, smoothstep(0.0, 0.92, progress))
-		_draw_spill(cursor, Vector2(55.0, 48.0), RED, energy * 0.57)
-		draw_line(cursor - Vector2(15.0, 0.0), cursor + Vector2(15.0, 0.0), Color(HOT, energy * 0.93), 1.8, true)
+		_draw_spill(cursor, Vector2(64.0, 52.0), RED, energy * 0.62)
+		VFX_ART.draw_optical_flare(self, cursor, Vector2(76.0, 24.0), 0.0, HOT, energy * 0.92)
+		VFX_ART.draw_emp_ring(self, ground - Vector2(0.0, 4.0), lerpf(FOCUS_WIDTH * 1.15, FOCUS_WIDTH * 0.55, progress), progress * 3.0, RED.lightened(0.3), energy * 0.68)
 		return
 
-	var life := 1.0 - smoothstep(0.075, _duration, _elapsed)
-	var width := lerpf(2.0, 9.0, life)
-	_draw_spill((tip + ground) * 0.5, Vector2(148.0, 692.0), RED, life * 0.66)
-	_draw_spill(ground - Vector2(0.0, 7.0), Vector2(201.0, 46.0), HOT, life * 0.59)
-	_glow_line(PackedVector2Array([tip, ground]), RED, life, width)
-	for side in [-1.0, 1.0]:
-		var fork := PackedVector2Array()
-		for index in 19:
-			var t := float(index) / 18.0
-			var flicker := sin(t * 31.0 + _clock * 37.0 + side) * sin(PI * t)
-			var offset: float = (9.0 + 26.0 * t + flicker * 9.0) * side
-			fork.append(tip.lerp(ground, t) + Vector2(offset, 0.0))
-		draw_polyline(fork, Color(RED, life * 0.51), 4.6, true)
-		draw_polyline(fork, Color(HOT, life * 0.73), 1.35, true)
-		for index in 5:
-			var drift := 15.0 + float(index) * 7.0 + progress * (34.0 + index * 4.0)
-			var head := ground + Vector2(side * drift, -3.0 - sin(PI * progress) * (7.0 + index * 4.0))
-			var tail := head - Vector2(side * (10.0 + index), -3.0)
-			draw_line(tail, head, Color(HOT, life * 0.84), 1.45, true)
+	var life := 1.0 - smoothstep(0.10, _duration, _elapsed)
+	var energized := 1.0 - smoothstep(0.14, 0.19, _elapsed)
+	var frame := int(_clock * 30.0)
+	_draw_spill((tip + ground) * 0.5, Vector2(156.0, 692.0), RED, life * 0.68)
+	_draw_spill(ground - Vector2(0.0, 7.0), Vector2(210.0, 50.0), HOT, life * 0.65)
+	# Layered plasma column + painted branching lightning arcs (replaces 19-segment vector fork)
+	VFX_ART.draw_energy_beam(self, tip, ground, FOCUS_WIDTH * 1.65, RED, life * 0.65)
+	VFX_ART.draw_energy_beam(self, tip, ground, FOCUS_WIDTH * 0.72, HOT, life * lerpf(0.35, 0.98, energized))
+	VFX_ART.draw_lightning_arc(self, tip, ground, FOCUS_WIDTH * 2.1, HOT, life * 0.92, frame * 2)
+	VFX_ART.draw_painted_bolt(self, tip, ground, FOCUS_WIDTH * 1.75, WAVE_COLOR.lightened(0.3), life * 0.85, frame % 2 == 0)
+	VFX_ART.draw_muzzle_blast(self, ground, Vector2.UP, 118.0, 128.0, HOT, life * 0.92)
+	VFX_ART.draw_emp_ring(self, ground - Vector2(0.0, 4.0), lerpf(24.0, 86.0, progress), progress * 2.5, RED.lightened(0.35), life * 0.78)

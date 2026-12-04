@@ -1,6 +1,8 @@
 @tool
 extends StaticBody2D
 
+const SURFACE_ART := preload("res://scenes/world/map_material_art.gd")
+
 ## Cửa Phụ Vào Khu Ẩn R03 (R03 Secret Zone Vault Door)
 ## - Trạng thái 0: Ẩn/ngụy trang khi Sam chưa lưu Checkpoint R03.
 ## - Trạng thái 1: KHI SAM LƯU CHECKPOINT R03 -> Cửa phụ lập tức hiện ra với điện trường cảnh báo, báo hiệu có Khu Ẩn bị phong tỏa.
@@ -18,6 +20,8 @@ const CHECKPOINT_ID := "R03_TRAM_LUU_DAU_TIEN"
 const SCAN_SEEN_META := &"r03_west_door_scan_seen"
 const DialogueBox = preload("res://scenes/actors/npc_kien/npc_dialogue_box.gd")
 const KCC_PORTRAIT: Texture2D = preload("res://assets/characters/npc_kien/kien_portrait.png")
+const VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
+const SHIELD_SHADER := preload("res://scenes/vfx/map1_ultra/shaders/plasma_barrier_shield.gdshader")
 
 enum DoorState { HIDDEN = 0, LOCKED = 1, OPENED = 2 }
 
@@ -31,46 +35,49 @@ class LaserScanOverlay extends Node2D:
 	func _init() -> void:
 		z_index = 40
 		process_mode = Node.PROCESS_MODE_ALWAYS
+		material = VFX_ART.additive_material()
 
 	func _process(dt: float) -> void:
 		_pulse += dt
 		queue_redraw()
 
 	func _draw() -> void:
-		var half_w := 30.0
+		var half_w := 34.0
 		var top_y := target_pos.y - 54.0
 		var bot_y := target_pos.y + 56.0
 		var sweep := 0.5 - 0.5 * cos(scan_t * TAU)
 		var line_y := lerpf(top_y, bot_y, sweep)
-		var col := Color(1.0, 0.16, 0.22, 0.92) if alert_mode else Color(1.0, 0.28, 0.20, 0.88)
-		var glow := Color(1.0, 0.18, 0.25, 0.24)
+		var col := Color(1.0, 0.22, 0.28) if alert_mode else Color(1.0, 0.42, 0.26)
 
-		# Laser cone from door top scanner onto Sam's scan line
 		var left_pt := Vector2(target_pos.x - half_w, line_y)
 		var right_pt := Vector2(target_pos.x + half_w, line_y)
-		draw_colored_polygon(PackedVector2Array([emitter_pos, left_pt, right_pt]), Color(col.r, col.g, col.b, 0.18))
-		draw_line(emitter_pos, left_pt, Color(col.r, col.g, col.b, 0.55), 1.6, true)
-		draw_line(emitter_pos, right_pt, Color(col.r, col.g, col.b, 0.55), 1.6, true)
+		var mid_pt := Vector2(target_pos.x, line_y)
 
-		# Glowing horizontal scan bar sweeping Sam's whole body
-		draw_line(left_pt - Vector2(6.0, 0.0), right_pt + Vector2(6.0, 0.0), glow, 10.0, true)
-		draw_line(left_pt, right_pt, col, 3.0, true)
-		draw_line(left_pt, right_pt, Color(1.0, 0.88, 0.85, 0.95), 1.2, true)
+		# Soft volumetric scanner cone + tapered laser edges (zero flat opaque triangle)
+		draw_colored_polygon(PackedVector2Array([emitter_pos, left_pt, right_pt]), Color(col.r, col.g, col.b, 0.14))
+		VFX_ART.draw_energy_beam(self, emitter_pos, left_pt, 7.0, col, 0.72)
+		VFX_ART.draw_energy_beam(self, emitter_pos, right_pt, 7.0, col, 0.72)
+		VFX_ART.draw_energy_beam(self, emitter_pos, mid_pt, 18.0, col, 0.26)
 
-		# Scanner emitter lens flare
-		var flare := 5.0 + 1.5 * sin(_pulse * 14.0)
-		draw_circle(emitter_pos, flare + 4.0, glow)
-		draw_circle(emitter_pos, flare, col)
+		# Glowing horizontal biometric scan bar with white-hot optical flare core
+		VFX_ART.draw_energy_beam(self, left_pt - Vector2(8.0, 0.0), right_pt + Vector2(8.0, 0.0), 16.0, col, 0.65)
+		VFX_ART.draw_energy_beam(self, left_pt, right_pt, 5.5, Color(1.0, 0.92, 0.90), 0.96)
+		VFX_ART.draw_optical_flare(self, mid_pt, Vector2(half_w * 2.8, 22.0), 0.0, col.lightened(0.25), 0.78)
 
-		# Targeting bracket corners around Sam
-		var b_col := Color(col.r, col.g, col.b, 0.65 + 0.25 * sin(_pulse * 10.0))
+		# Scanner emitter lens flare + alert EMP pulse around Sam
+		var flare := 0.85 + 0.15 * sin(_pulse * 14.0)
+		VFX_ART.draw_parry_star(self, emitter_pos, 34.0 * flare, _pulse * 2.0, col.lightened(0.35), 0.92)
+		VFX_ART.draw_optical_flare(self, emitter_pos, Vector2(56.0, 22.0) * flare, 0.0, col, 0.85)
+		if alert_mode:
+			var ap := fmod(_pulse * 1.8, 1.0)
+			VFX_ART.draw_emp_ring(self, target_pos, lerpf(24.0, 74.0, ap), _pulse * 3.0, Color(1.0, 0.24, 0.30), (1.0 - ap) * 0.85)
+
+		# Glowing targeting corners around Sam
+		var b_a := 0.65 + 0.25 * sin(_pulse * 10.0)
 		var bx0 := target_pos.x - half_w - 6.0
 		var bx1 := target_pos.x + half_w + 6.0
-		var c_len := 10.0
-		draw_polyline(PackedVector2Array([Vector2(bx0, top_y + c_len), Vector2(bx0, top_y), Vector2(bx0 + c_len, top_y)]), b_col, 2.0)
-		draw_polyline(PackedVector2Array([Vector2(bx1 - c_len, top_y), Vector2(bx1, top_y), Vector2(bx1, top_y + c_len)]), b_col, 2.0)
-		draw_polyline(PackedVector2Array([Vector2(bx0, bot_y - c_len), Vector2(bx0, bot_y), Vector2(bx0 + c_len, bot_y)]), b_col, 2.0)
-		draw_polyline(PackedVector2Array([Vector2(bx1 - c_len, bot_y), Vector2(bx1, bot_y), Vector2(bx1, bot_y - c_len)]), b_col, 2.0)
+		for corner in [Vector2(bx0, top_y), Vector2(bx1, top_y), Vector2(bx0, bot_y), Vector2(bx1, bot_y)]:
+			VFX_ART.draw_optical_flare(self, corner, Vector2(26.0, 12.0), 0.0, col.lightened(0.2), b_a * 0.75)
 
 var current_state: int = DoorState.HIDDEN
 var _time: float = 0.0
@@ -81,16 +88,38 @@ var _col_shape: CollisionShape2D = null
 var _touch_trigger: Area2D = null
 var _cutscene_playing: bool = false
 var _notice_cooldown: float = 0.0
+var _shield_rect: ColorRect = null
 
 func _ready() -> void:
 	_setup_collision()
 	_refresh_collision()
+	if not Engine.is_editor_hint():
+		_setup_shield_shader()
 	if Engine.is_editor_hint():
 		current_state = DoorState.LOCKED
 		queue_redraw()
 		return
 	_check_initial_state()
 	set_process(true)
+
+func _setup_shield_shader() -> void:
+	var half := size * 0.5
+	_shield_rect = ColorRect.new()
+	_shield_rect.name = "CrimsonBarrierFX"
+	_shield_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shield_rect.position = -half
+	_shield_rect.size = size
+	_shield_rect.z_index = 2
+	_shield_rect.visible = false
+	var mat := ShaderMaterial.new()
+	mat.shader = SHIELD_SHADER
+	mat.set_shader_parameter("noise_tex", VFX_ART.noise_multi())
+	mat.set_shader_parameter("shield_color", Color(1.0, 0.34, 0.16, 1.0))
+	mat.set_shader_parameter("core_color", Color(1.0, 0.90, 0.52, 1.0))
+	mat.set_shader_parameter("damage_ratio", 0.35)
+	mat.set_shader_parameter("gain", 1.15)
+	_shield_rect.material = mat
+	add_child(_shield_rect)
 
 func _setup_collision() -> void:
 	_col_shape = get_node_or_null("CollisionShape2D")
@@ -210,7 +239,11 @@ func _process(dt: float) -> void:
 			if _slide_offset >= target_slide and is_instance_valid(_col_shape):
 				_col_shape.set_deferred("disabled", true)
 
-	# Hiệu ứng phóng hồ quang điện khi cửa đang khóa
+	# Hiệu ứng màng chắn plasma & phóng hồ quang điện khi cửa đang khóa
+	if is_instance_valid(_shield_rect):
+		_shield_rect.visible = (current_state == DoorState.LOCKED)
+		_shield_rect.position = -size * 0.5 - Vector2(0.0, _slide_offset)
+		_shield_rect.size = size
 	if current_state == DoorState.LOCKED:
 		_spark_timer -= dt
 		if _spark_timer <= 0.0:
@@ -396,8 +429,7 @@ func _draw() -> void:
 
 	# TRẠNG THÁI 0: Chưa kích hoạt Checkpoint -> Tường ngụy trang tĩnh lặng
 	if current_state == DoorState.HIDDEN:
-		draw_rect(Rect2(-half, size), Color(0.08, 0.12, 0.18, 0.98), true)
-		draw_rect(Rect2(-half, size), Color(0.20, 0.32, 0.45, 0.70), false, 1.5)
+		SURFACE_ART.plate(self, Rect2(-half, size), Color(0.08, 0.12, 0.18, 0.98))
 		draw_line(Vector2(0.0, -half.y + 10.0), Vector2(0.0, half.y - 10.0), Color(0.15, 0.25, 0.35, 0.60), 2.0)
 		return
 
@@ -407,22 +439,17 @@ func _draw() -> void:
 
 	# 1. Khung cơ khí cố định hai bên
 	var fw: float = 6.0
-	draw_rect(Rect2(-half.x - fw, -half.y, fw, size.y), frame_col, true)
-	draw_rect(Rect2(-half.x - fw, -half.y, fw, size.y), glow_col, false, 1.2)
-	draw_rect(Rect2(half.x, -half.y, fw, size.y), frame_col, true)
-	draw_rect(Rect2(half.x, -half.y, fw, size.y), glow_col, false, 1.2)
+	SURFACE_ART.plate(self, Rect2(-half.x - fw, -half.y, fw, size.y), frame_col)
+	SURFACE_ART.plate(self, Rect2(half.x, -half.y, fw, size.y), frame_col)
 
 	# Hai cực phát điện áp trên đỉnh và dưới đáy
-	draw_rect(Rect2(-half.x - fw, -half.y - 10.0, size.x + fw * 2.0, 10.0), frame_col, true)
-	draw_rect(Rect2(-half.x - fw, -half.y - 10.0, size.x + fw * 2.0, 10.0), glow_col, false, 1.5)
-	draw_rect(Rect2(-half.x - fw, half.y, size.x + fw * 2.0, 10.0), frame_col, true)
-	draw_rect(Rect2(-half.x - fw, half.y, size.x + fw * 2.0, 10.0), glow_col, false, 1.5)
+	SURFACE_ART.plate(self, Rect2(-half.x - fw, -half.y - 10.0, size.x + fw * 2.0, 10.0), frame_col)
+	SURFACE_ART.plate(self, Rect2(-half.x - fw, half.y, size.x + fw * 2.0, 10.0), frame_col)
 
 	# 2. Cánh Cửa Trượt (Sliding Door Body)
 	var door_y: float = -half.y - _slide_offset
 	var door_rect := Rect2(-half.x, door_y, size.x, size.y)
-	draw_rect(door_rect, Color(0.07, 0.12, 0.20, 0.98), true)
-	draw_rect(door_rect, glow_col, false, 2.0)
+	SURFACE_ART.plate(self, door_rect, Color(0.07, 0.12, 0.20, 0.98))
 
 	# Lưới điện bảo vệ hoặc dải gia cố
 	for i in range(4):
@@ -430,9 +457,13 @@ func _draw() -> void:
 		draw_line(Vector2(-half.x + 4.0, ly), Vector2(half.x - 4.0, ly), glow_col * 0.75, 1.8)
 		draw_circle(Vector2(0.0, ly), 3.0, glow_col)
 
-	# Màng năng lượng Plasma & tia sét khi khóa
+	# Màng năng lượng Plasma & tia sét vẽ tay 48-frame khi khóa (thay vector zigzag cũ)
 	if current_state == DoorState.LOCKED:
-		draw_rect(door_rect, Color(1.0, 0.35, 0.2, 0.18 + 0.10 * pulse), true)
-		for sp in _spark_points:
-			draw_polyline(sp, Color(1.0, 0.9, 0.4, 0.95), 1.8)
-			draw_polyline(sp, Color(1.0, 0.3, 0.1, 0.50), 3.0)
+		var frame := int(_time * 24.0)
+		var top_pt := Vector2(0.0, door_y + 10.0)
+		var bot_pt := Vector2(0.0, door_y + size.y - 10.0)
+		VFX_ART.draw_soft_light(self, Vector2(0.0, door_y + size.y * 0.5), Vector2(size.x * 2.4, size.y * 1.15), Color(1.0, 0.36, 0.20), 0.24 + 0.12 * pulse)
+		VFX_ART.draw_lightning_arc(self, top_pt, bot_pt, maxf(28.0, size.x * 1.15), Color(1.0, 0.52, 0.24), 0.85, frame * 2)
+		VFX_ART.draw_painted_bolt(self, top_pt, bot_pt, maxf(24.0, size.x * 0.95), Color(1.0, 0.88, 0.45), 0.62, frame % 2 == 0)
+		VFX_ART.draw_optical_flare(self, top_pt, Vector2(size.x * 2.2, 24.0), 0.0, Color(1.0, 0.48, 0.22), 0.82)
+		VFX_ART.draw_optical_flare(self, bot_pt, Vector2(size.x * 2.2, 24.0), 0.0, Color(1.0, 0.48, 0.22), 0.82)

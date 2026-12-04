@@ -10,6 +10,7 @@ var progression: Node:
 signal health_changed(current_hp: int, max_hp: int)
 signal respawned
 signal jump_started(is_air_jump: bool)
+signal impact_feedback(kind: StringName, origin: Vector2, source: Vector2, airborne: bool, dashing: bool, fatal: bool)
 
 # Nine Sols scale conversion (docs/nine_sols/NineSols-PlayerCameraCombat-Study.md):
 # - WORLD_U = 2.95 px/u maps Nine Sols world units (CatanaStat movement/combat/camera) to world geometry.
@@ -17,6 +18,8 @@ signal jump_started(is_air_jump: bool)
 const WORLD_U := 2.95
 const BODY_U := 1.80
 const U := WORLD_U
+const ACTION_FX := preload("res://scenes/vfx/sam/sam_action_feedback.gd")
+const PLATFORM_HINT := preload("res://scenes/vfx/sam/platform_hint.gd")
 
 @export_group("Nine Sols CatanaStat (World Units u)")
 @export var max_run_u := 150.0
@@ -67,6 +70,12 @@ var dash_cooldown: float:
 @export var knockback_force_x: float = 120.0 * WORLD_U
 @export var knockback_force_y: float = -110.0 * WORLD_U
 
+@export_group("Platforming VFX")
+@export_range(0.0, 1.0, 0.05) var platform_hint_gain := 1.0
+@export_group("")
+var _action_fx: Node2D
+var _platform_hint: Node2D
+
 var hp: int = 5
 var max_hp_points: float = 100.0
 var hp_points: float = 100.0
@@ -99,6 +108,8 @@ var jump_buffer := 0.0
 var dash_buffer := 0.0
 var _drop_platforms: Array[PhysicsBody2D] = []
 var _drop_query := PhysicsShapeQueryParameters2D.new()
+# Presentation reads the attempted velocity before move_and_slide resolves contact.
+var floor_approach_velocity := Vector2.ZERO
 var ledge_time_left := 0.0
 var dash_left := 0.0
 var dash_elapsed := 0.0
@@ -125,6 +136,10 @@ func begin_room_entry(dir: float, duration: float = 0.2) -> void:
 	combat_lunge_left = 0.0
 	if is_instance_valid(combat):
 		combat.cancel_attack()
+	if is_instance_valid(_action_fx):
+		_action_fx.clear_visuals()
+	if is_instance_valid(_platform_hint):
+		_platform_hint.clear_visuals()
 
 @export var respawn_position := Vector2(320, 400)
 @export var fall_reset_y := 1100.0
@@ -137,6 +152,12 @@ func _ready() -> void:
 	max_hp_points = float(max_hp) * hp_per_heart
 	hp_points = max_hp_points
 	_sync_hearts_from_points()
+	_action_fx = ACTION_FX.new()
+	_action_fx.name = "ActionFeedback"
+	add_child(_action_fx)
+	_platform_hint = PLATFORM_HINT.new()
+	_platform_hint.name = "PlatformHint"
+	add_child(_platform_hint)
 
 # Exact 3-keyframe Cubic Hermite Spline from Nine Sols CatanaStat.RollSpeedCurve (PID=73953):
 # Key 0: (t=0.0,    v=1.3804, out_slope=0.0)
@@ -203,7 +224,7 @@ func heal(amount: int) -> int:
 	_sync_hearts_from_points()
 	return maxi(1, hp - before_hp)
 
-func take_damage(amount: int, source_position: Vector2 = global_position, parryable: bool = true) -> void:
+func take_damage(amount: int, source_position: Vector2 = global_position, parryable: bool = true, feedback_kind: StringName = &"hit") -> void:
 	if is_god_mode():
 		if hp_points < max_hp_points:
 			hp_points = max_hp_points
@@ -221,8 +242,9 @@ func take_damage(amount: int, source_position: Vector2 = global_position, parrya
 	hp_points = maxf(0.0, hp_points - direct_pts)
 	_sync_hearts_from_points()
 	if hp_points <= 0.0:
-		die()
+		die(feedback_kind, source_position)
 		return
+	impact_feedback.emit(feedback_kind, global_position, source_position, not is_on_floor(), dash_left > 0.0, false)
 	is_hurt = true
 	is_invincible = true
 	hurt_timer = hurt_control_lock
@@ -241,14 +263,14 @@ func take_damage(amount: int, source_position: Vector2 = global_position, parrya
 	if is_instance_valid(visuals):
 		visuals.modulate.a = 0.6
 
-func on_enter_hazard_zone(is_instant_kill: bool = false) -> void:
+func on_enter_hazard_zone(is_instant_kill: bool = false, feedback_kind: StringName = &"trap", source: Vector2 = Vector2.INF) -> void:
 	if is_dead:
 		return
 	update_respawn_to_nearest_platform()
 	if not is_instant_kill:
-		take_hazard_damage(1)
+		take_hazard_damage(1, feedback_kind, source)
 	else:
-		die()
+		die(feedback_kind, source)
 
 func update_respawn_to_nearest_platform() -> void:
 	var target_pos := _last_safe_platform_pos if _has_last_safe_platform_pos else find_nearest_platform_position(global_position)
@@ -410,7 +432,7 @@ func find_nearest_platform_position(fall_pos: Vector2) -> Vector2:
 
 	return best_pos
 
-func take_hazard_damage(amount: int = 1) -> void:
+func take_hazard_damage(amount: int = 1, feedback_kind: StringName = &"trap", source: Vector2 = Vector2.INF) -> void:
 	update_respawn_to_nearest_platform()
 	if is_god_mode():
 		if hp_points < max_hp_points:
@@ -419,18 +441,23 @@ func take_hazard_damage(amount: int = 1) -> void:
 		return
 	if is_dead:
 		return
+	var impact_at := global_position
+	var airborne := not is_on_floor()
+	var dashing := dash_left > 0.0
 	if progression != null and bool(progression.get("in_skill_trial")):
 		respawn(true)
+		impact_feedback.emit(&"retry", impact_at, source, airborne, dashing, false)
 		return
 	var direct_pts := float(maxi(1, amount)) * hp_per_heart
 	hp_points = maxf(0.0, hp_points - direct_pts)
 	_sync_hearts_from_points()
 	if hp_points <= 0.0:
-		die()
+		die(feedback_kind, source)
 		return
 	respawn(false)
 	is_invincible = true
 	invincibility_timer = invincibility_duration
+	impact_feedback.emit(feedback_kind, impact_at, source, airborne, dashing, false)
 	if is_instance_valid(visuals):
 		visuals.modulate.a = 0.6
 
@@ -556,13 +583,14 @@ func suspend_menu_input() -> void:
 		if InputMap.has_action(action):
 			Input.action_release(action)
 
-func die() -> void:
+func die(feedback_kind: StringName = &"hit", source: Vector2 = Vector2.INF) -> void:
 	_clear_drop_through()
 	if is_god_mode():
 		respawn(true)
 		return
 	if is_dead:
 		return
+	impact_feedback.emit(feedback_kind, global_position, source, not is_on_floor(), dash_left > 0.0, true)
 	is_dead = true
 	is_hurt = false
 	is_invincible = false
@@ -609,14 +637,14 @@ func _physics_process(dt: float) -> void:
 		menu_input_lock = maxf(0.0, menu_input_lock - dt)
 		velocity.x = 0.0
 		velocity.y = minf(velocity.y + gravity * dt, max_fall_speed)
-		move_and_slide()
+		_move_with_floor_sample()
 		visuals.set_pose(facing, false)
 		return
 
 	if is_hurt:
 		_jump_ascent = false
 		velocity.y = minf(velocity.y + gravity * dt, max_fall_speed)
-		move_and_slide()
+		_move_with_floor_sample()
 		visuals.set_pose(facing, false)
 		return
 
@@ -633,7 +661,7 @@ func _physics_process(dt: float) -> void:
 		dash_elapsed = 0.0
 		velocity.x = move_toward(velocity.x, slow_axis * opening_slow_walk_speed, 720.0 * dt)
 		velocity.y = minf(velocity.y + gravity * dt, max_fall_speed)
-		move_and_slide()
+		_move_with_floor_sample()
 		if is_on_floor():
 			ledge_time_left = jump_grace_time
 			_record_safe_ground_position()
@@ -723,24 +751,10 @@ func _physics_process(dt: float) -> void:
 		if dash_left <= 0.00001:
 			dash_left = 0.0
 			dash_elapsed = 0.0
-			if is_on_floor() and Input.is_action_pressed(&"dash") and axis != 0.0:
-				is_sprinting = true
 	else:
-		# 3. Nine Sols Ground / Air Acceleration & Deceleration (RunAcceleration=1000 u/s², RunReduce=1000 u/s²)
-		if is_on_floor() and Input.is_action_pressed(&"dash") and absf(axis) > 0.1 and (bool(progression.has_skill("dash")) or is_god_mode()):
-			# Sprint after a roll or holding dash while running
-			pass
-		else:
-			is_sprinting = false
-		var target_max_u := max_sprint_u if is_sprinting else max_run_u
-		var target_vx := axis * (target_max_u * WORLD_U)
-		var accel_mult := 1.0 if is_on_floor() else air_accel_factor
-		var reduce_mult := 1.0 if is_on_floor() else air_reduce_factor
-		var rate_u := run_accel_u * accel_mult if (axis != 0.0 and ( signf(axis) == signf(velocity.x) or absf(velocity.x) < 10.0 )) else run_reduce_u * reduce_mult
-		if axis != 0.0 and signf(axis) != signf(velocity.x) and absf(velocity.x) >= 10.0:
-			# Fast turnaround uses RunAcceleration + RunReduce
-			rate_u = (run_accel_u + run_reduce_u) * (1.0 if is_on_floor() else 0.82)
-		velocity.x = move_toward(velocity.x, target_vx, rate_u * WORLD_U * dt)
+		# 3. Single constant run speed (no acceleration/deceleration or sprint outside opening intro)
+		is_sprinting = false
+		velocity.x = axis * run_speed
 
 		# 4. Jump / Double Jump
 		if jump_buffer > 0.0:
@@ -772,14 +786,19 @@ func _physics_process(dt: float) -> void:
 			attack_recoil_left = maxf(0.0, attack_recoil_left - dt)
 			velocity.x = attack_recoil_velocity
 
-	move_and_slide()
+	_move_with_floor_sample()
 	if is_on_ceiling():
 		pogo_left = 0.0
 		var_jump_timer = 0.0
 	if position.y > fall_reset_y:
 		update_respawn_to_nearest_platform()
-		die()
+		die(&"fall")
 	visuals.set_pose(facing, dash_left > 0.00001)
+
+func _move_with_floor_sample() -> void:
+	floor_approach_velocity = velocity
+	move_and_slide()
+
 
 func _try_drop_through() -> bool:
 	var supports: Array[PhysicsBody2D] = []

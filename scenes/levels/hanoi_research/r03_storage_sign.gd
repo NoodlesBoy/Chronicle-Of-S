@@ -5,6 +5,7 @@ extends Node2D
 ## matching the exact design of R01's "KHO CÔNG CỤ" signboard.
 
 const SIGN_TEX: Texture2D = preload("res://assets/props/r03_storage_vault_sign.png")
+const VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
 const SIGN_POS := Vector2(4344.0, -76.0)
 
 var _time := 0.0
@@ -36,12 +37,13 @@ func _draw() -> void:
 	if SIGN_TEX != null:
 		var ssz := SIGN_TEX.get_size()
 		draw_texture_rect(SIGN_TEX, Rect2(SIGN_POS, ssz), false)
+		var led_x := SIGN_POS.x + ssz.x * 0.06
+		var led_w := ssz.x * 0.56
+		var led_mid_y := SIGN_POS.y + ssz.y * 0.50
+		VFX_ART.draw_soft_light(self, Vector2(led_x + led_w * 0.5, led_mid_y), Vector2(led_w * 1.45, ssz.y * 1.55), Color(1.0, 0.84, 0.34, 1.0), 0.16 * pulse)
+		VFX_ART.draw_optical_flare(self, Vector2(led_x + led_w * 0.5, led_mid_y - 12.0), Vector2(led_w * 0.92, 16.0), 0.0, Color(1.0, 0.88, 0.38, 1.0), 0.36 * pulse)
 		var font := ThemeDB.fallback_font
 		if font != null:
-			# Recessed dark LED panel spans roughly x = 6%..62% of the sign width (left side)
-			var led_x := SIGN_POS.x + ssz.x * 0.06
-			var led_w := ssz.x * 0.56
-			var led_mid_y := SIGN_POS.y + ssz.y * 0.50
 			draw_string(font, Vector2(led_x, led_mid_y - 2.0), "KHO LƯU TRỮ", HORIZONTAL_ALIGNMENT_CENTER, led_w, 15, Color(1.0, 0.86, 0.32, 0.96 * pulse))
 			draw_string(font, Vector2(led_x, led_mid_y + 16.0), "LỐI VÀO →", HORIZONTAL_ALIGNMENT_CENTER, led_w, 11, Color(0.45, 0.92, 1.0, 0.92))
 

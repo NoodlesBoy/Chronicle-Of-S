@@ -6,6 +6,9 @@ const PICKUP_SHOWCASE := preload("res://scenes/ui/hud/item_pickup_showcase.gd")
 const KCC_PORTRAIT: Texture2D = preload("res://assets/characters/npc_kien/kien_portrait.png")
 const CHIP_TEX_PATH := "res://assets/items/galaxy_s1_memory_chip.png"
 const PICKUP_META := "hanoi_r02_memory_chip_collected"
+const PARTICLES := preload("res://scenes/vfx/particles/particle_factory.gd")
+const VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
+const SETTLE_LIFE := 0.66
 
 @export var pickup_meta_key: String = PICKUP_META
 @export var item_texture_path: String = CHIP_TEX_PATH
@@ -22,6 +25,13 @@ var _collected: bool = false
 var _time: float = 0.0
 var _redraw_accum: float = 0.0
 var _base_y: float = 0.0
+var _archive_glow: Texture2D
+var _reflection_point := Vector2.ZERO
+var _reflection_deck_width := 0.0
+var _reflection_strength := 0.0
+var _settle_age := -1.0
+var _pickup_height := 0.0
+var _observer: Node2D
 
 func _ready() -> void:
 	collision_layer = 0
@@ -41,6 +51,7 @@ func _ready() -> void:
 		shape.radius = 28.0
 		col.shape = shape
 		add_child(col)
+		_setup_archive_reflection()
 
 	_sprite = get_node_or_null("PreviewSprite") as Sprite2D
 	if _sprite == null:
@@ -58,12 +69,21 @@ func _ready() -> void:
 	queue_redraw()
 
 func _process(dt: float) -> void:
-	if _collected:
-		set_process(false)
+	if Engine.is_editor_hint() or (_archive_glow != null and get_tree().paused):
 		return
-	if Engine.is_editor_hint():
+	if _collected:
+		if _archive_glow != null:
+			if _settle_age >= 0.0:
+				_settle_age += dt
+				if _settle_age >= SETTLE_LIFE:
+					queue_free()
+				queue_redraw()
+		else:
+			set_process(false)
 		return
 	_time += dt
+	if _archive_glow != null:
+		_update_archive_reflection(dt)
 	if is_instance_valid(_sprite):
 		_sprite.position.y = sin(_time * 3.2) * 5.0
 	_redraw_accum += dt
@@ -71,40 +91,102 @@ func _process(dt: float) -> void:
 		_redraw_accum = 0.0
 		queue_redraw()
 
+func _setup_archive_reflection() -> void:
+	var hall := get_parent()
+	var room := hall.get_parent()
+	if name != &"Secret_MemoryChip" or pickup_meta_key != PICKUP_META or room == null:
+		return
+	if not ("room_id" in room and room.room_id == "Hanoi_R02_Secret"):
+		return
+	var bay := hall.get_node_or_null("Secret_HighPlatform_Chest") as Node2D
+	if is_instance_valid(bay):
+		var deck_size: Vector2 = bay.get("size")
+		var platform_top := bay.to_global(Vector2.UP * deck_size.y * 0.5)
+		_reflection_point = Vector2(0.0, to_local(platform_top).y - 7.0)
+		_reflection_deck_width = deck_size.x
+		_archive_glow = PARTICLES.soft_texture()
+
+
+func _update_archive_reflection(delta: float) -> void:
+	if not is_instance_valid(_observer):
+		_observer = get_tree().get_first_node_in_group("player") as Node2D
+	var target := 0.0
+	if is_instance_valid(_observer) and not _observer.get("is_dead"):
+		var feet := _observer.global_position + Vector2.DOWN * 55.0
+		target = 1.0 - smoothstep(70.0, 330.0, feet.distance_to(global_position))
+	_reflection_strength = move_toward(_reflection_strength, target, delta * 2.8)
+
+
+func _draw_archive_reflection() -> void:
+	if _collected:
+		var age := maxf(_settle_age, 0.0)
+		var landing := smoothstep(0.0, 0.24, age)
+		var point := Vector2(_reflection_point.x, lerpf(_pickup_height, _reflection_point.y, landing))
+		var intensity := 1.0 - smoothstep(0.25, SETTLE_LIFE, age)
+		_draw_reflected_light(point, lerpf(34.0, 158.0, landing), intensity)
+	elif _reflection_strength > 0.0:
+		var intensity := _reflection_strength * (0.85 + 0.15 * sin(_time * 3.2))
+		# The large authored phone covers the center while it hovers over the deck.
+		for side in [-1.0, 1.0]:
+			var edge := _reflection_point + Vector2(side * _reflection_deck_width * 0.437, 0.0)
+			_draw_reflected_light(edge, _reflection_deck_width * 0.13, intensity)
+
+
+func _draw_reflected_light(point: Vector2, width: float, intensity: float) -> void:
+	var tint := Color("#dbaefb")
+	var pool := Vector2(width, 28.0)
+	draw_texture_rect(_archive_glow, Rect2(point - pool * 0.5, pool), false, Color(tint, intensity * 0.62))
+	for i in range(3):
+		var offset := float(i) * 3.0 - 3.0
+		var glint := point + Vector2(sin(_time * 2.3 + float(i)) * 5.0, offset)
+		var span := width * (0.39 - float(i) * 0.065)
+		draw_polyline_colors(PackedVector2Array([glint - Vector2(span, 0), glint,
+			glint + Vector2(span, 0)]), PackedColorArray([Color(tint, 0.0),
+			Color("#f3dbff", intensity * 0.72), Color(tint, 0.0)]), 1.7, true)
+
+
 func _draw() -> void:
+	if _archive_glow != null:
+		_draw_archive_reflection()
+		return
 	if _collected:
 		return
 	var cy := sin(_time * 3.2) * 5.0
 	var center := Vector2(0.0, cy)
 	if golden_aura:
-		var pulse_g := 0.78 + 0.22 * sin(_time * 4.6)
-		var px_scale := 2.0
-		draw_circle(center, 34.0 * px_scale * pulse_g, Color(1.0, 0.82, 0.16, 0.10))
-		draw_circle(center, 24.0 * px_scale * pulse_g, Color(1.0, 0.88, 0.24, 0.18))
-		draw_circle(center, 15.0 * px_scale * pulse_g, Color(1.0, 0.95, 0.48, 0.28))
+		var pulse_g := 0.80 + 0.20 * sin(_time * 4.4)
+		VFX_ART.draw_soft_light(self, center, Vector2(148.0, 148.0) * pulse_g, Color(1.0, 0.84, 0.24), 0.42)
+		VFX_ART.draw_optical_flare(self, center, Vector2(124.0, 48.0) * pulse_g, 0.0, Color(1.0, 0.92, 0.48), 0.62)
 		for w_idx in range(2):
-			var phase := fmod(_time * 0.85 + float(w_idx) * 0.5, 1.0)
-			var ring_r := lerpf(10.0, 32.0, phase) * px_scale
-			var ring_a := (1.0 - phase) * 0.65
-			draw_arc(center, ring_r, 0.0, TAU, 24, Color(1.0, 0.88, 0.25, ring_a), 1.8)
-		for i in range(8):
-			var ang := _time * 1.4 + float(i) * TAU / 8.0
-			var rad := (13.0 + 4.5 * sin(_time * 2.6 + float(i) * 1.3)) * px_scale
-			var sp := center + Vector2(cos(ang), sin(ang) * 0.85) * rad
-			var p_sz := px_scale * (1.2 if i % 2 == 0 else 0.9)
-			var p_col := Color(1.0, 0.94, 0.38, 0.92) if i % 2 == 0 else Color(0.32, 0.96, 1.0, 0.88)
-			draw_rect(Rect2((sp - Vector2.ONE * p_sz * 0.5).snapped(Vector2.ONE * (px_scale * 0.5)), Vector2.ONE * p_sz), p_col, true)
+			var phase := fmod(_time * 0.78 + float(w_idx) * 0.5, 1.0)
+			var ring_r := lerpf(16.0, 56.0, phase)
+			VFX_ART.draw_emp_ring(self, center, ring_r, _time * 1.1 + float(w_idx), Color(1.0, 0.88, 0.34), (1.0 - phase) * 0.58)
+		for i in range(6):
+			var ang := _time * 1.4 + float(i) * TAU / 6.0
+			var rad := 26.0 + 7.0 * sin(_time * 2.6 + float(i) * 1.3)
+			var sp := center + Vector2(cos(ang), sin(ang) * 0.82) * rad
+			var p_col := Color(1.0, 0.94, 0.42) if i % 2 == 0 else Color(0.42, 0.96, 1.0)
+			VFX_ART.draw_optical_flare(self, sp, Vector2(14.0, 9.0), ang, p_col, 0.82)
 	else:
-		var pulse := 0.55 + 0.35 * sin(_time * 4.0)
-		draw_circle(center, 22.0, Color(0.28, 0.88, 1.0, 0.16 * pulse))
-		draw_arc(center, 24.0, 0.0, TAU, 28, Color(0.35, 0.95, 1.0, 0.55 * pulse), 1.8, true)
+		var pulse := 0.72 + 0.28 * sin(_time * 4.0)
+		VFX_ART.draw_soft_light(self, center, Vector2(104.0, 104.0) * pulse, Color(0.32, 0.90, 1.0), 0.38)
+		VFX_ART.draw_optical_flare(self, center, Vector2(88.0, 32.0) * pulse, 0.0, Color(0.55, 0.96, 1.0), 0.58)
+		VFX_ART.draw_emp_ring(self, center, 24.0 * pulse, _time * 1.4, Color(0.38, 0.95, 1.0), 0.55)
 
 func _on_body_entered(body: Node2D) -> void:
 	if _collected or not body.is_in_group("player"):
 		return
 	_collected = true
 	set_deferred("monitoring", false)
-	visible = false
+	if _archive_glow != null:
+		if is_instance_valid(_sprite):
+			_pickup_height = _sprite.position.y
+			_sprite.hide()
+		if body.has_signal("respawned"):
+			body.connect("respawned", queue_free, CONNECT_ONE_SHOT)
+		queue_redraw()
+	else:
+		visible = false
 
 	var gm := get_node_or_null("/root/GameManager")
 	if gm != null:
@@ -145,7 +227,7 @@ func _on_body_entered(body: Node2D) -> void:
 			item_tex,
 			func():
 				if kcc_followup_lines.is_empty():
-					queue_free()
+					_pickup_display_finished()
 					return
 				var kcc_box := DIALOGUE_BOX_SCRIPT.new()
 				get_tree().root.add_child(kcc_box)
@@ -155,7 +237,7 @@ func _on_body_entered(body: Node2D) -> void:
 					KCC_PORTRAIT,
 					body
 				)
-				kcc_box.closed.connect(queue_free, CONNECT_ONE_SHOT),
+				kcc_box.closed.connect(_pickup_display_finished, CONNECT_ONE_SHOT),
 			null,
 			"",
 			evo_tex
@@ -169,4 +251,12 @@ func _on_body_entered(body: Node2D) -> void:
 			item_tex,
 			body
 		)
-		box.closed.connect(queue_free, CONNECT_ONE_SHOT)
+		box.closed.connect(_pickup_display_finished, CONNECT_ONE_SHOT)
+
+
+func _pickup_display_finished() -> void:
+	if _archive_glow == null:
+		queue_free()
+		return
+	_settle_age = 0.0
+	queue_redraw()

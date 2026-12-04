@@ -9,6 +9,9 @@ const VIOLET := Color("#b0a1ff")
 const GOLD := Color("#edb97e")
 const PINK := Color("#df88b9")
 const MAX_VISIBLE := 9
+const STABLE_LIGHTS := 7
+const SHAFT_SECTION := 145.0
+const SHAFT_PULSE_TIME := 0.67
 enum Detail { BUS, CANOPY, DECK, PANEL, STRIP, SHAFT }
 
 # Each room assigns a palette and effect anchors to its existing geometry.
@@ -104,15 +107,25 @@ const ROOMS := {
 	},
 }
 
-static var _shared_add_mat: CanvasItemMaterial = null
-
 var clock := 0.0
 var entries: Array[Dictionary] = []
 var rendered_count := 0
 var _budget_clock := 0.0
 var _glow: Texture2D
 var _painting: ShaderMaterial
-var _is_web := OS.has_feature("web")
+var _room: Node
+var _room_id := ""
+var _actor: Node2D
+var _focus_nodes: Array[Node] = []
+var _ladder: Node2D
+var _shaft_prev := INF
+var _shaft_origin := Vector2.ZERO
+var _shaft_dir := 0.0
+var _shaft_age := SHAFT_PULSE_TIME
+var _opening_center := Vector2.ZERO
+var _opening_progress := -1.0
+var _ambience_gain := 1.0
+var _visible_lights: Array[Dictionary] = []
 
 static func room_key(id: String) -> String:
 	match id:
@@ -126,22 +139,43 @@ func _ready() -> void:
 	z_index = -1
 	texture_filter = TEXTURE_FILTER_LINEAR
 	_glow = PARTICLES.soft_texture()
-	if _shared_add_mat == null:
-		_shared_add_mat = CanvasItemMaterial.new()
-		_shared_add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-		_shared_add_mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
-	material = _shared_add_mat
+	var ink := CanvasItemMaterial.new()
+	ink.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	ink.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	material = ink
 
 
-func bind_room(room: Node, id: String) -> void:
+func bind_room(room: Node, id: String, actor: Node2D = null) -> void:
 	entries.clear()
+	_visible_lights.clear()
+	_focus_nodes.clear()
+	_room = room
+	_room_id = room_key(id)
+	_actor = actor
+	_ladder = room.find_child("MainLadder", true, false) as Node2D if _room_id == "Hanoi_R06" else null
+	_shaft_prev = INF
+	_shaft_age = SHAFT_PULSE_TIME
+	_opening_progress = -1.0
+	_ambience_gain = 1.0
+	match _room_id:
+		"Hanoi_R03":
+			var gate := room.find_child("R03_LockedGate_ToR04", true, false)
+			if gate != null: _focus_nodes.append(gate)
+		"Hanoi_R05":
+			var boss := room.find_child("NeoHornetBoss", true, false)
+			if boss != null: _focus_nodes.append(boss)
+		"Hanoi_MiniBoss1":
+			var drones := room.get_node_or_null("Drones")
+			if drones != null:
+				_focus_nodes.assign(drones.get_children())
 	var data: Dictionary = ROOMS.get(room_key(id), {})
 	if data.is_empty():
 		return
-	var plate := room.get_node_or_null("LabPanorama/FoundryPainting") as Sprite2D
-	if plate != null and plate.material is ShaderMaterial and plate.material.shader == GRADE:
-		_painting = plate.material
-		_update_painting()
+	if is_instance_valid(_ladder) and is_instance_valid(_actor) and _actor.has_signal("respawned"):
+		if not _actor.is_connected("respawned", _reset_shaft_passage):
+			_actor.connect("respawned", _reset_shaft_passage)
+	_bind_painting()
+	_update_painting()
 	var tint: Color = data.color
 	for key in ["floor", "ceiling"]:
 		for node_name in data.get(key, []):
@@ -191,69 +225,191 @@ func _add_surface_bands(node: Node2D, overhead: bool, tint: Color) -> void:
 func _add_detail(node: Node2D, kind: int, offset: Vector2, size: Vector2, tint: Color) -> void:
 	var seed := int(String(node.name).hash() % 170) + entries.size() * 19
 	entries.append({"source": weakref(node), "kind": kind, "offset": offset, "size": size, "tint": tint,
-		"seed": float(seed) * 0.173})
+		"seed": float(seed) * 0.173, "fade": 0.0, "selected": false})
+
+
+func set_opening_wave(center: Vector2, progress: float) -> void:
+	if _room_id != "Hanoi_R01":
+		return
+	_opening_center = center
+	_opening_progress = progress if progress < 1.59 else -1.0
+	_update_painting()
+	queue_redraw()
 
 
 func _process(dt: float) -> void:
 	clock += dt * STYLE.atmosphere_speed
+	_advance_shaft(dt)
 	_budget_clock += dt
-	if _budget_clock >= (0.10 if _is_web else 0.033):
+	if _budget_clock >= (0.05 if OS.has_feature("web") else 0.033):
+		var target := 0.44 if _foreground_has_priority() else 1.0
+		var rate := 10.0 if target < _ambience_gain else 2.8
+		_ambience_gain = move_toward(_ambience_gain, target, _budget_clock * rate)
+		_update_visible_lights(_budget_clock)
 		_budget_clock = 0.0
 		_update_painting()
 		queue_redraw()
 
 
+func _foreground_has_priority() -> bool:
+	if not is_instance_valid(_room):
+		return false
+	if _room_id == "Hanoi_R03_HTC":
+		return bool(_room.get("_boss_active")) and int(_room.get("_stage")) in [1, 2]
+	for node in _focus_nodes:
+		if not is_instance_valid(node):
+			continue
+		match _room_id:
+			"Hanoi_R03":
+				if int(node.get("_anim_state")) in [1, 2]: return true
+			"Hanoi_R05":
+				var neo := node as NeoHornetBoss
+				if neo != null and neo.ai_enabled and neo.state in [neo.State.THROW_WINDUP,
+					neo.State.THROW_OUT, neo.State.THROW_RETURN, neo.State.STORM_WINDUP,
+					neo.State.STORM_ACTIVE, neo.State.GROUND_DASH_WINDUP, neo.State.AIR_DIVE_HOVER]:
+					return true
+			"Hanoi_MiniBoss1":
+				if int(node.get("state")) in [1, 2]: return true
+	return false
+
+
+func _reset_shaft_passage() -> void:
+	_shaft_prev = INF
+	_shaft_age = SHAFT_PULSE_TIME
+
+
+func _advance_shaft(dt: float) -> void:
+	_shaft_age = minf(_shaft_age + dt, SHAFT_PULSE_TIME)
+	if not is_instance_valid(_ladder) or not is_instance_valid(_actor):
+		return
+	var in_shaft := _ladder.to_local(_actor.global_position)
+	var half: float = float(_ladder.get("height")) * 0.5
+	if absf(in_shaft.x) > 94.0 or absf(in_shaft.y) > half + 6.0 or bool(_actor.get("is_dead")):
+		_shaft_prev = INF
+		return
+	var previous := _shaft_prev
+	_shaft_prev = in_shaft.y
+	if is_inf(previous) or absf(in_shaft.y - previous) > SHAFT_SECTION * 0.75:
+		return
+	if floori((previous + half) / SHAFT_SECTION) != floori((in_shaft.y + half) / SHAFT_SECTION):
+		_shaft_dir = signf(in_shaft.y - previous)
+		_shaft_origin = to_local(_ladder.to_global(Vector2(0.0, in_shaft.y)))
+		_shaft_age = 0.0
+
+
+func _draw_shaft_passage() -> void:
+	if _shaft_age >= SHAFT_PULSE_TIME:
+		return
+	var progress := _shaft_age / SHAFT_PULSE_TIME
+	var opacity := (1.0 - smoothstep(0.25, 1.0, progress)) * STYLE.cyber_detail_gain
+	var tint := MINT if _shaft_dir < 0.0 else VIOLET
+	for side in [-1.0, 1.0]:
+		var center := _shaft_origin + Vector2(side * 214.0, _shaft_dir * 108.0 * progress)
+		_spill(center, Vector2(54.0, 74.0), tint, opacity * 0.55)
+		for index in 3:
+			var head := center - Vector2(0.0, _shaft_dir * index * 18.0)
+			var tail := head - Vector2(0.0, _shaft_dir * 18.0)
+			draw_polyline_colors(PackedVector2Array([tail, tail.lerp(head, 0.67), head]),
+				PackedColorArray([Color(tint, 0.0), Color(tint, opacity * 0.78),
+				Color(tint.lightened(0.48), opacity * (1.0 - index * 0.22))]), 2.6, true)
+
+
+func _bind_painting() -> void:
+	if not is_instance_valid(_room):
+		return
+	var panorama := _room.get_node_or_null("LabPanorama")
+	if panorama == null:
+		return
+	var plate := panorama.get_node_or_null("FoundryPainting") as Sprite2D
+	if plate == null:
+		plate = panorama.get_node_or_null("BrightLabPainting") as Sprite2D
+	if is_instance_valid(plate) and plate.material is ShaderMaterial:
+		var ink := plate.material as ShaderMaterial
+		if ink.shader != null and ink.shader.resource_path == GRADE.resource_path:
+			_painting = ink
+
+
 func _update_painting() -> void:
+	if _painting == null:
+		_bind_painting()
 	if _painting != null:
-		_painting.set_shader_parameter("lab_activity", STYLE.cyber_detail_gain if STYLE.atmosphere_enabled else 0.0)
+		_painting.set_shader_parameter("lab_activity", STYLE.cyber_detail_gain * _ambience_gain if STYLE.atmosphere_enabled else 0.0)
 		_painting.set_shader_parameter("lab_clock", clock)
+		_painting.set_shader_parameter("opening_center", _opening_center)
+		_painting.set_shader_parameter("opening_progress", _opening_progress)
 
 
 func _exit_tree() -> void:
 	if _painting != null:
 		_painting.set_shader_parameter("lab_activity", 0.0)
+		_painting.set_shader_parameter("opening_progress", -1.0)
+
+
+func _update_visible_lights(dt: float) -> void:
+	var view := (get_global_transform_with_canvas().affine_inverse() * get_viewport_rect()).grow(72.0)
+	var cam := view.get_center()
+	var candidates: Array[Dictionary] = []
+	for cue in entries:
+		var was_selected: bool = cue.selected
+		cue.selected = false
+		var anchor := cue.source.get_ref() as Node2D
+		if not is_instance_valid(anchor) or not anchor.is_visible_in_tree():
+			cue.fade = 0.0
+			continue
+		if (cue.kind == Detail.STRIP and anchor is Area2D and not anchor.monitoring) or (
+				cue.kind == Detail.PANEL and "_activated" in anchor and bool(anchor.get("_activated"))):
+			cue.fade = 0.0
+			continue
+		var origin := to_local(anchor.to_global(cue.offset))
+		var size: Vector2 = cue.size
+		if view.intersects(Rect2(origin - size, size * 2.0)):
+			var distance := origin.distance_squared_to(cam)
+			candidates.append({"cue": cue, "at": origin, "distance": distance * (0.83 if was_selected else 1.0)})
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.distance < b.distance)
+	for index in mini(candidates.size(), STABLE_LIGHTS):
+		candidates[index].cue.selected = true
+	for cue in entries:
+		cue.fade = move_toward(float(cue.fade), 1.0 if cue.selected else 0.0, dt * 4.6)
+	_visible_lights.clear()
+	for item in candidates:
+		if item.cue.selected and item.cue.fade > 0.001:
+			_visible_lights.append(item)
+	for item in candidates:
+		if _visible_lights.size() >= MAX_VISIBLE:
+			break
+		if not item.cue.selected and item.cue.fade > 0.001:
+			_visible_lights.append(item)
 
 
 func _draw() -> void:
 	rendered_count = 0
 	if not STYLE.atmosphere_enabled or STYLE.cyber_detail_gain <= 0.0:
 		return
-	var view := get_global_transform_with_canvas().affine_inverse() * get_viewport_rect()
-	var view_center := view.get_center()
-	var cap := 5 if _is_web else MAX_VISIBLE
-	var top_items: Array[Dictionary] = []
-	for cue in entries:
-		var anchor := cue.source.get_ref() as Node2D
-		if not is_instance_valid(anchor) or not anchor.is_visible_in_tree():
-			continue
-		if cue.kind == Detail.STRIP and anchor is Area2D and not anchor.monitoring:
-			continue
-		if cue.kind == Detail.PANEL and "_activated" in anchor and bool(anchor.get("_activated")):
-			continue
-		var origin := to_local(anchor.to_global(cue.offset))
-		var size: Vector2 = cue.size
-		if view.intersects(Rect2(origin - size, size * 2.0)):
-			var d := origin.distance_squared_to(view_center)
-			var inserted := false
-			for j in range(top_items.size()):
-				if d < top_items[j].distance:
-					top_items.insert(j, {"cue": cue, "at": origin, "distance": d})
-					inserted = true
-					break
-			if not inserted and top_items.size() < cap:
-				top_items.append({"cue": cue, "at": origin, "distance": d})
-			elif top_items.size() > cap:
-				top_items.pop_back()
-	for item in top_items:
+	for item in _visible_lights:
 		_draw_detail(item.cue, item.at)
 		rendered_count += 1
+	_draw_shaft_passage()
+
+
+func _wake_light(at: Vector2, delay: float) -> float:
+	if _opening_progress < 0.0:
+		return 0.0
+	var viewport_size := get_viewport_rect().size
+	var canvas_pos := get_global_transform_with_canvas() * at
+	var progress := _opening_progress - delay
+	var distance := canvas_pos.distance_to(_opening_center * viewport_size) / viewport_size.x
+	return smoothstep(distance, distance + 0.03, progress) * (1.0 - smoothstep(distance + 0.045, distance + 0.14, progress))
 
 
 func _draw_detail(cue: Dictionary, at: Vector2) -> void:
 	var tint: Color = cue.tint
 	var span: Vector2 = cue.size
 	var time: float = clock + cue.seed
-	var gain: float = STYLE.cyber_detail_gain
+	var wake := _wake_light(at, fposmod(float(cue.seed), 0.075))
+	var gain: float = STYLE.cyber_detail_gain * float(cue.fade) * _ambience_gain
+	gain = minf(1.0, gain * (1.0 + wake * 0.80))
+	if wake > 0.0:
+		_spill(at, span * Vector2(1.27, 1.25), tint, gain * wake * 0.56)
 	match cue.kind:
 		Detail.BUS, Detail.DECK:
 			_draw_conduit(at, span, tint, time, gain, cue.kind == Detail.DECK)

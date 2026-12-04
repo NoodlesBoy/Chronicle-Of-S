@@ -5,6 +5,7 @@ extends Area2D
 const STAND_STILL_REQUIRED: float = 3.0
 const HEAL_COOLDOWN_DURATION: float = 30.0
 const SAM_HEAL_VFX = preload("res://systems/progression/sam_heal_vfx.gd")
+const VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
 
 @export var cooldown_duration: float = 30.0
 @export var stand_still_duration: float = 3.0
@@ -202,16 +203,18 @@ func _draw() -> void:
 	draw_colored_polygon(lu_poly, fluid_col)
 	draw_polyline(lu_poly, active_col, 3.0)
 
-	# 3. Bong bóng năng lượng nổi lên bên trong dung dịch Lu
-	var num_bubbles := 8
-	for b in range(num_bubbles):
-		var by := fposmod(float(b) * 32.0 - _pulse_time * 48.0, 210.0) - 105.0
-		var norm_y := (by + 105.0) / 210.0
-		var max_bx := 40.0 + sin(norm_y * PI) * 30.0
-		var bx := sin(_pulse_time * 2.2 + float(b) * 1.7) * (max_bx * 0.75)
-		var b_size := 3.0 + float(b % 3) * 1.5
-		var b_col := Color(0.65, 1.0, 0.85, 0.65) if _cooldown_left <= 0.0 else Color(1.0, 0.75, 0.45, 0.45)
-		draw_circle(Vector2(bx, by), b_size, b_col)
+	# 3. Hào quang sinh học nano + các hạt ánh sáng chữa lành nổi lên bên trong Lu (thay bong bóng draw_circle cũ)
+	var vat_glow_col := Color(0.28, 0.98, 0.76) if _cooldown_left <= 0.0 else Color(1.0, 0.62, 0.24)
+	VFX_ART.draw_soft_light(self, Vector2(0.0, 0.0), Vector2(178.0, 240.0) * (0.92 + 0.08 * pulse), vat_glow_col, 0.34 if is_instance_valid(_player_inside) else 0.22)
+	VFX_ART.draw_optical_flare(self, Vector2(0.0, 108.0), Vector2(180.0, 32.0), 0.0, vat_glow_col.lightened(0.25), 0.45 * pulse)
+	var mote_count := 9
+	for b in range(mote_count):
+		var by := fposmod(float(b) * 28.0 - _pulse_time * 42.0, 200.0) - 100.0
+		var norm_y := (by + 100.0) / 200.0
+		var max_bx := 36.0 + sin(norm_y * PI) * 28.0
+		var bx := sin(_pulse_time * 2.0 + float(b) * 1.7) * (max_bx * 0.72)
+		var m_a := sin(norm_y * PI) * (0.85 if _cooldown_left <= 0.0 else 0.45)
+		VFX_ART.draw_optical_flare(self, Vector2(bx, by), Vector2(14.0, 10.0), 0.0, vat_glow_col.lightened(0.35), m_a)
 
 	# 4. Các đai nẹp kim loại bo quanh Lu (Reinforcing Metallic Hoops)
 	var hoops: Array[float] = [-60.0, 5.0, 75.0]
@@ -240,14 +243,16 @@ func _draw() -> void:
 	draw_colored_polygon(lid_pts, Color(0.14, 0.20, 0.28, 0.98))
 	draw_polyline(lid_pts, active_col, 2.5)
 
-	# Đồng hồ đo năng lượng hồi phục ở tâm Lu
+	# Đồng hồ đo năng lượng & vòng cộng hưởng hồi phục ở tâm Lu
 	var meter_center := Vector2(0.0, 8.0)
 	if _cooldown_left > 0.0:
 		var cd_ratio := clampf(1.0 - (_cooldown_left / maxf(1.0, cooldown_duration)), 0.0, 1.0)
 		draw_arc(meter_center, 38.0, -PI * 0.5, -PI * 0.5 + TAU * cd_ratio, 36, cd_col, 4.0, true)
 	elif _stand_still_time > 0.02:
 		var ratio := clampf(_stand_still_time / maxf(0.1, stand_still_duration), 0.0, 1.0)
-		draw_arc(meter_center, 44.0, -PI * 0.5, -PI * 0.5 + TAU * ratio, 40, Color(0.4, 1.0, 0.8, 0.98), 5.5, true)
+		VFX_ART.draw_emp_ring(self, meter_center, lerpf(56.0, 26.0, ratio), _pulse_time * 3.5, Color(0.38, 1.0, 0.78), 0.55 + ratio * 0.40)
+		VFX_ART.draw_parry_star(self, meter_center, lerpf(32.0, 74.0, ratio), _pulse_time * 2.0, Color(0.88, 1.0, 0.82), 0.45 + ratio * 0.48)
+		draw_arc(meter_center, 44.0, -PI * 0.5, -PI * 0.5 + TAU * ratio, 40, Color(0.4, 1.0, 0.8, 0.98), 4.5, true)
 		draw_circle(meter_center, 28.0 * ratio, Color(0.35, 1.0, 0.75, 0.35))
 	else:
 		draw_arc(meter_center, 34.0, 0.0, TAU, 32, Color(ready_col.r, ready_col.g, ready_col.b, 0.35 * pulse), 2.0, true)

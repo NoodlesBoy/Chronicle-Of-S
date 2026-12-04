@@ -1,6 +1,8 @@
 @tool
 extends Area2D
 
+const VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
+
 # Hệ Thống Thang Nâng Tuần Hoàn Nhiều Bậc (Continuous Cyclic Multi-Cabin Elevator System)
 # - Cứ mỗi 2.0 giây lại có 1 bậc thang mới xuất hiện ở đáy và di chuyển đều lên đỉnh.
 # - Nhiều bậc thang cùng vận hành song song trên trục, Sam không bao giờ phải chờ lâu.
@@ -34,6 +36,7 @@ const CABIN_HEIGHT: float = 14.0
 var _cabins: Array[Dictionary] = []
 var _spawn_timer: float = 0.0
 var _time: float = 0.0
+var _motor_sfx_timer: float = 0.0
 var _climber: CharacterBody2D = null
 var _player_ref: Node2D = null
 
@@ -180,6 +183,12 @@ func _physics_process(dt: float) -> void:
 				c["top_stay"] = 1.0
 				body.position = Vector2(0.0, end_y + 6.0)
 				body.constant_linear_velocity = Vector2.ZERO
+				_play_elevator_thud()
+				if _is_sam_nearby() and get_parent() != null:
+					VFX_ART.spawn_spark_burst(get_parent(), global_position + Vector2(0.0, end_y), Vector2.DOWN if move_down else Vector2.UP, 6, Color(0.32, 0.96, 0.88, 1.0), 0.72)
+
+	if any_moving:
+		_play_motor_sound(dt)
 
 func _spawn_new_cabin_at_bottom(spawn_y: float) -> void:
 	# Tìm một cabin không active
@@ -196,6 +205,34 @@ func _spawn_new_cabin_at_bottom(spawn_y: float) -> void:
 			body.constant_linear_velocity = Vector2(0.0, dir_sign * elevator_speed)
 			shape.disabled = false
 			return
+
+func _is_sam_nearby() -> bool:
+	if is_instance_valid(_climber):
+		return true
+	if not is_instance_valid(_player_ref) and is_inside_tree():
+		_player_ref = get_tree().get_first_node_in_group("player") as Node2D
+	if is_instance_valid(_player_ref):
+		var d := absf(_player_ref.global_position.x - global_position.x)
+		var dy := absf(_player_ref.global_position.y - global_position.y)
+		return d <= 200.0 and dy <= (height * 0.5 + 80.0)
+	return false
+
+func _play_motor_sound(dt: float) -> void:
+	_motor_sfx_timer -= dt
+	if _motor_sfx_timer <= 0.0:
+		_motor_sfx_timer = 0.65
+		if not _is_sam_nearby():
+			return
+		var gm := get_node_or_null("/root/GameManager")
+		if gm != null and gm.has_method("play_sfx"):
+			gm.call("play_sfx", "elevator_motor", 0.01)
+
+func _play_elevator_thud() -> void:
+	if not _is_sam_nearby():
+		return
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null and gm.has_method("play_sfx"):
+		gm.call("play_sfx", "elevator_thud", 0.01)
 
 func _draw() -> void:
 	var half_h := height * 0.5
@@ -216,30 +253,30 @@ func _draw() -> void:
 	draw_line(Vector2(-half_w, -half_h), Vector2(-half_w, half_h), cyan, 2.2)
 	draw_line(Vector2(half_w, -half_h), Vector2(half_w, half_h), cyan, 2.2)
 
-	# 3. Cuộn cảm từ tính & mũi tên chỉ hướng chuyển động tuần hoàn
-	var step := 56.0
+	# 3. Cuộn cảm từ tính & luồng năng lượng nâng/hạ tuần hoàn (Mag-Lev Energy Pulses)
+	var step := 68.0
 	var count := maxi(2, int(floor(height / step)))
-	var scroll_ofs := fmod(_time * 75.0, step)
+	var scroll_ofs := fmod(_time * 88.0, step)
+	var flow_tint := emerald if active else cyan
 	for i in range(count + 1):
 		var y := -half_h + float(i) * step
 		if y <= half_h:
 			draw_rect(Rect2(-half_w - 2.0, y - 3.0, 6.0, 6.0), cyan, true)
 			draw_rect(Rect2(half_w - 4.0, y - 3.0, 6.0, 6.0), cyan, true)
-			draw_line(Vector2(-half_w + 4.0, y), Vector2(half_w - 4.0, y), Color(0.18, 0.55, 0.78, 0.22), 1.0)
+			draw_line(Vector2(-half_w + 4.0, y), Vector2(half_w - 4.0, y), Color(0.18, 0.55, 0.78, 0.18), 1.0)
 		var cy: float = (-half_h + float(i) * step + scroll_ofs) if move_down else (half_h - float(i) * step - scroll_ofs)
-		if cy > -half_h + 18.0 and cy < half_h - 18.0:
-			var chev_col := emerald if active else Color(0.25, 0.85, 1.0, 0.38 * pulse)
-			if move_down:
-				draw_line(Vector2(-10.0, cy - 5.0), Vector2(0.0, cy + 4.0), chev_col, 2.0, true)
-				draw_line(Vector2(0.0, cy + 4.0), Vector2(10.0, cy - 5.0), chev_col, 2.0, true)
-			else:
-				draw_line(Vector2(-10.0, cy + 5.0), Vector2(0.0, cy - 4.0), chev_col, 2.0, true)
-				draw_line(Vector2(0.0, cy - 4.0), Vector2(10.0, cy + 5.0), chev_col, 2.0, true)
+		if cy > -half_h + 24.0 and cy < half_h - 24.0:
+			var seg_end := cy + (26.0 if move_down else -26.0)
+			var flow_a := (0.62 if active else 0.36) * pulse
+			VFX_ART.draw_energy_beam(self, Vector2(0.0, cy), Vector2(0.0, seg_end), 18.0, flow_tint, flow_a)
+			VFX_ART.draw_optical_flare(self, Vector2(0.0, seg_end), Vector2(30.0, 10.0), 0.0, flow_tint, flow_a * 0.78)
 
-	# 4. Đầu chụp đỉnh và chân thang máy
+	# 4. Đầu chụp đỉnh và chân thang máy + đèn flare tiếp nhận
 	for term_y in [-half_h, half_h - 12.0]:
 		draw_rect(Rect2(-half_w - 8.0, term_y, shaft_w + 16.0, 12.0), Color(0.08, 0.16, 0.26, 0.98), true)
 		draw_rect(Rect2(-half_w - 8.0, term_y, shaft_w + 16.0, 12.0), cyan, false, 1.8)
+		VFX_ART.draw_energy_beam(self, Vector2(-half_w, term_y + 6.0), Vector2(half_w, term_y + 6.0), 8.0, flow_tint, 0.52 * pulse)
+		VFX_ART.draw_optical_flare(self, Vector2(0.0, term_y + 6.0), Vector2(88.0, 18.0), 0.0, flow_tint, 0.62 * pulse)
 
 	# 5. Vẽ TẤT CẢ các bậc thang Cabin đang active trên trục thang
 	for c in _cabins:
@@ -250,22 +287,21 @@ func _draw() -> void:
 		var base_col: Color = emerald if active else cyan
 		var cab_col := Color(base_col.r, base_col.g, base_col.b, base_col.a * a)
 
-		# Kính chắn và lan can bảo vệ
+		# Kính chắn và lan can bảo vệ + hào quang dịu
+		VFX_ART.draw_soft_light(self, Vector2(0.0, cab_y - 12.0), Vector2(shaft_w * 1.4, 72.0), base_col, (0.24 if active else 0.14) * a * pulse)
 		draw_rect(Rect2(-half_w + 4.0, cab_y - 40.0, shaft_w - 8.0, 40.0), Color(cab_col.r, cab_col.g, cab_col.b, 0.12 * a), true)
 		draw_rect(Rect2(-half_w + 4.0, cab_y - 40.0, shaft_w - 8.0, 40.0), Color(cab_col.r, cab_col.g, cab_col.b, 0.55 * a), false, 1.5)
 		draw_rect(Rect2(-half_w + 4.0, cab_y - 20.0, 4.0, 20.0), cab_col, true)
 		draw_rect(Rect2(half_w - 8.0, cab_y - 20.0, 4.0, 20.0), cab_col, true)
 
-		# Sàn đệm từ tính nặng
+		# Sàn đệm từ tính nặng + lõi quang học
 		draw_rect(Rect2(-half_w - 2.0, cab_y, shaft_w + 4.0, 12.0), Color(0.07, 0.15, 0.24, 0.98 * a), true)
 		draw_rect(Rect2(-half_w - 2.0, cab_y, shaft_w + 4.0, 12.0), cab_col, false, 2.2)
-		draw_line(Vector2(-half_w + 6.0, cab_y + 6.0), Vector2(half_w - 6.0, cab_y + 6.0), Color(1.0, 1.0, 1.0, 0.85 * a), 2.2)
+		VFX_ART.draw_energy_beam(self, Vector2(-half_w + 4.0, cab_y + 6.0), Vector2(half_w - 4.0, cab_y + 6.0), 8.0, Color(0.82, 1.0, 1.0, 1.0), 0.80 * a)
 
-		# Luồng phản lực nâng đỡ levitation bên dưới mỗi bậc thang
-		var thrust_h: float = (14.0 + 4.0 * pulse) * a
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(-20.0, cab_y + 12.0),
-			Vector2(20.0, cab_y + 12.0),
-			Vector2(10.0, cab_y + 12.0 + thrust_h),
-			Vector2(-10.0, cab_y + 12.0 + thrust_h)
-		]), Color(cab_col.r, cab_col.g, cab_col.b, 0.38 * a))
+		# Cặp luồng phản lực từ tính levitation dưới gầm cabin (thay hình thang phẳng cũ)
+		var thrust_h: float = (24.0 + 7.0 * pulse) * a
+		for jet_x in [-18.0, 18.0]:
+			var noz := Vector2(jet_x, cab_y + 12.0)
+			VFX_ART.draw_energy_beam(self, noz, noz + Vector2(0.0, thrust_h), 16.0, base_col, (0.68 if active else 0.48) * a)
+			VFX_ART.draw_optical_flare(self, noz, Vector2(30.0, 10.0), 0.0, base_col, (0.78 if active else 0.54) * a)

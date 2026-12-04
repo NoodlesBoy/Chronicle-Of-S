@@ -35,6 +35,7 @@
     "vfx_world_polish_test",
     "enemy_combat_vfx_test",
     "boss_attack_vfx_test",
-    "boss_contact_polish_test"
+    "boss_contact_polish_test",
+    "map1_ultra_vfx_test"
   ]
 }

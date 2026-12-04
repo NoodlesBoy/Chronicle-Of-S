@@ -9,6 +9,7 @@ var direction := Vector2.RIGHT
 var variant := "boss"
 const BOSS_ART := preload("res://scenes/vfx/boss_contact_art.gd")
 const WORLD_PROFILE := preload("res://assets/vfx/world/polished_world.tres")
+const ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
 static var _shared_add_mat: CanvasItemMaterial
 static var _self_script: Script
 var attack_step := 1
@@ -92,18 +93,9 @@ func _draw() -> void:
 	var fade := 1.0-smoothstep(0.12,1.0,t)
 	if kind == "door":
 		var half := extent*0.5
-		var spread := sin(t*PI)*7.0
-		var corner := minf(22.0,extent.y*0.12)
-		for x in [-1.0,1.0]:
-			for y in [-1.0,1.0]:
-				var at := Vector2(x*(half.x+spread),y*half.y)
-				_line(at,at+Vector2(-x*10.0,0),fade*0.75)
-				_line(at,at+Vector2(0,-y*corner),fade*0.75)
-		_line(Vector2(0,-half.y),Vector2(0,half.y),exp(-t*18.0)*0.35)
-		for i in 6:
-			var side := -1.0 if i%2 == 0 else 1.0
-			var at := Vector2(side*(half.x+6.0+t*18.0),((float(i)/5.0)-0.5)*extent.y*0.7-t*9.0)
-			_line(at,at+Vector2(side*(1.0-t)*3.0,-2.0),fade*0.6,0.6)
+		ART.draw_optical_flare(self, Vector2.ZERO, Vector2(extent.x * 2.2, extent.y * 1.15), PI * 0.5, tint, fade * gain * 0.72)
+		ART.draw_energy_beam(self, Vector2(0.0, -half.y), Vector2(0.0, half.y), 22.0 * (1.0 - t * 0.5), Color(0.75, 0.96, 1.0), exp(-t * 9.0) * gain * 0.9)
+		ART.draw_lightning_arc(self, Vector2(-half.x, -half.y * 0.4), Vector2(half.x, half.y * 0.4), 34.0, tint, fade * gain * 0.68, int(t * 24.0))
 	elif kind == "boss_contact":
 		BOSS_ART.draw_contact(self)
 	elif kind in ["boss_hit", "enemy_hit"]:
@@ -111,49 +103,25 @@ func _draw() -> void:
 	elif kind == "boss_attack":
 		BOSS_ART.draw_weapon(self)
 	elif kind == "enemy_attack":
-		for side in [-1.0, 1.0]:
-			var head: Vector2 = direction*(10.0+t*extent.x*0.45)+direction.orthogonal()*side*7.0
-			_line(head-direction*(1.0-t)*18.0, head, fade*0.75, 1.0)
+		ART.draw_approved_cell(self, Vector2.ZERO, direction, extent.x * (0.95 + t * 0.55), extent.y * 1.15, 0, tint, fade * gain * 0.85)
+		ART.draw_optical_flare(self, direction * 8.0, Vector2(46.0, 22.0), direction.angle(), Color(0.80, 0.97, 1.0), fade * gain * 0.75)
 	elif kind == "enemy_defeat":
 		_draw_shutdown(t, fade)
 	else:
-		var radius := 0.65+t*0.4 if kind == "boss_phase" else 1.0-t*0.55
-		for side in 2:
-			var points := PackedVector2Array()
-			for i in 13:
-				var angle := float(side)*PI-0.65+float(i)/12.0*0.85+t*0.22
-				points.append(Vector2(cos(angle),sin(angle))*extent*radius)
-			draw_polyline(points,Color(tint,fade*gain*0.06),4.0,true)
-			draw_polyline(points,Color(tint,fade*gain*0.8),0.8,true)
-		for i in 5:
-			var seed := fmod(float(i)*0.618034,1.0)
-			var at := Vector2((seed-0.5)*extent.x*1.2,-extent.y*0.15-t*(16.0+seed*22.0))
-			_line(at,at+Vector2(1,-3)*(1.0-t),fade*0.7,0.6)
+		var ring_r := maxf(extent.x, extent.y) * (0.55 + t * 0.55 if kind == "boss_phase" else 0.95 - t * 0.35)
+		ART.draw_emp_ring(self, Vector2.ZERO, ring_r, t * 2.4, tint, fade * gain * 0.88)
+		ART.draw_parry_star(self, Vector2.ZERO, ring_r * 1.8, t * 0.8, Color(0.88, 0.98, 1.0), fade * gain * 0.72)
 
 func _draw_contact(t: float, fade: float) -> void:
-	# Asymmetric contact filaments, with open space across the actor silhouette.
 	var size := minf(extent.x, 75.0) / 28.0
-	for i in 3:
-		var side := -1.0 if i % 2 == 0 else 1.0
-		var axis := direction.rotated(side*(0.45+float(i)*0.55))
-		var at := axis*(5.0+t*8.0)*size
-		var bend := axis.orthogonal()*side*2.1*size
-		var points := PackedVector2Array([at, at+axis*4.0*size+bend, at+axis*7.0*size-bend*0.3, at+axis*11.0*size])
-		draw_polyline(points, Color(tint, fade*gain*0.12), 3.5, true)
-		draw_polyline(points, Color(0.87,0.98,1.0,fade*gain), 0.85, true)
+	ART.draw_muzzle_blast(self, Vector2.ZERO, direction, 54.0 * size * (0.75 + t * 0.45), 42.0 * size, Color(0.88, 0.97, 1.0), fade * gain * 0.92)
+	ART.draw_parry_star(self, Vector2.ZERO, 44.0 * size * (0.8 + t * 0.3), direction.angle() + 0.28, tint.lightened(0.35), fade * gain * 0.82)
 
 func _draw_shutdown(t: float, fade: float) -> void:
 	var size := extent.x/28.0
-	var count := 4 if variant == "scrap_mite" else 5
-	for i in count:
-		var axis := Vector2.from_angle(-2.7+float(i)*0.69)
-		var travel := 12.0+float(i%3)*7.0
-		var at := axis*travel*t*size+Vector2(0,t*t*24.0*size)
-		var edge := Vector2(2.5,0).rotated(t*float(i+2))*(1.0-t*0.6)*size
-		var chip := PackedVector2Array([at-edge,at+edge,at+edge.orthogonal()*0.55])
-		draw_colored_polygon(chip, Color(0.55,0.73,0.8,fade*gain*0.8))
-		if t < 0.45:
-			_line(at,at-axis*(1.0-t)*6.0*size,fade*0.7,0.7)
+	ART.draw_emp_ring(self, Vector2.ZERO, (18.0 + t * 34.0) * size, t * 3.1, Color(0.55, 0.94, 1.0), fade * gain * 0.90)
+	ART.draw_muzzle_blast(self, Vector2.ZERO, Vector2.UP, 48.0 * size * (0.65 + t * 0.5), 44.0 * size, Color(1.0, 0.82, 0.46), (1.0 - t) * gain * 0.85)
+	ART.draw_approved_cell(self, Vector2(0.0, -t * 14.0 * size), Vector2.RIGHT, 52.0 * size * (0.7 + t * 0.5), 38.0 * size, 2, Color(0.75, 0.86, 0.94), fade * gain * 0.65, true)
 
 func upgrade_boss_contact(shape: CollisionShape2D, at: Vector2, aim: Vector2, step: int, role: String) -> void:
 	var profile: Resource = load("res://assets/vfx/world/polished_world.tres")

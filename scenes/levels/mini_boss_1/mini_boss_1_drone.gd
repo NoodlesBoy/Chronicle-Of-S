@@ -2,6 +2,9 @@ extends Node2D
 
 const EnemyHitCooldown = preload("res://scenes/combat/hurtbox/enemy_hit_cooldown.gd")
 
+const PARTICLES := preload("res://scenes/vfx/particles/particle_factory.gd")
+const VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
+
 signal defeated
 
 enum State { PATROL, CHARGE, FIRE, RECOVER, BREAK }
@@ -28,10 +31,23 @@ var _origin: Vector2
 var _patrol_time := 0.0
 var _beam_hit := false
 var _player: CharacterBody2D
+var _beam_vfx: Node2D
+var _discharge := 1.0
+var _discharge_start := Vector2.ZERO
+var _discharge_end := Vector2.ZERO
+@onready var _glow := PARTICLES.soft_texture()
 @onready var _hurtbox: Area2D = get_node_or_null("Hurtbox")
 
 func _ready() -> void:
-	preload("res://scenes/vfx/combat_actor_vfx.gd").attach(self, "drone")
+	var feedback := preload("res://scenes/vfx/combat_actor_vfx.gd").attach(self, "drone")
+	if is_instance_valid(feedback):
+		# The muzzle owns the warning silhouette. Keep the shared release event.
+		feedback.self_modulate.a = 0.0
+	_beam_vfx = Node2D.new()
+	_beam_vfx.name = "BeamVFX"
+	_beam_vfx.z_index = 1
+	_beam_vfx.draw.connect(_draw_beam_vfx)
+	add_child(_beam_vfx)
 	_origin = position
 	_player = get_tree().get_first_node_in_group("player") as CharacterBody2D
 	reset_fight()
@@ -44,6 +60,7 @@ func reset_fight() -> void:
 	direction = -1.0
 	clock = 0.0
 	hit_flash = 0.0
+	_discharge = 1.0
 	_patrol_time = 0.0
 	position = _patrol_position()
 	reset_physics_interpolation()
@@ -55,16 +72,22 @@ func reset_fight() -> void:
 func deactivate_defeated() -> void:
 	EnemyHitCooldown.clear(self)
 	health = 0
+	_discharge = 1.0
 	visible = false
 	set_physics_process(false)
 	if is_instance_valid(_hurtbox):
 		_hurtbox.set_deferred("monitorable", false)
-	queue_redraw()
+	_beam_vfx.queue_redraw()
 
 func _set_state(next: State, seconds: float) -> void:
+	if next == State.RECOVER and state == State.FIRE:
+		_discharge_start = _beam_start()
+		_discharge_end = _beam_end()
+		_discharge = 0.0
 	state = next
 	time = 0.0
 	duration = seconds
+	_beam_vfx.queue_redraw()
 
 func head_y() -> float:
 	return _contact_bounds().position.y
@@ -113,8 +136,10 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player") as CharacterBody2D
 	if not is_instance_valid(_player) or _player.is_dead:
+		_beam_vfx.queue_redraw()
 		return
 	clock += delta
+	_discharge = minf(1.0, _discharge + delta / 0.23)
 	time = minf(time + delta, duration)
 	hit_flash = maxf(0.0, hit_flash - delta)
 	if health > 0:
@@ -132,7 +157,8 @@ func _physics_process(delta: float) -> void:
 		State.RECOVER:
 			if time >= duration:
 				_set_state(State.PATROL, 1.0)
-	queue_redraw()
+	if state != State.PATROL:
+		_beam_vfx.queue_redraw()
 
 func _patrol_position() -> Vector2:
 	var angle := _patrol_time * TAU / patrol_period + patrol_phase
@@ -161,29 +187,57 @@ func _check_beam() -> void:
 	var player_center := to_local(shape.global_position) + position
 	if beam.intersects(Rect2(player_center - half_size, half_size * 2.0)):
 		_beam_hit = true
-		_player.take_damage(1, global_position)
+		if _player.has_signal("impact_feedback"):
+			_player.take_damage(1, global_position, true, &"energy")
+		else:
+			_player.take_damage(1, global_position)
 
-func _draw() -> void:
+func _draw_beam_vfx() -> void:
+	if health <= 0 or not is_instance_valid(_player) or _player.is_dead:
+		return
+	if state == State.RECOVER and _discharge < 1.0:
+		var tail := 1.0 - smoothstep(0.0, 0.78, _discharge)
+		var from := _discharge_start - position
+		var to := _discharge_end - position
+		VFX_ART.draw_lightning_arc(_beam_vfx, from, to, 26.0, accent.lightened(0.25), tail * 0.62, int(_discharge * 28.0), true)
+		VFX_ART.draw_energy_beam(_beam_vfx, from, to, 8.0 * tail, accent, tail * 0.35)
+		return
 	if state != State.CHARGE and state != State.FIRE:
 		return
 	var start := _beam_start() - position
 	var end := _beam_end() - position
 	var ratio := time / duration
 	if state == State.CHARGE:
-		var warning := Color(accent, 0.24 + ratio * 0.59)
-		draw_dashed_line(start, end, warning, 1.4, 13.0, true, true)
-		draw_arc(start, lerpf(16.0, 7.0, ratio), -PI * 0.5,
-			-PI * 0.5 + TAU * ratio, 32, Color("#ffe8fc"), 1.6, true)
-		draw_circle(start, 2.0 + ratio * 2.0, warning, true, -1, true)
+		_draw_muzzle_warning(start, end, ratio)
 		return
-	var fade := 1.0 - smoothstep(0.38, 1.0, ratio) * 0.85
-	draw_line(start, end, Color(accent, 0.16 * fade), 17.0, true)
-	draw_line(start, end, Color("#e86aff", 0.58 * fade), BEAM_HALF_HEIGHT * 2.0, true)
-	draw_line(start, end, Color("#fff4ff", fade), 2.0, true)
-	for i in range(8):
-		var offset := fposmod(i * 0.125 + ratio * 0.36, 1.0)
-		var glint := start.lerp(end, offset)
-		var hue := accent.lerp(Color("#d4fff8"), 0.55)
-		draw_line(glint - Vector2(direction * 11.0, 0), glint, Color(hue, fade), 4.0, true)
-	draw_arc(start, 7.0 + 9.0 * ratio, 0, TAU, 32, Color(accent, fade), 1.8, true)
-	draw_circle(start, 3.5, Color("#fff4ff", fade), true, -1, true)
+	var flare := 1.0 - smoothstep(0.05, 0.78, ratio)
+	var mid := (start + end) * 0.5
+	var length := start.distance_to(end)
+	var dir := start.direction_to(end)
+	_draw_glow(mid, Vector2(length * 1.18, 46.0), 0.28 + flare * 0.34)
+	VFX_ART.draw_energy_beam(_beam_vfx, start, end, 28.0, accent, 0.45 + 0.28 * flare)
+	VFX_ART.draw_energy_beam(_beam_vfx, start, end, BEAM_HALF_HEIGHT * 2.6, accent.lightened(0.32), 0.92)
+	VFX_ART.draw_energy_beam(_beam_vfx, start, end, 6.0, Color("#fff8ff"), 0.96)
+	VFX_ART.draw_painted_bolt(_beam_vfx, start, end, 24.0, accent.lightened(0.45), 0.48 + flare * 0.35, int(clock * 30.0) % 2 == 0)
+	VFX_ART.draw_muzzle_blast(_beam_vfx, start, dir, 62.0, 48.0, accent.lightened(0.38), 0.72 + flare * 0.25)
+	VFX_ART.draw_muzzle_blast(_beam_vfx, end, -dir, 58.0, 52.0, accent.lightened(0.42), 0.68 + flare * 0.28)
+	VFX_ART.draw_optical_flare(_beam_vfx, end, Vector2(96.0, 48.0), PI * 0.5, accent.lightened(0.35), 0.55 + flare * 0.38)
+
+
+func _draw_glow(center: Vector2, extent: Vector2, power: float) -> void:
+	_beam_vfx.draw_texture_rect(_glow, Rect2(center - extent * 0.5, extent), false, Color(accent, power))
+
+
+func _draw_muzzle_warning(start: Vector2, end: Vector2, ratio: float) -> void:
+	var imminent := smoothstep(0.58, 1.0, ratio)
+	var tone := accent.lerp(Color("#fff4ff"), 0.74 * imminent)
+	var axis := start.direction_to(end)
+	var span := start.distance_to(end)
+	_draw_glow(start, Vector2(54.0 + imminent * 26.0, 40.0), 0.22 + imminent * 0.68)
+	VFX_ART.draw_energy_beam(_beam_vfx, start, end, 4.5 + imminent * 4.0, tone, 0.22 + ratio * 0.36)
+	VFX_ART.draw_parry_star(_beam_vfx, start, lerpf(28.0, 54.0, ratio), ratio * 1.4, tone, 0.45 + imminent * 0.52)
+	var run := minf(span, 180.0)
+	for index in range(2):
+		var phase := fposmod(ratio * (1.7 + ratio * 1.1) + float(index) * 0.5, 1.0)
+		var pkt_pt := start + axis * lerpf(16.0, run, phase)
+		VFX_ART.draw_optical_flare(_beam_vfx, pkt_pt, Vector2(36.0, 14.0), axis.angle(), tone, (1.0 - phase) * (0.45 + imminent * 0.45))

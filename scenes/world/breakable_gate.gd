@@ -34,6 +34,12 @@ extends StaticBody2D
 			_refresh_geometry()
 
 @export var reward_gold: int = 0
+@export var painted_break_art := false:
+	set(value):
+		painted_break_art = value
+		if is_node_ready():
+			_refresh_geometry()
+
 
 @export var fill_color := Color(0.29, 0.21, 0.15, 1.0):
 	set(value):
@@ -48,6 +54,8 @@ extends StaticBody2D
 			_refresh_geometry()
 
 const DEFAULT_GATE_TEX := preload("res://assets/environment/lab_tiles/breakable_gate.png")
+const VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
+const HATCH_ART := preload("res://scenes/vfx/map1_ultra/hatch_art.gd")
 
 @export var gate_texture: Texture2D = DEFAULT_GATE_TEX:
 	set(value):
@@ -79,6 +87,16 @@ func _process(dt: float) -> void:
 			$Visuals.position = Vector2.ZERO
 			$Visuals.modulate = Color.WHITE
 			set_process(false)
+		if painted_break_art:
+			queue_redraw()
+
+func _draw() -> void:
+	if not painted_break_art or broken or not has_node("Visuals"):
+		return
+	var visual_offset: Vector2 = $Visuals.position
+	var strain := 1.0 - float(hits_left) / float(hits_required)
+	var impact := smoothstep(0.0, 0.12, flash_timer)
+	HATCH_ART.draw_armor(self, Rect2(visual_offset - size * 0.5, size), strain, impact)
 
 func _refresh_geometry() -> void:
 	if not has_node("CollisionShape2D") or not has_node("Visuals/Fill"):
@@ -98,6 +116,7 @@ func _refresh_geometry() -> void:
 		half,
 		Vector2(-half.x, half.y)
 	])
+	$Visuals/Fill.visible = not painted_break_art
 	$Visuals/Fill.polygon = rect_poly
 	if gate_texture != null:
 		var tw := float(gate_texture.get_width())
@@ -115,6 +134,7 @@ func _refresh_geometry() -> void:
 		$Visuals/Fill.texture = null
 		$Visuals/Fill.color = fill_color
 	if has_node("Visuals/Border"):
+		$Visuals/Border.visible = not painted_break_art
 		$Visuals/Border.points = PackedVector2Array([
 			-half,
 			Vector2(half.x, -half.y),
@@ -126,6 +146,7 @@ func _refresh_geometry() -> void:
 	if has_node("GateLabel"):
 		$GateLabel.offset_top = -half.y - 36.0
 		$GateLabel.offset_bottom = -half.y - 8.0
+	queue_redraw()
 
 func _update_gate_label() -> void:
 	if not has_node("GateLabel"):
@@ -149,6 +170,10 @@ func receive_hit(_damage: int, _direction: Vector2, _point: Vector2) -> bool:
 		if not allowed:
 			flash_timer = 0.08
 			set_process(true)
+			if get_parent() != null:
+				var deflect_pos := _point if _point != Vector2.ZERO else global_position
+				var deflect_dir := (-_direction).normalized() if _direction.length() > 0.01 else Vector2.UP
+				VFX_ART.spawn_spark_burst(get_parent(), deflect_pos, deflect_dir, 8, Color(0.55, 0.90, 1.0, 1.0), 0.85)
 			var gm := get_node_or_null("/root/GameManager")
 			if gm != null and gm.has_signal("notice"):
 				var side_msg := "phía ĐÔNG (bên phải)" if required_hit_dir_x < 0.0 else "phía TÂY (bên trái)"
@@ -158,9 +183,19 @@ func receive_hit(_damage: int, _direction: Vector2, _point: Vector2) -> bool:
 	flash_timer = 0.12
 	set_process(true)
 	_update_gate_label()
+	var hit_pos := _point if _point != Vector2.ZERO else global_position
+	var burst_dir := _direction.normalized() if _direction.length() > 0.01 else Vector2.UP
 	if hits_left > 0:
+		if get_parent() != null and not painted_break_art:
+			VFX_ART.spawn_spark_burst(get_parent(), hit_pos, burst_dir, 10, Color(1.0, 0.72, 0.28, 1.0), 0.95)
 		return true
 	broken = true
+	if get_parent() != null:
+		if painted_break_art:
+			HATCH_ART.burst(get_parent(), global_position, size, burst_dir, false)
+		else:
+			VFX_ART.spawn_spark_burst(get_parent(), global_position, burst_dir, 18, Color(1.0, 0.78, 0.34, 1.0), 1.35)
+			VFX_ART.spawn_spark_burst(get_parent(), global_position + Vector2(0.0, -size.y * 0.25), Vector2.UP, 10, Color(0.45, 0.95, 1.0, 1.0), 1.05)
 	get_node("/root/GameManager").play_sfx("door_break",0.02,global_position)
 	set_process(false)
 	if reward_gold > 0:

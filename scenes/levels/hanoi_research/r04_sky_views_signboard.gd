@@ -1,6 +1,8 @@
 @tool
 extends Node2D
 
+const VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
+
 ## Bảng Chỉ Dẫn Sky Views ở cuối R04 (R04 Sky Views Directional Signboard)
 ## Gợi ý người chơi đi ra ban công tầng cao để sang Sảnh Thoát R05 (Panoramic Skyline View)
 
@@ -58,13 +60,17 @@ func _draw() -> void:
 	draw_circle(Vector2(0.0, 42.0), 12.0, Color(0.10, 0.16, 0.22, 0.98))
 	draw_circle(Vector2(0.0, 42.0), 12.0, gold, false, 2.0)
 
-	# 2. Khung Bảng Hologram Chỉ Dẫn (Main Holographic Board)
+	# 2. Khung Bảng Hologram Chỉ Dẫn (Main Holographic Board + Soft Glow & Sweep Flare)
 	var bw: float = 260.0
 	var bh: float = 64.0
 	var bx: float = -bw * 0.5
 	var by: float = -bh - 10.0
+	VFX_ART.draw_soft_light(self, Vector2(0.0, by + bh * 0.5), Vector2(bw * 1.32, bh * 2.1), cyan, 0.24 * pulse)
 	draw_rect(Rect2(bx, by, bw, bh), Color(0.04, 0.12, 0.22, 0.88), true)
 	draw_rect(Rect2(bx, by, bw, bh), cyan, false, 2.0)
+	var scan_x := lerpf(bx + 18.0, bx + bw - 18.0, fposmod(_time * 0.55, 1.0))
+	VFX_ART.draw_optical_flare(self, Vector2(scan_x, by), Vector2(64.0, 14.0), 0.0, cyan, 0.65 * pulse)
+	VFX_ART.draw_optical_flare(self, Vector2(0.0, by + bh), Vector2(140.0, 16.0), 0.0, gold, 0.42 * pulse)
 
 	# Góc viền công nghệ
 	var cw: float = 8.0
@@ -76,6 +82,7 @@ func _draw() -> void:
 	# 3. Mũi tên chỉ hướng sang trái (Pointing ➜ Left to R05)
 	var arrow_x: float = bx + 28.0 - arrow_pulse * 10.0
 	var arrow_y: float = by + bh * 0.5
+	VFX_ART.draw_optical_flare(self, Vector2(arrow_x + 12.0, arrow_y), Vector2(56.0, 26.0), 0.0, gold, 0.68 * pulse)
 	var arr_pts := PackedVector2Array([
 		Vector2(arrow_x, arrow_y),
 		Vector2(arrow_x + 14.0, arrow_y - 10.0),

@@ -1,5 +1,8 @@
 extends Node2D
 
+const VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
+const BEAM_SHADER := preload("res://scenes/vfx/map1_ultra/shaders/plasma_beam.gdshader")
+
 enum State { SCAN, FIRE }
 
 @export_range(0.1, 20.0, 0.1, "suffix:s") var scan_duration := 3.0
@@ -28,6 +31,9 @@ var _base_sprite_pos := Vector2.ZERO
 var _recoil_offset := Vector2.ZERO
 var _recoil_rot := 0.0
 var _had_beam_draw := false
+var _beam_fx_layer: Node2D
+var _beam_quad: ColorRect
+var _beam_mat: ShaderMaterial
 
 
 func _ready() -> void:
@@ -39,6 +45,23 @@ func _ready() -> void:
 	_beam_query.collision_mask = 2
 	_beam_query.collide_with_areas = false
 	_beam_query.collide_with_bodies = true
+
+	_beam_fx_layer = Node2D.new()
+	_beam_fx_layer.name = "TurretPlasmaFX"
+	_beam_fx_layer.z_index = 6
+	_beam_fx_layer.material = VFX_ART.additive_material()
+	_beam_fx_layer.draw.connect(_draw_plasma_accents)
+	add_child(_beam_fx_layer)
+
+	_beam_quad = ColorRect.new()
+	_beam_quad.name = "PlasmaBeamQuad"
+	_beam_quad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_beam_quad.visible = false
+	_beam_mat = ShaderMaterial.new()
+	_beam_mat.shader = BEAM_SHADER
+	_beam_mat.set_shader_parameter("noise_tex", VFX_ART.noise_multi())
+	_beam_quad.material = _beam_mat
+	add_child(_beam_quad)
 
 
 func _physics_process(delta: float) -> void:
@@ -135,13 +158,40 @@ func _damage_player() -> void:
 
 
 func _draw() -> void:
+	if is_instance_valid(_beam_fx_layer):
+		_beam_fx_layer.queue_redraw()
+	if not is_instance_valid(_beam_quad):
+		return
 	if _state != State.FIRE or health <= 0:
+		_beam_quad.visible = false
 		return
 	var start := _muzzle()
-	draw_line(start, _beam_end, Color(1.0, 0.25, 0.02, 0.18), 12.0)
-	draw_line(start, _beam_end, Color(1.0, 0.5, 0.05, 0.9), 5.0)
-	draw_line(start, _beam_end, Color(1.0, 0.96, 0.75), 1.5)
-	draw_circle(start, 4.0, Color(1.0, 0.8, 0.35))
+	var span := _beam_end - start
+	var len := span.length()
+	if len < 2.0:
+		_beam_quad.visible = false
+		return
+	var beam_h := 34.0
+	_beam_quad.visible = true
+	_beam_quad.size = Vector2(len, beam_h)
+	_beam_quad.pivot_offset = Vector2(0.0, beam_h * 0.5)
+	_beam_quad.position = start - Vector2(0.0, beam_h * 0.5)
+	_beam_quad.rotation = span.angle()
+
+
+func _draw_plasma_accents() -> void:
+	if health <= 0:
+		return
+	var start := _muzzle()
+	if _state == State.SCAN:
+		var charge := 1.0 - clampf(_time_left / 0.75, 0.0, 1.0)
+		if charge > 0.02:
+			VFX_ART.draw_optical_flare(_beam_fx_layer, start, Vector2(54.0, 26.0) * (0.6 + charge * 0.7), 0.0, Color(1.0, 0.46, 0.18), charge * 0.85)
+		return
+	var dir := (_beam_end - start).normalized() if _beam_end.distance_squared_to(start) > 1.0 else Vector2(_facing, 0.0)
+	VFX_ART.draw_muzzle_blast(_beam_fx_layer, start, dir, 68.0, 52.0, Color(1.0, 0.86, 0.62), 0.92)
+	VFX_ART.draw_muzzle_blast(_beam_fx_layer, _beam_end, -dir, 58.0, 48.0, Color(1.0, 0.68, 0.34), 0.88)
+	VFX_ART.draw_optical_flare(_beam_fx_layer, _beam_end, Vector2(88.0, 44.0), PI * 0.5, Color(1.0, 0.52, 0.20), 0.75)
 
 
 func receive_hit(damage: int, hit_dir: Vector2, point: Vector2) -> bool:

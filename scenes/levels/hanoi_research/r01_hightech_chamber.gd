@@ -2,14 +2,18 @@
 extends Node2D
 
 ## High-Tech Awakening Chamber at the far right of R01 (x = 6860, y = 1140).
-## Uses a crisp pixel-art stasis pod base sprite with an animated cryo-glass canopy
-## and cyan orb-impact energy pulse during the opening cutscene.
+## Pixel-art stasis pod upgraded with multi-octave volumetric skylight godrays,
+## cryogenic nitrogen vapor venting on canopy release, holographic glass scan,
+## and painted EMP/star-flare soul-orb impact wave.
 
 const CHAMBER_TEXTURE := preload("res://assets/Background/R01/R01_Awakening_Chamber.png")
+const VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
+const GODRAYS_SHADER := preload("res://scenes/vfx/map1_ultra/shaders/volumetric_godrays.gdshader")
 
 @export_range(0.0, 1.0, 0.01) var canopy_open: float = 0.0:
 	set(value):
 		canopy_open = clampf(value, 0.0, 1.0)
+		_sync_vfx_state()
 		queue_redraw()
 		if is_instance_valid(_canopy_overlay):
 			_canopy_overlay.queue_redraw()
@@ -17,6 +21,7 @@ const CHAMBER_TEXTURE := preload("res://assets/Background/R01/R01_Awakening_Cham
 @export_range(0.0, 1.0, 0.01) var energy_pulse: float = 0.0:
 	set(value):
 		energy_pulse = clampf(value, 0.0, 1.0)
+		_sync_vfx_state()
 		queue_redraw()
 		if is_instance_valid(_canopy_overlay):
 			_canopy_overlay.queue_redraw()
@@ -30,6 +35,11 @@ var _time: float = 0.0
 var _redraw_accum: float = 0.0
 var _canopy_overlay: Node2D
 var _pod_sprite: Sprite2D
+var _skylight_mat: ShaderMaterial
+var _cryo_vent: GPUParticles2D
+
+
+const HATCH_ART := preload("res://scenes/vfx/map1_ultra/hatch_art.gd")
 
 
 class _CanopyOverlay extends Node2D:
@@ -48,44 +58,26 @@ class _CanopyOverlay extends Node2D:
 			var top_y: float = -148.0
 			var bot_y: float = top_y + slide_h
 			var fade: float = 1.0 - open_t * 0.85
-			var glass_alpha: float = (0.30 + pulse_t * 0.24) * fade
+			var glass_alpha := (0.79 + pulse_t * 0.15) * fade
+			var cropped_glass := HATCH_ART.CANOPY
+			cropped_glass.size.y *= slide_h / 86.0
+			HATCH_ART.draw_part(self, cropped_glass, Rect2(-86.0, top_y, 172.0, slide_h), Color(1, 1, 1, glass_alpha))
+			VFX_ART.draw_energy_beam(self, Vector2(-84.0, bot_y), Vector2(84.0, bot_y),
+				6.5, Color(0.75, 0.98, 1.0), 0.48 * fade)
 
-			var pts := PackedVector2Array([
-				Vector2(-86.0, bot_y),
-				Vector2(-86.0, top_y + 18.0),
-				Vector2(-70.0, top_y),
-				Vector2(70.0, top_y),
-				Vector2(86.0, top_y + 18.0),
-				Vector2(86.0, bot_y),
-			])
-			draw_colored_polygon(pts, Color(0.28, 0.80, 0.98, glass_alpha))
-
-			# Crisp cyan-white glass rim & lower seal bar
-			var rim_col := Color(0.55, 0.94, 1.0, (0.72 + pulse_t * 0.22) * fade)
-			draw_polyline(pts, rim_col, 2.0, false)
-			draw_line(Vector2(-86.0, bot_y), Vector2(86.0, bot_y), Color(0.84, 0.97, 1.0, 0.82 * fade), 2.5)
-
-			# Diagonal specular glass reflection streaks
-			if slide_h > 30.0:
-				var refl_col := Color(1.0, 1.0, 1.0, (0.24 + pulse_t * 0.22) * fade)
-				draw_line(Vector2(-68.0, top_y + 12.0), Vector2(-34.0, minf(bot_y - 6.0, top_y + 46.0)), refl_col, 4.0)
-				draw_line(Vector2(-52.0, top_y + 10.0), Vector2(-28.0, minf(bot_y - 8.0, top_y + 34.0)), refl_col, 2.0)
-
-			# Subtle cyan holographic scanline sweeping horizontally when sealed
+			# Soft holographic cyan scan beam sweeping horizontally when sealed
 			if open_t < 0.75:
 				var scan_x := sin(time_t * 1.8) * 68.0
-				draw_line(
-					Vector2(scan_x, top_y + 4.0),
-					Vector2(scan_x, bot_y - 2.0),
-					Color(0.45, 0.94, 1.0, (0.30 + pulse_t * 0.35) * (1.0 - open_t)),
-					2.0
-				)
+				VFX_ART.draw_energy_beam(self, Vector2(scan_x, top_y + 4.0), Vector2(scan_x, bot_y - 2.0), 10.0, Color(0.45, 0.95, 1.0), (0.55 + pulse_t * 0.35) * (1.0 - open_t))
+				VFX_ART.draw_optical_flare(self, Vector2(scan_x, (top_y + bot_y) * 0.5), Vector2(42.0, 18.0), PI * 0.5, Color(0.70, 0.98, 1.0), 0.45 * (1.0 - open_t))
 
-		# Impact energy glow wave when the blue orb touches Sam
+		# Painted EMP + star-flare energy wave when the soul orb touches Sam
 		if pulse_t > 0.01:
-			var r := lerpf(18.0, 148.0, 1.0 - pulse_t)
-			draw_arc(Vector2(0.0, -76.0), r, 0.0, TAU, 36, Color(0.28, 0.86, 1.0, pulse_t * 0.72), 3.0)
-			draw_circle(Vector2(0.0, -76.0), 34.0 * pulse_t, Color(0.45, 0.92, 1.0, pulse_t * 0.42))
+			var r := lerpf(24.0, 158.0, 1.0 - pulse_t)
+			var core := Vector2(0.0, -78.0)
+			VFX_ART.draw_emp_ring(self, core, r, (1.0 - pulse_t) * 2.4, Color(0.36, 0.92, 1.0), pulse_t * 0.88)
+			VFX_ART.draw_parry_star(self, core, lerpf(48.0, 132.0, pulse_t), pulse_t * 1.2, Color(0.88, 0.99, 1.0), pulse_t * 0.82)
+			VFX_ART.draw_soft_light(self, core, Vector2(180.0, 180.0) * (0.6 + pulse_t * 0.5), Color(0.32, 0.90, 1.0), pulse_t * 0.48)
 
 
 func _ready() -> void:
@@ -100,12 +92,52 @@ func _ready() -> void:
 		_pod_sprite.position = Vector2(-sz.x * 0.5, -sz.y)
 	add_child(_pod_sprite)
 
+	# Noise-driven volumetric skylight godray shaft (replaces flat trapezoid polygon)
+	if not Engine.is_editor_hint():
+		var skylight := ColorRect.new()
+		skylight.name = "ChamberSkylightGodrays"
+		skylight.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		skylight.position = Vector2(-135.0, -740.0)
+		skylight.size = Vector2(270.0, 620.0)
+		skylight.z_index = 1
+		_skylight_mat = ShaderMaterial.new()
+		_skylight_mat.shader = GODRAYS_SHADER
+		_skylight_mat.set_shader_parameter("noise_tex", VFX_ART.noise_multi())
+		_skylight_mat.set_shader_parameter("ray_tint", Color(0.46, 0.92, 1.0, 1.0))
+		_skylight_mat.set_shader_parameter("slant", 0.0)
+		_skylight_mat.set_shader_parameter("gain", 0.36)
+		skylight.material = _skylight_mat
+		add_child(skylight)
+
+		# Cold nitrogen vapor spilling gently from the cryo stasis pod base
+		_cryo_vent = VFX_ART.create_mist_emitter(
+			18,
+			Vector2(105.0, 14.0),
+			Vector2(-18.0, -8.0),
+			3.4,
+			Color(0.72, 0.95, 1.0, 0.30),
+			Vector2(0.32, 0.62),
+			false
+		)
+		_cryo_vent.name = "ChamberCryoVent"
+		_cryo_vent.position = Vector2(0.0, -14.0)
+		_cryo_vent.z_index = 3
+		add_child(_cryo_vent)
+
 	_canopy_overlay = _CanopyOverlay.new()
 	_canopy_overlay.name = "CanopyOverlay"
 	_canopy_overlay.z_index = 4
 	_canopy_overlay.owner_chamber = self
 	add_child(_canopy_overlay)
+	_sync_vfx_state()
 	queue_redraw()
+
+
+func _sync_vfx_state() -> void:
+	if _skylight_mat != null:
+		_skylight_mat.set_shader_parameter("gain", 0.34 + energy_pulse * 0.42 + (1.0 - canopy_open) * 0.12)
+	if is_instance_valid(_cryo_vent):
+		_cryo_vent.emitting = true
 
 
 func _process(dt: float) -> void:
@@ -127,14 +159,8 @@ func _process(dt: float) -> void:
 func _draw() -> void:
 	var glow_breath := 0.78 + 0.22 * sin(_time * 2.4)
 
-	# 1. Subtle overhead skylight shaft beam coming from ceiling opening (y = -740..-160)
-	var shaft_col := Color(0.42, 0.82, 0.98, 0.08 + energy_pulse * 0.16)
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(-62.0, -740.0),
-		Vector2(62.0, -740.0),
-		Vector2(98.0, -162.0),
-		Vector2(-98.0, -162.0),
-	]), shaft_col)
+	# Soft cyan light spill pooling around the cryo chamber base
+	VFX_ART.draw_optical_flare(self, Vector2(0.0, -6.0), Vector2(310.0, 56.0), 0.0, Color(0.42, 0.92, 1.0), (0.34 + energy_pulse * 0.45) * glow_breath)
 
 	# Sleek white-silver ceiling emitter clamps + twin support cables down to chamber top
 	var clamp_fill := Color(0.86, 0.91, 0.96, 0.98)
@@ -145,14 +171,10 @@ func _draw() -> void:
 		draw_rect(Rect2(cx - 9.0, -744.0, 18.0, 24.0), clamp_rim, false, 1.5)
 		draw_line(Vector2(cx, -720.0), Vector2(cx, -168.0), Color(0.32, 0.54, 0.70, 0.65), 2.5)
 
-	# 2. Subtle floor guide LEDs leading left toward Kien Cun Con
+	# Subtle floor guide LEDs with soft optical glow leading left toward Kien Cun Con
 	if corridor_guides_enabled:
-		var guide_col := Color(0.18, 0.68, 0.92, 0.52 * glow_breath)
 		for step_i in range(1, 5):
 			var gx := -float(step_i) * 320.0
+			var wave := 0.55 + 0.45 * sin(_time * 3.0 + float(step_i) * 0.9)
 			draw_rect(Rect2(gx - 22.0, -3.0, 44.0, 3.0), Color(0.22, 0.52, 0.72, 0.45), true)
-			draw_polyline(PackedVector2Array([
-				Vector2(gx + 6.0, -9.0),
-				Vector2(gx - 6.0, -5.0),
-				Vector2(gx + 6.0, -1.0),
-			]), guide_col, 1.6, true)
+			VFX_ART.draw_optical_flare(self, Vector2(gx, -4.0), Vector2(64.0, 18.0), 0.0, Color(0.32, 0.92, 1.0), 0.42 * wave)

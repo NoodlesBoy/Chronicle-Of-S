@@ -3,43 +3,81 @@
 [ext_resource type="Script" path="res://scenes/progression/upgrades/quiz_panel.gd" id="script"]
 
 [sub_resource type="StyleBoxFlat" id="panel"]
-bg_color = Color(0.035, 0.07, 0.14, 0.98)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.27, 0.79, 0.91, 1)
-shadow_color = Color(0, 0, 0, 0.55)
-shadow_size = 6
-
-[sub_resource type="StyleBoxFlat" id="button"]
-bg_color = Color(0.08, 0.18, 0.29, 1)
-border_width_left = 2
-border_width_bottom = 2
-border_color = Color(0.23, 0.47, 0.63, 1)
-content_margin_left = 10.0
-content_margin_right = 10.0
-content_margin_top = 1.0
-content_margin_bottom = 1.0
-
-[sub_resource type="StyleBoxFlat" id="hover"]
-bg_color = Color(0.13, 0.32, 0.43, 1)
+bg_color = Color(0.028, 0.062, 0.128, 0.94)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(1, 0.83, 0.35, 1)
-content_margin_left = 10.0
-content_margin_right = 10.0
-content_margin_top = 1.0
-content_margin_bottom = 1.0
+border_color = Color(0.28, 0.84, 0.96, 0.92)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+shadow_color = Color(0.0, 0.03, 0.09, 0.72)
+shadow_size = 24
+shadow_offset = Vector2(0, 8)
+
+[sub_resource type="StyleBoxFlat" id="button"]
+bg_color = Color(0.056, 0.132, 0.232, 0.92)
+border_width_left = 2
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.20, 0.50, 0.68, 0.82)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+content_margin_left = 16.0
+content_margin_right = 16.0
+content_margin_top = 12.0
+content_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxFlat" id="hover"]
+bg_color = Color(0.10, 0.25, 0.39, 0.97)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1.0, 0.86, 0.38, 1.0)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+shadow_color = Color(0.28, 0.88, 1.0, 0.28)
+shadow_size = 8
+content_margin_left = 16.0
+content_margin_right = 16.0
+content_margin_top = 12.0
+content_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxFlat" id="disabled"]
+bg_color = Color(0.04, 0.085, 0.15, 0.78)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.16, 0.32, 0.44, 0.55)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+content_margin_left = 16.0
+content_margin_right = 16.0
+content_margin_top = 12.0
+content_margin_bottom = 12.0
 
 [sub_resource type="Theme" id="theme"]
 default_font_size = 20
+Button/colors/font_color = Color(0.90, 0.96, 1.0, 1.0)
+Button/colors/font_hover_color = Color(1.0, 0.98, 0.88, 1.0)
+Button/colors/font_focus_color = Color(1.0, 0.98, 0.88, 1.0)
+Button/colors/font_disabled_color = Color(0.76, 0.86, 0.94, 0.86)
 Button/styles/normal = SubResource("button")
 Button/styles/hover = SubResource("hover")
 Button/styles/focus = SubResource("hover")
 Button/styles/pressed = SubResource("hover")
+Button/styles/disabled = SubResource("disabled")
 
 [node name="QuizPanel" type="CanvasLayer"]
 process_mode = 3
@@ -64,35 +102,44 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="Panel" type="PanelContainer" parent="Shade/Center"]
-custom_minimum_size = Vector2(760, 420)
+custom_minimum_size = Vector2(820, 456)
 layout_mode = 2
 theme = SubResource("theme")
 theme_override_styles/panel = SubResource("panel")
 
 [node name="Margin" type="MarginContainer" parent="Shade/Center/Panel"]
 layout_mode = 2
-theme_override_constants/margin_left = 12
-theme_override_constants/margin_right = 12
-theme_override_constants/margin_top = 6
-theme_override_constants/margin_bottom = 6
+theme_override_constants/margin_left = 30
+theme_override_constants/margin_right = 30
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_bottom = 22
 
 [node name="Content" type="VBoxContainer" parent="Shade/Center/Panel/Margin"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
-theme_override_constants/separation = 2
+theme_override_constants/separation = 14
 
 [node name="Title" type="Label" parent="Shade/Center/Panel/Margin/Content"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.84, 0.36, 1)
+theme_override_colors/font_color = Color(1.0, 0.86, 0.38, 1.0)
+theme_override_colors/font_shadow_color = Color(0.0, 0.06, 0.14, 0.85)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 2
 theme_override_font_sizes/font_size = 24
 text = "NÂNG CẤP / DASH"
+horizontal_alignment = 1
 autowrap_mode = 3
 
 [node name="Question" type="Label" parent="Shade/Center/Panel/Margin/Content"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.93, 0.98, 1.0, 1.0)
+theme_override_colors/font_shadow_color = Color(0.0, 0.05, 0.12, 0.72)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 21
 text = "Câu hỏi trắc nghiệm"
+horizontal_alignment = 1
 autowrap_mode = 3
 
 [node name="Answers" type="GridContainer" parent="Shade/Center/Panel/Margin/Content"]
@@ -100,12 +147,13 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 0
 columns = 2
-theme_override_constants/h_separation = 4
-theme_override_constants/v_separation = 3
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 12
 
 [node name="Feedback" type="Label" parent="Shade/Center/Panel/Margin/Content"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.68, 0.90, 1.0, 1.0)
+theme_override_font_sizes/font_size = 19
 text = "Chọn đáp án để mở khóa kỹ năng."
 autowrap_mode = 3
 horizontal_alignment = 1
@@ -113,12 +161,13 @@ horizontal_alignment = 1
 [node name="Countdown" type="Label" parent="Shade/Center/Panel/Margin/Content"]
 visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(0.55, 0.9, 1, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.55, 0.92, 1.0, 0.92)
+theme_override_font_sizes/font_size = 16
 text = "Có thể đóng menu sau 3 giây"
 horizontal_alignment = 1
 
 [node name="Close" type="Button" parent="Shade/Center/Panel/Margin/Content"]
 layout_mode = 2
-custom_minimum_size = Vector2(0, 44)
+size_flags_horizontal = 4
+custom_minimum_size = Vector2(280, 44)
 text = "ĐÓNG / THỬ LẠI SAU"

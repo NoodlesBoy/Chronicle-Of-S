@@ -4,6 +4,10 @@ extends CharacterBody2D
 const HURTBOX_SCRIPT := preload("res://scenes/combat/hurtbox/hurtbox.gd")
 const TEX_SPEN: Texture2D = preload("res://assets/characters/boss_neo/spen_weapon.png")
 const NEO_PIXELLAB_ROOT := "res://assets/characters/boss_neo/pixellab"
+const STORM_RADIUS := 165.0
+const PARTICLES := preload("res://scenes/vfx/particles/particle_factory.gd")
+const VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
+const PHASE_FLARE_TIME := 0.74
 
 enum State {
 	INACTIVE,
@@ -66,6 +70,9 @@ var _pen_rot: float = 0.0
 var _active_traps: Array[Node2D] = []
 var _afterimages: Array[Dictionary] = []
 var _afterimage_timer: float = 0.0
+var _phase_flare := 0.0
+var _dive_impact := Vector2.ZERO
+var _dive_landed := false
 
 var _visuals: Node2D
 var _anim_sprite: AnimatedSprite2D
@@ -229,6 +236,9 @@ func _face_player() -> void:
 
 func clear_active_hazards() -> void:
 	_pen_active = false
+	_afterimages.clear()
+	_phase_flare = 0.0
+	_dive_landed = false
 	for trap in _active_traps:
 		if is_instance_valid(trap):
 			trap.queue_free()
@@ -247,7 +257,10 @@ func receive_hit(damage: int, hit_dir: Vector2, point: Vector2) -> bool:
 		_enter_state(State.GROUND_DASH_ACTIVE)
 		return true
 
+	var previous_phase := current_phase
 	health = maxi(0, health - damage)
+	if health > 0 and previous_phase != current_phase:
+		_phase_flare = PHASE_FLARE_TIME
 	_hit_flash_timer = 0.12
 	_stagger_damage_accum += damage
 
@@ -270,6 +283,7 @@ func _physics_process(dt: float) -> void:
 	_contact_cooldown = maxf(0.0, _contact_cooldown - dt)
 	_attack_hit_cooldown = maxf(0.0, _attack_hit_cooldown - dt)
 	_hit_flash_timer = maxf(0.0, _hit_flash_timer - dt)
+	_phase_flare = maxf(0.0, _phase_flare - dt)
 
 	# Decay afterimages
 	for i in range(_afterimages.size() - 1, -1, -1):
@@ -449,6 +463,9 @@ func _physics_process(dt: float) -> void:
 
 func _enter_state(new_state: State) -> void:
 	state = new_state
+	_dive_landed = new_state == State.AIR_DIVE_LAND and absf(global_position.y - floor_y) < 40.0
+	if _dive_landed:
+		_dive_impact = Vector2(global_position.x, floor_y)
 	var p2 := _is_phase2()
 	match new_state:
 		State.IDLE_RECOVER:
@@ -647,19 +664,30 @@ func _check_storm_hit() -> void:
 		return
 	var boss_center := global_position + Vector2(0.0, -52.0)
 	var p_center := p.global_position + Vector2(0.0, 24.0)
-	if p_center.distance_to(boss_center) <= 165.0 and p.has_method("take_damage"):
+	if p_center.distance_to(boss_center) <= STORM_RADIUS and p.has_method("take_damage"):
 		_attack_hit_cooldown = 0.50
 		p.call("take_damage", 1, boss_center, true)
 
 func _spawn_afterimage(dt: float, col: Color) -> void:
 	_afterimage_timer -= dt
-	if _afterimage_timer <= 0.0:
-		_afterimage_timer = 0.045
-		_afterimages.append({
-			"pos": global_position + Vector2(0.0, -52.0),
-			"life": 0.18,
-			"col": col
-		})
+	if _afterimage_timer > 0.0 or not is_instance_valid(_anim_sprite):
+		return
+	var sprite := _anim_sprite
+	var frame := sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
+	if frame == null:
+		return
+	_afterimage_timer = 0.045
+	var extent := frame.get_size()
+	var offset := sprite.offset - extent * 0.5 if sprite.centered else sprite.offset
+	var mirror := Vector2(-1.0 if facing < 0.0 else 1.0, -1.0 if sprite.flip_v else 1.0)
+	_afterimages.append({
+		"pose": sprite.global_transform.scaled_local(mirror),
+		"frame": frame,
+		"rect": Rect2(offset, extent),
+		"life": 0.18,
+		"col": col
+	})
+
 
 func _spawn_parry_spark(pt: Vector2) -> void:
 	var spark := _HornetParrySpark.new()
@@ -743,66 +771,205 @@ func _update_visuals(dt: float) -> void:
 
 
 class _HornetFXLayer extends Node2D:
+	const THRUST := Color("#76f5fc")
+	const DIVE := Color("#fc879b")
+	const GUARD := Color("#ffd190")
+	@onready var _soft := PARTICLES.soft_texture()
 	var boss: NeoHornetBoss
 
 	func _draw() -> void:
-		if boss == null:
+		if not is_instance_valid(boss) or not boss.ai_enabled or boss.health <= 0:
 			return
-		var t := boss._anim_time
-		var center := Vector2(0.0, -52.0)
-
-		# 1. Dash / Dive Afterimages
+		var space := global_transform.affine_inverse()
 		for img in boss._afterimages:
-			var lpos := to_local(img["pos"] as Vector2)
-			var alpha := clampf(float(img["life"]) / 0.18, 0.0, 1.0)
-			var col: Color = img["col"]
-			draw_circle(lpos, 26.0 * alpha, Color(col.r, col.g, col.b, alpha * 0.4))
+			var pose: Transform2D = img.pose
+			var alpha := clampf(float(img.life) / 0.18, 0.0, 1.0)
+			var tint: Color = img.col
+			draw_set_transform_matrix(space * pose)
+			draw_texture_rect(img.frame, img.rect, false, Color(tint, alpha * alpha * 0.49))
+		draw_set_transform_matrix(Transform2D.IDENTITY)
 
-		# 2. Ground Dash Telegraph
-		if boss.state == NeoHornetBoss.State.GROUND_DASH_WINDUP:
-			var end_pt := Vector2(boss.facing * 420.0, -44.0)
-			draw_line(Vector2(0.0, -44.0), end_pt, Color(0.35, 0.98, 1.0, 0.75), 3.0)
-			draw_circle(end_pt, 6.0, Color(1.0, 1.0, 1.0, 0.85))
-
-		# 3. Aerial Dive Telegraph
-		if boss.state == NeoHornetBoss.State.AIR_DIVE_HOVER:
-			var aim_end := center + boss._move_dir * 460.0
-			draw_line(center, aim_end, Color(1.0, 0.38, 0.48, 0.85), 3.0)
-			draw_circle(aim_end, 7.0, Color(1.0, 0.85, 0.85, 0.9))
-
-		# 4. S Pen Boomerang Throw + Taut Silk Thread
+		var center := Vector2(0.0, -52.0)
+		_draw_phase_light(center)
+		match boss.state:
+			NeoHornetBoss.State.GROUND_DASH_WINDUP:
+				_draw_dash_telegraph(center)
+			NeoHornetBoss.State.GROUND_DASH_ACTIVE:
+				_draw_speed_wake(Vector2(boss.facing, 0.0), center, THRUST)
+			NeoHornetBoss.State.AIR_DIVE_HOVER:
+				_draw_dive_telegraph(center)
+			NeoHornetBoss.State.AIR_DIVE_ACTIVE:
+				_draw_speed_wake(boss._move_dir, center, DIVE)
+			NeoHornetBoss.State.AIR_DIVE_LAND:
+				if boss._dive_landed:
+					_draw_dive_contact()
+			NeoHornetBoss.State.THROW_WINDUP:
+				_draw_pen_charge()
+			NeoHornetBoss.State.COUNTER_STANCE:
+				_draw_counter(center)
+			NeoHornetBoss.State.STORM_WINDUP, NeoHornetBoss.State.STORM_ACTIVE:
+				_draw_storm(center)
 		if boss._pen_active:
-			var hand_local := Vector2(boss.facing * 24.0, -52.0)
-			var pen_local := to_local(boss._pen_pos)
-			draw_line(hand_local, pen_local, Color(0.85, 0.98, 1.0, 0.92), 2.5)
-			draw_circle(pen_local, 20.0, Color(0.35, 0.96, 1.0, 0.32))
-			var dir := (pen_local - hand_local).normalized()
-			if dir.length_squared() < 0.01:
-				dir = Vector2(boss.facing, 0.0)
-			var perp := Vector2(-dir.y, dir.x)
-			var tip := pen_local + dir * 28.0
-			var tail := pen_local - dir * 24.0
-			draw_colored_polygon(PackedVector2Array([tip, pen_local + perp * 7.0, tail, pen_local - perp * 7.0]), Color(0.45, 0.98, 1.0, 0.95))
-			draw_polyline(PackedVector2Array([tip, pen_local + perp * 7.0, tail, pen_local - perp * 7.0, tip]), Color.WHITE, 1.8)
+			_draw_flying_pen()
 
-		# 5. Gossamer Storm (Warning + Active Swirling Silk Sphere)
+
+	func _spill(center: Vector2, size: Vector2, tint: Color, power: float) -> void:
+		draw_texture_rect(_soft, Rect2(center - size * 0.5, size), false, Color(tint, power))
+
+
+	func _draw_phase_light(center: Vector2) -> void:
+		if boss._phase_flare <= 0.0:
+			return
+		var age := 1.0 - boss._phase_flare / PHASE_FLARE_TIME
+		var power := smoothstep(0.0, 0.11, age) * (1.0 - smoothstep(0.20, 1.0, age))
+		var floor_contact := to_local(Vector2(boss.global_position.x, boss.floor_y - 1.0))
+		_spill(center, Vector2(172.0, 138.0), DIVE, power * 0.43)
+		_spill(floor_contact, Vector2(200.0 + age * 273.0, 32.0), DIVE, power * 0.60)
+		for side in [-1.0, 1.0]:
+			var head := floor_contact + Vector2(side * (32.0 + age * 280.0), -1.0)
+			draw_polyline_colors(PackedVector2Array([head - Vector2(side * 50.0, 0.0), head]),
+				PackedColorArray([Color(DIVE, 0.0), Color(DIVE.lightened(0.48), power * 0.78)]), 1.8, true)
+
+
+	func _draw_dash_telegraph(center: Vector2) -> void:
+		var p2 := boss._is_phase2()
+		var ratio := 1.0 - clampf(boss._state_timer / (0.28 if p2 else 0.38), 0.0, 1.0)
+		var distance := (1040.0 if p2 else 920.0) * 0.32
+		var limit := clampf(boss.global_position.x + boss.facing * distance, boss.arena_min_x + 24.0, boss.arena_max_x - 24.0)
+		var tip := Vector2(limit - boss.global_position.x, center.y)
+		var axis := Vector2(boss.facing, 0.0)
+		var pulse := smoothstep(0.0, 0.94, ratio)
+		_spill(center + axis * 23.0, Vector2(92.0, 48.0), THRUST, 0.16 + pulse * 0.54)
+		if (tip - center).dot(axis) < 28.0:
+			return
+		draw_dashed_line(center + axis * 23.0, tip, Color(THRUST, 0.32 + pulse * 0.49), 1.8, 12.0)
+		for i in range(3):
+			var cursor := center.lerp(tip, fposmod(ratio * 1.50 + float(i) * 0.30, 1.0))
+			var tail := cursor - axis * 12.0
+			var chevron := PackedVector2Array([tail - Vector2(0, 6), cursor, tail + Vector2(0, 6)])
+			draw_polyline(chevron, Color(THRUST.lightened(0.6), 0.36 + pulse * 0.47), 1.65, true)
+
+
+	func _draw_dive_telegraph(center: Vector2) -> void:
+		var axis := boss._move_dir
+		var ratio := 1.0 - clampf(boss._state_timer / (0.24 if boss._is_phase2() else 0.34), 0.0, 1.0)
+		var floor_point := to_local(Vector2(boss.global_position.x, boss.floor_y))
+		var length := maxf(0.0, floor_point.y / maxf(0.38, axis.y))
+		var landing_x := clampf(boss.global_position.x + axis.x * length, boss.arena_min_x, boss.arena_max_x)
+		var end := to_local(Vector2(landing_x, boss.floor_y))
+		_spill(end, Vector2(111.0, 27.0), DIVE, 0.20 + ratio * 0.58)
+		draw_dashed_line(center, end + center, Color(DIVE, 0.33 + ratio * 0.44), 1.75, 11.0)
+		draw_line(end + center, end - Vector2(0.0, 4.0), Color(DIVE, ratio * 0.27), 1.0, true)
+		for side in [-1.0, 1.0]:
+			var base := end + Vector2(side * 20.0, -3.0)
+			draw_polyline(PackedVector2Array([base + Vector2(side * 9.0, -8.0), base, base - Vector2(side * 9.0, 0.0)]),
+				Color(DIVE.lightened(0.53), 0.48 + ratio * 0.48), 1.9, true)
+
+
+	func _draw_speed_wake(axis: Vector2, center: Vector2, tint: Color) -> void:
+		var side := axis.orthogonal()
+		_spill(center - axis * 39.0, Vector2(160.0, 53.0), tint, 0.55)
+		for i in range(5):
+			var phase := fposmod(boss._anim_time * (3.8 + i % 3 * 0.4) + float(i) * 0.17, 1.0)
+			var head := center - axis * lerpf(34.0, 148.0, phase) + side * float(i - 2) * 9.0
+			var tail := head - axis * (46.0 - phase * 23.0)
+			draw_polyline_colors(PackedVector2Array([tail, head]),
+				PackedColorArray([Color(tint, 0.0), Color(tint.lightened(0.55), sin(PI * phase) * 0.77)]), 1.85, true)
+
+
+	func _draw_dive_contact() -> void:
+		var duration := 0.18 if boss._is_phase2() else 0.25
+		var age := 1.0 - clampf(boss._state_timer / duration, 0.0, 1.0)
+		var fade := 1.0 - smoothstep(0.05, 1.0, age)
+		var center := to_local(boss._dive_impact) - Vector2(0.0, 2.0)
+		_spill(center, Vector2(124.0 + age * 156.0, 38.0), DIVE, fade * 0.74)
+		VFX_ART.draw_muzzle_blast(self, center, Vector2.UP, 86.0 * (0.7 + age * 0.45), 110.0, DIVE.lightened(0.45), fade * 0.90)
+		VFX_ART.draw_emp_ring(self, center, lerpf(18.0, 68.0, age), age * 2.5, DIVE.lightened(0.32), fade * 0.82)
+		for side in [-1.0, 1.0]:
+			VFX_ART.draw_motion_frame(self, center + Vector2(side * (36.0 + age * 64.0), -10.0), Vector2(side, 0.0), 88.0, 42.0, 0, mini(3, int(age * 4.0)), DIVE.lightened(0.35), fade * 0.76)
+
+
+	func _draw_counter(center: Vector2) -> void:
+		var pulse := sin(PI * clampf(boss._state_timer / 0.55, 0.0, 1.0))
+		var face := Vector2(boss.facing, 0.0)
+		var hand := center + face * 29.0
+		_spill(hand, Vector2(76.0, 108.0), GUARD, 0.28 + pulse * 0.36)
+		VFX_ART.draw_emp_ring(self, hand, 30.0 + pulse * 8.0, boss._anim_time * 3.0, GUARD.lightened(0.35), 0.52 + pulse * 0.42)
+		VFX_ART.draw_parry_star(self, hand + face * 8.0, 48.0 + pulse * 14.0, 0.0, GUARD.lightened(0.55), 0.48 + pulse * 0.46)
+
+
+	func _draw_pen_charge() -> void:
+		var progress := 1.0 - clampf(boss._state_timer / (0.34 if boss._is_phase2() else 0.42), 0.0, 1.0)
+		var axis := Vector2(boss.facing, 0.0)
+		var launch := Vector2(boss.facing * 24.0, -52.0)
+		var art := to_local(boss._pen_holder.to_global(Vector2(0.0, -32.0))) if is_instance_valid(boss._pen_holder) else launch
+		var power := smoothstep(0.05, 0.85, progress)
+		_spill(art, Vector2(68.0, 62.0), THRUST, power * 0.76)
+		var tip := launch + axis * lerpf(42.0, 172.0, progress)
+		VFX_ART.draw_energy_beam(self, launch, tip, 9.0, THRUST.lightened(0.45), power * 0.72)
+		VFX_ART.draw_parry_star(self, art, lerpf(24.0, 56.0, progress), progress * 1.8, THRUST.lightened(0.55), power * 0.88)
+
+
+	func _draw_flying_pen() -> void:
+		var hand := to_local(boss.global_position + Vector2(boss.facing * 24.0, -52.0))
+		var pen := to_local(boss._pen_pos)
+		var recalling := boss.state == NeoHornetBoss.State.THROW_RETURN
+		var parked := boss.state == NeoHornetBoss.State.THROW_PAUSE
+		var origin := to_local(boss._pen_start)
+		var turnaround := to_local(boss._pen_target)
+		var axis := turnaround.direction_to(hand) if recalling else origin.direction_to(turnaround)
+		if axis.is_zero_approx():
+			axis = Vector2(-boss.facing if recalling else boss.facing, 0.0)
+		var tint := Color("#ff9d76") if recalling else Color("#74f4ff")
+		var core := tint.lightened(0.65)
+
+		# Silk-energy tether ribbon between Neo's hand and flying S-Pen
+		VFX_ART.draw_energy_beam(self, hand, pen, 5.5, tint, 0.36)
+		if parked:
+			VFX_ART.draw_emp_ring(self, pen, 24.0, boss._anim_time * 6.0, tint, 0.85)
+			VFX_ART.draw_parry_star(self, pen, 52.0, boss._anim_time * 4.0, core, 0.88)
+			_draw_pen_sprite(pen, tint)
+			return
+
+		var runup := pen.distance_to(turnaround if recalling else origin)
+		var wake := minf(runup, 78.0 if recalling else 96.0)
+		var tip := pen + axis * (22.0 if recalling else 34.0)
+		VFX_ART.draw_approved_cell(self, tip, axis, wake + 36.0, 42.0, 4 if recalling else 5, tint.lightened(0.25), 0.88)
+		VFX_ART.draw_energy_beam(self, pen - axis * wake, tip, 14.0, core, 0.82)
+		_draw_pen_sprite(pen, tint)
+
+
+	func _draw_pen_sprite(pen: Vector2, tint: Color) -> void:
+		var extent := TEX_SPEN.get_size() * (49.0 / TEX_SPEN.get_height())
+		draw_set_transform(pen, boss._pen_rot)
+		draw_texture_rect(TEX_SPEN, Rect2(-extent * 0.5, extent), false, tint.lightened(0.71))
+		draw_set_transform(Vector2.ZERO)
+
+
+	func _draw_storm(center: Vector2) -> void:
+		var radius := NeoHornetBoss.STORM_RADIUS
 		if boss.state == NeoHornetBoss.State.STORM_WINDUP:
-			var pulse := 0.5 + 0.5 * sin(t * 28.0)
-			draw_arc(center, 165.0, 0.0, TAU, 48, Color(0.85, 0.98, 1.0, 0.35 + pulse * 0.45), 2.5, true)
-			draw_circle(center, 165.0, Color(0.35, 0.95, 1.0, 0.08))
-		elif boss.state == NeoHornetBoss.State.STORM_ACTIVE:
-			draw_circle(center, 165.0, Color(0.35, 0.95, 1.0, 0.18))
-			draw_arc(center, 165.0, 0.0, TAU, 48, Color(0.9, 1.0, 1.0, 0.9), 4.0, true)
-			for i in range(12):
-				var ang := t * 14.0 + float(i) * (TAU / 12.0)
-				var p1 := center + Vector2(cos(ang), sin(ang)) * 32.0
-				var p2 := center + Vector2(cos(ang + 1.4), sin(ang + 1.4)) * 162.0
-				draw_line(p1, p2, Color(0.85, 0.98, 1.0, 0.85), 2.2)
+			var duration := 0.38 if boss._is_phase2() else 0.48
+			var charge := clampf(1.0 - boss._state_timer / duration, 0.0, 1.0)
+			var warning := Color("#ffbb85")
+			_spill(center, Vector2(148.0, 120.0), warning, charge * 0.48)
+			VFX_ART.draw_emp_ring(self, center, radius * lerpf(1.04, 0.92, charge), -charge * 2.4, warning, 0.45 + charge * 0.45)
+			VFX_ART.draw_parry_star(self, center, lerpf(38.0, 86.0, charge), charge * 2.2, warning.lightened(0.45), charge * 0.85)
+			return
 
-		# 6. Counter / Parry Stance Barrier
-		if boss.state == NeoHornetBoss.State.COUNTER_STANCE:
-			draw_arc(center, 62.0, -PI * 0.45, PI * 0.45, 24, Color(1.0, 0.88, 0.35, 0.95), 4.0, true)
-			draw_arc(center, 62.0, PI * 0.55, PI * 1.45, 24, Color(1.0, 0.88, 0.35, 0.95), 4.0, true)
+		var hot := Color("#ff638f")
+		var age := 0.56 - boss._state_timer
+		var rise := 1.0 - smoothstep(0.0, 0.14, age)
+		var frame := int(age * 28.0)
+		_spill(center, Vector2(240.0, 210.0), hot, 0.28 + rise * 0.38)
+		# Multi-layered spinning painted shock rings & lightning arcs (replaces raw draw_circle/draw_arc)
+		VFX_ART.draw_emp_ring(self, center, radius * 0.98, age * 9.5, hot, 0.88)
+		VFX_ART.draw_emp_ring(self, center, radius * 0.74, -age * 12.0, Color("#fff1f6"), 0.72 + rise * 0.24)
+		for i in range(4):
+			var ang := age * 11.0 + float(i) * PI * 0.5
+			var p1 := center + Vector2.from_angle(ang) * (radius * 0.88)
+			var p2 := center + Vector2.from_angle(ang + 1.15) * (radius * 0.88)
+			VFX_ART.draw_lightning_arc(self, p1, p2, 30.0, Color("#ffd6e6"), 0.76, frame * 2 + i * 7, true)
 
 
 class _HornetParrySpark extends Node2D:
@@ -811,12 +978,13 @@ class _HornetParrySpark extends Node2D:
 			progress = v
 			queue_redraw()
 	func _draw() -> void:
-		var r := 24.0 + progress * 56.0
-		var a := 1.0 - progress
-		draw_arc(Vector2.ZERO, r, 0.0, TAU, 28, Color(1.0, 0.92, 0.45, a), 4.0, true)
+		var fade := 1.0 - smoothstep(0.06, 1.0, progress)
+		VFX_ART.draw_parry_star(self, Vector2.ZERO, lerpf(42.0, 96.0, progress), 0.18, Color("#fff2cb"), fade * 0.95)
+		VFX_ART.draw_emp_ring(self, Vector2.ZERO, lerpf(12.0, 38.0, progress), progress * 2.6, Color("#ffbf76"), fade * 0.78)
 
 
 class _HornetBarbTrap extends Area2D:
+	@onready var _soft := PARTICLES.soft_texture()
 	var _life: float = 11.0
 	var _hit_cd: float = 0.0
 	var _t: float = 0.0
@@ -851,6 +1019,7 @@ class _HornetBarbTrap extends Area2D:
 	func receive_hit(damage: int, _dir: Vector2, _pt: Vector2) -> bool:
 		if damage <= 0:
 			return false
+		VFX_ART.spawn_spark_burst(get_parent(), global_position, Vector2.UP, 8, Color("#ff9cb0"), 0.75)
 		queue_free()
 		return true
 
@@ -870,11 +1039,10 @@ class _HornetBarbTrap extends Area2D:
 		queue_redraw()
 
 	func _draw() -> void:
-		var pulse := 1.0 + 0.1 * sin(_t * 8.0)
-		draw_circle(Vector2.ZERO, 15.0 * pulse, Color(1.0, 0.25, 0.42, 0.28))
-		draw_arc(Vector2.ZERO, 16.0 * pulse, 0.0, TAU, 20, Color(0.9, 0.98, 1.0, 0.9), 2.2, true)
-		for i in range(6):
-			var ang := _t * 2.5 + float(i) * (TAU / 6.0)
-			var d := Vector2(cos(ang), sin(ang))
-			draw_line(d * 6.0, d * 24.0, Color(1.0, 0.35, 0.5, 0.95), 2.8)
-		draw_circle(Vector2.ZERO, 6.0, Color.WHITE)
+		var pulse := 0.78 + 0.22 * sin(_t * 6.0)
+		var tint := Color("#ff879d")
+		var fade := smoothstep(0.0, 0.40, _life)
+		var size := Vector2(58.0, 54.0)
+		draw_texture_rect(_soft, Rect2(-size * 0.5, size), false, Color(tint, pulse * fade * 0.62))
+		VFX_ART.draw_parry_star(self, Vector2.ZERO, 44.0 * pulse, _t * 1.45, Color("#ffdbe3"), fade * 0.92)
+		VFX_ART.draw_emp_ring(self, Vector2.ZERO, 18.0 * pulse, -_t * 2.1, tint, fade * 0.68)

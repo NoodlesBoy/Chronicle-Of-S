@@ -1,6 +1,8 @@
 @tool
 extends AnimatableBody2D
 
+const VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
+
 @export var size := Vector2(150.0, 24.0):
 	set(value):
 		size = Vector2(maxf(24.0, value.x), maxf(12.0, value.y))
@@ -23,6 +25,7 @@ extends AnimatableBody2D
 @export var drop_through_enabled := true
 
 var _wait_timer := 0.0
+var _fx_time := 0.0
 
 
 func _ready() -> void:
@@ -34,6 +37,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
+	_fx_time += delta
 	if _wait_timer > 0.0:
 		_wait_timer = maxf(0.0, _wait_timer - delta)
 		queue_redraw()
@@ -44,10 +48,14 @@ func _physics_process(delta: float) -> void:
 		global_position.y = min_y
 		dir = 1.0
 		_wait_timer = dwell_time
+		if get_parent() != null:
+			VFX_ART.spawn_spark_burst(get_parent(), global_position + Vector2(0.0, size.y * 0.5), Vector2.DOWN, 6, Color(1.0, 0.82, 0.32, 1.0), 0.72)
 	elif global_position.y >= max_y:
 		global_position.y = max_y
 		dir = -1.0
 		_wait_timer = dwell_time
+		if get_parent() != null:
+			VFX_ART.spawn_spark_burst(get_parent(), global_position + Vector2(0.0, size.y * 0.5), Vector2.UP, 6, Color(0.32, 0.96, 1.0, 1.0), 0.72)
 	queue_redraw()
 
 
@@ -102,14 +110,19 @@ func _draw() -> void:
 	draw_rect(body_rect, Color(0.14, 0.24, 0.34, 0.96), true)
 	draw_rect(body_rect, Color(0.38, 0.76, 0.96, 0.92), false, 2.0)
 
-	# Top neon tread bar
-	draw_line(
-		Vector2(-half.x + 2.0, -half.y + 2.0),
-		Vector2(half.x - 2.0, -half.y + 2.0),
-		Color(0.45, 0.92, 1.0, 0.95),
-		3.0
-	)
+	# Top neon tread bar + volumetric mag-lev thruster glow underneath
+	var pulse := 0.74 + 0.26 * sin(_fx_time * 6.0)
+	var is_dwelling := _wait_timer > 0.0
+	var beacon_col := Color(1.0, 0.78, 0.24, 1.0) if is_dwelling else Color(0.24, 0.94, 1.0, 1.0)
+	VFX_ART.draw_energy_beam(self, Vector2(-half.x + 2.0, -half.y + 2.0), Vector2(half.x - 2.0, -half.y + 2.0), 9.0, beacon_col, 0.72 * pulse)
 
-	# Status beacon in center
-	var beacon_col := Color(1.0, 0.78, 0.24, 0.95) if _wait_timer > 0.0 else Color(0.24, 0.92, 1.0, 0.95)
-	draw_circle(Vector2.ZERO, 4.5, beacon_col)
+	# Anti-gravity magnetic hover jets under both sides of the elevator deck
+	var jet_len := 18.0 if is_dwelling else (30.0 + 6.0 * pulse)
+	for side_x in [-half.x * 0.56, half.x * 0.56]:
+		var nozzle := Vector2(side_x, half.y + 1.0)
+		VFX_ART.draw_energy_beam(self, nozzle, nozzle + Vector2(0.0, jet_len), 20.0, beacon_col, (0.28 if is_dwelling else 0.58) * pulse)
+		VFX_ART.draw_optical_flare(self, nozzle, Vector2(46.0, 12.0), 0.0, beacon_col, (0.42 if is_dwelling else 0.78) * pulse)
+
+	# Status beacon in center (anamorphic flare + bright core)
+	VFX_ART.draw_optical_flare(self, Vector2.ZERO, Vector2(46.0, 14.0), 0.0, beacon_col, 0.85 * pulse)
+	draw_circle(Vector2.ZERO, 3.0, Color(1.0, 0.98, 0.94, 0.95))

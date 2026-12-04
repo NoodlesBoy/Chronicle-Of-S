@@ -1,12 +1,16 @@
 @tool
 extends StaticBody2D
 
+const SURFACE_ART := preload("res://scenes/world/map_material_art.gd")
+
 ## Cổng Khóa Keycard Viện Nghiên Cứu (R03 Keycard Vault Gate)
 ## Hiển thị 3 biểu tượng Pixel Art Keycard (1: Đỏ, 2: Xanh, 3: Vàng).
 ## Người chơi nhặt được Keycard nào thì đúng vị trí Keycard đó trên cổng sẽ sáng rực lên!
 
 const VFX_STYLE := preload("res://assets/vfx/world/polished_world.tres")
 const PARTICLES := preload("res://scenes/vfx/particles/particle_factory.gd")
+const VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
+const CLEARANCE_LIFE := 0.44
 
 const TEX_KEYCARD_RED: Texture2D = preload("res://assets/items/keycards/keycard_red.png")
 const TEX_KEYCARD_BLUE: Texture2D = preload("res://assets/items/keycards/keycard_blue.png")
@@ -37,6 +41,8 @@ var _col_shape: CollisionShape2D = null
 var _player_ref: Node2D = null
 var _idle_poll := 0.0
 var _redraw_accum := 0.0
+var _clearance_age := CLEARANCE_LIFE
+var _r03_feedback := false
 var _socket_flash_at := PackedFloat32Array([-10.0, -10.0, -10.0])
 @onready var _release_glow := PARTICLES.soft_texture()
 
@@ -66,6 +72,9 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		queue_redraw()
 		return
+	var room := get_parent().get_parent()
+	_r03_feedback = name == &"R03_LockedGate_ToR04" and room != null \
+		and "room_id" in room and room.room_id == "Hanoi_R03"
 	var gm := get_node_or_null("/root/GameManager")
 	if gm != null:
 		_sync_collected_keycards()
@@ -130,7 +139,7 @@ func _open_instant() -> void:
 	if is_instance_valid(_col_shape):
 		_col_shape.set_deferred("disabled", true)
 	set_process(false)
-	queue_redraw()
+	queue_redraw.call_deferred()
 
 func _process(dt: float) -> void:
 	_time += dt
@@ -174,6 +183,14 @@ func _process(dt: float) -> void:
 					gm.get("defeated_bosses")[boss_id] = true
 				if gm.has_signal("notice"):
 					gm.emit_signal("notice", "🔓 CỔNG KHÓA ĐÃ XÁC THỰC ĐỦ 3 KEYCARD! Lối lên R04 đã mở!")
+			if _r03_feedback:
+				_clearance_age = 0.0
+			else:
+				set_process(false)
+
+	elif _anim_state == 3 and _passage_is_clear() and not get_tree().paused:
+		_clearance_age = minf(_clearance_age + dt, CLEARANCE_LIFE)
+		if _clearance_age >= CLEARANCE_LIFE:
 			set_process(false)
 
 	queue_redraw()
@@ -225,6 +242,8 @@ func _update_fragments(dt: float) -> void:
 			var idx: int = frag["index"]
 			_socket_docked[idx] = true
 			_socket_flash_at[idx] = _time
+			if get_parent() != null:
+				VFX_ART.spawn_spark_burst(get_parent(), to_global(frag["target"] as Vector2), Vector2.LEFT, 14, frag["color"] as Color, 0.95)
 			if gm != null and gm.has_method("play_sfx"):
 				gm.call("play_sfx", "terminal_activate", 0.04)
 				gm.call("play_sfx", "data_tick", 0.05)
@@ -267,6 +286,43 @@ func _draw_gate_release(half: Vector2, gain: float) -> void:
 				Color(light, alpha * gain * 0.52), 1.2, true)
 
 
+func _passage_is_clear() -> bool:
+	return is_instance_valid(_col_shape) and _col_shape.disabled
+
+
+func _draw_passage_state(half: Vector2) -> void:
+	var floor_y := half.y - 15.0
+	var passable := _passage_is_clear()
+	var outline := Color(0.02, 0.08, 0.13, 0.94)
+	var signal_ink := Color("#c1f1e9") if passable else Color("#dedbe1")
+	# The crossbar stays fixed over the threshold throughout physical door travel.
+	if not passable:
+		var band := Rect2(-half.x - 11.0, floor_y - 7.0, size.x + 22.0, 14.0)
+		draw_rect(band, outline)
+		var end_x := half.x + 7.0
+		draw_line(Vector2(-end_x, floor_y), Vector2(end_x, floor_y), signal_ink, 2.0, true)
+		for i in range(5):
+			var x := lerpf(-half.x, half.x, float(i) / 4.0)
+			draw_line(Vector2(x - 3.0, floor_y + 5.0), Vector2(x + 3.0, floor_y - 5.0),
+				signal_ink, 1.7, true)
+		return
+	# Open brackets flank a directional tread. The shape remains on restored gates.
+	for side in [-1.0, 1.0]:
+		var corner := Vector2(side * (half.x + 7.0), floor_y + 5.0)
+		draw_polyline(PackedVector2Array([corner + Vector2.UP * 16.0, corner,
+			corner - Vector2(side * 11.0, 0)]), signal_ink, 2.1, true)
+	for x in [-12.0, 2.0, 16.0]:
+		draw_polyline(PackedVector2Array([Vector2(x - 4.0, floor_y - 3.0),
+			Vector2(x + 1.0, floor_y + 1.0), Vector2(x - 4.0, floor_y + 5.0)]),
+			Color(signal_ink, 0.76), 1.7, true)
+	if _clearance_age < CLEARANCE_LIFE and VFX_STYLE.door_gain > 0.0:
+		var phase := _clearance_age / CLEARANCE_LIFE
+		var pulse := 1.0 - smoothstep(0.12, 1.0, phase)
+		var spread := Vector2(lerpf(size.x, size.x * 2.25, phase), 23.0)
+		draw_texture_rect(_release_glow, Rect2(Vector2(0, floor_y + 7.0) - spread * 0.5, spread),
+			false, Color(signal_ink, pulse * VFX_STYLE.door_gain * 0.76))
+
+
 func _draw() -> void:
 	var half := size * 0.5
 	var pulse: float = 0.65 + 0.35 * sin(_time * 4.5)
@@ -276,26 +332,22 @@ func _draw() -> void:
 	# 1. Khung cơ khí cố định hai bên (Fixed Left & Right Heavy Pillar Guides)
 	var guide_w: float = 8.0
 	var frame_h: float = size.y + 16.0
-	draw_rect(Rect2(-half.x - guide_w, -half.y - 8.0, guide_w, frame_h), Color(0.08, 0.12, 0.18, 0.98), true)
-	draw_rect(Rect2(-half.x - guide_w, -half.y - 8.0, guide_w, frame_h), cyan, false, 1.5)
-	draw_rect(Rect2(half.x, -half.y - 8.0, guide_w, frame_h), Color(0.08, 0.12, 0.18, 0.98), true)
-	draw_rect(Rect2(half.x, -half.y - 8.0, guide_w, frame_h), cyan, false, 1.5)
+	SURFACE_ART.plate(self, Rect2(-half.x - guide_w, -half.y - 8.0, guide_w, frame_h), Color(0.08, 0.12, 0.18, 0.98))
+	SURFACE_ART.plate(self, Rect2(half.x, -half.y - 8.0, guide_w, frame_h), Color(0.08, 0.12, 0.18, 0.98))
 
 	# Đỉnh trượt thủy lực (Top Hydraulic Box)
-	draw_rect(Rect2(-half.x - guide_w - 4.0, -half.y - 24.0, size.x + guide_w * 2.0 + 8.0, 18.0), Color(0.12, 0.18, 0.28, 0.98), true)
-	draw_rect(Rect2(-half.x - guide_w - 4.0, -half.y - 24.0, size.x + guide_w * 2.0 + 8.0, 18.0), cyan, false, 2.0)
+	SURFACE_ART.plate(self, Rect2(-half.x - guide_w - 4.0, -half.y - 24.0, size.x + guide_w * 2.0 + 8.0, 18.0), Color(0.12, 0.18, 0.28, 0.98))
 
 	# 2. Cánh Cửa Thật Bọc Giáp (Sliding Heavy Armored Vault Door)
 	var door_y: float = -half.y - _slide_offset
 	var door_rect := Rect2(-half.x, door_y, size.x, size.y)
 
-	draw_rect(door_rect, Color(0.07, 0.13, 0.22, 0.98), true)
-	draw_rect(door_rect, Color(0.20, 0.42, 0.60, 0.95), false, 2.0)
+	SURFACE_ART.plate(self, door_rect, Color(0.07, 0.13, 0.22, 0.98))
 
 	# Các nan thép gia cường ngang
 	for i in range(5):
 		var rib_y: float = door_y + 20.0 + float(i) * 44.0
-		draw_line(Vector2(-half.x + 3.0, rib_y), Vector2(half.x - 3.0, rib_y), Color(0.18, 0.30, 0.44, 0.85), 2.0)
+		SURFACE_ART.plate(self, Rect2(-half.x + 3.0, rib_y, size.x - 6.0, 6.0), Color(0.21, 0.28, 0.39))
 
 	# Dải mạch nối dọc 3 khe Keycard
 	draw_line(Vector2(0.0, door_y + 16.0), Vector2(0.0, door_y + size.y - 16.0), Color(0.25, 0.88, 1.0, 0.38 * pulse), 2.5)
@@ -317,27 +369,22 @@ func _draw() -> void:
 		var card_rect := Rect2(-card_w * 0.5, sy - card_h * 0.5, card_w, card_h)
 
 		# Hốc cắm thẻ trên thân cửa
-		draw_rect(slot_rect, Color(0.03, 0.06, 0.11, 0.98), true)
+		SURFACE_ART.plate(self, slot_rect, Color(0.03, 0.06, 0.11, 0.98))
 
 		if is_lit:
-			# Vị trí Keycard đã nhặt: SÁNG RỰC RỠ!
-			draw_circle(Vector2(0.0, sy), 24.0 + pulse * 3.0, Color(card_col.r, card_col.g, card_col.b, 0.28 * pulse))
-			draw_rect(slot_rect.grow(2.0), Color(card_col.r, card_col.g, card_col.b, 0.45 * pulse), false, 2.0)
+			# Vị trí Keycard đã nhặt: Hào quang ánh sáng mềm + vòng EMP xác thực khi vừa gắn thẻ!
+			VFX_ART.draw_soft_light(self, Vector2(0.0, sy), Vector2(88.0, 88.0) * (0.92 + 0.08 * pulse), card_col, 0.42 * pulse)
+			draw_rect(slot_rect.grow(2.0), Color(card_col.r, card_col.g, card_col.b, 0.48 * pulse), false, 2.0)
 			draw_rect(slot_rect, card_col, false, 2.0)
 			if card_tex != null:
 				draw_texture_rect(card_tex, card_rect, false, Color(1.0, 1.0, 1.0, 1.0))
-			# Hai đèn LED báo hiệu bên cạnh khe thẻ đang sáng
-			draw_circle(Vector2(-slot_w * 0.5 - 4.0, sy), 2.5, card_col)
-			draw_circle(Vector2(slot_w * 0.5 + 4.0, sy), 2.5, card_col)
+			VFX_ART.draw_optical_flare(self, Vector2(-slot_w * 0.5 - 4.0, sy), Vector2(18.0, 10.0), PI * 0.5, card_col, 0.85)
+			VFX_ART.draw_optical_flare(self, Vector2(slot_w * 0.5 + 4.0, sy), Vector2(18.0, 10.0), PI * 0.5, card_col, 0.85)
 			if dock_flash > 0.0 and VFX_STYLE.door_gain > 0.0:
-				var glow_extent := Vector2(74.0, 24.0)
-				draw_texture_rect(_release_glow, Rect2(Vector2(0.0, sy) - glow_extent * 0.5, glow_extent),
-					false, Color(card_col, dock_flash * VFX_STYLE.door_gain))
-				var edge := card_col.lerp(Color.WHITE, 0.52)
-				for side in [-1.0, 1.0]:
-					var led := Vector2(side * (slot_w * 0.5 + 4.0), sy)
-					draw_line(led - Vector2(0, 6), led + Vector2(0, 6),
-						Color(edge, dock_flash * VFX_STYLE.door_gain), 1.7, true)
+				var ring_r := lerpf(18.0, 56.0, 1.0 - dock_flash)
+				VFX_ART.draw_emp_ring(self, Vector2(0.0, sy), ring_r, (1.0 - dock_flash) * 2.5, card_col.lightened(0.35), dock_flash * VFX_STYLE.door_gain * 0.92)
+				VFX_ART.draw_parry_star(self, Vector2(0.0, sy), lerpf(42.0, 88.0, 1.0 - dock_flash), 0.15, card_col.lightened(0.55), dock_flash * VFX_STYLE.door_gain * 0.90)
+				VFX_ART.draw_optical_flare(self, Vector2(0.0, sy), Vector2(115.0, 30.0), 0.0, card_col.lightened(0.3), dock_flash * VFX_STYLE.door_gain)
 		else:
 			# Vị trí Keycard chưa nhặt: Tối mờ (Silhouette chờ kích hoạt)
 			var dim_border := Color(card_col.r * 0.55, card_col.g * 0.55, card_col.b * 0.55, 0.48)
@@ -348,6 +395,8 @@ func _draw() -> void:
 	# 4. Vẽ hiệu ứng Keycard bay vào ổ khóa khi Sam tới gần cửa với đủ 3 thẻ
 	if _anim_state == 2 and _slide_offset > 0.0 and VFX_STYLE.door_gain > 0.0:
 		_draw_gate_release(half, VFX_STYLE.door_gain)
+	if _r03_feedback:
+		_draw_passage_state(half)
 	if _anim_state == 1:
 		for frag in _fragments:
 			if frag["docked"]:
@@ -355,8 +404,12 @@ func _draw() -> void:
 			if frag["timer"] < frag["delay"]:
 				continue
 			var cur: Vector2 = frag["current"]
+			var st: Vector2 = frag["start"]
 			var col: Color = frag["color"]
 			var ftex: Texture2D = frag["tex"]
-			draw_circle(cur, 20.0, Color(col.r, col.g, col.b, 0.35))
+			var tail_pt := cur.lerp(st, 0.35)
+			VFX_ART.draw_energy_beam(self, tail_pt, cur, 14.0, col, 0.78)
+			VFX_ART.draw_soft_light(self, cur, Vector2(64.0, 64.0), col, 0.52)
+			VFX_ART.draw_parry_star(self, cur, 48.0, _time * 4.0, col.lightened(0.45), 0.72)
 			if ftex != null:
 				draw_texture_rect(ftex, Rect2(cur.x - 18.0, cur.y - 12.0, 36.0, 24.0), false)

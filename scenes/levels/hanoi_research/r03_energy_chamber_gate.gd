@@ -1,12 +1,19 @@
 @tool
 extends "res://scenes/world/breakable_gate.gd"
 
+const SURFACE_ART := preload("res://scenes/world/map_material_art.gd")
+
 ## Cổng Năng Lượng Buồng Nghiên Cứu (R03 Plasma Energy Chamber Gate)
-## Thiết kế ấn tượng: màng plasma phát sáng liên tục, hồ quang điện giật lóe sáng kích thích người chơi chém phá [J]
+## Nâng cấp: Shader màng chắn plasma nhiễu đa tầng + hồ quang sét 48 frame vẽ tay + tia lửa GPUParticles2D khi chém phá.
+
+const VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
+const SHIELD_SHADER := preload("res://scenes/vfx/map1_ultra/shaders/plasma_barrier_shield.gdshader")
 
 var _anim_time: float = 0.0
-var _spark_lines: Array[PackedVector2Array] = []
-var _spark_regen_timer: float = 0.0
+var _shield_rect: ColorRect
+var _shield_mat: ShaderMaterial
+var _fx_overlay: Node2D
+
 
 func _ready() -> void:
 	super._ready()
@@ -16,30 +23,51 @@ func _ready() -> void:
 			$Visuals/Fill.color = Color(0, 0, 0, 0)
 		if has_node("Visuals/Border"):
 			$Visuals/Border.visible = false
+		_setup_plasma_shader()
+
+
+func _setup_plasma_shader() -> void:
+	var half := size * 0.5
+	var frame_w: float = 7.0
+	var term_h: float = 14.0
+	_shield_rect = ColorRect.new()
+	_shield_rect.name = "PlasmaShieldFX"
+	_shield_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shield_rect.position = Vector2(-half.x + frame_w, -half.y + term_h)
+	_shield_rect.size = Vector2(maxf(8.0, size.x - frame_w * 2.0), maxf(16.0, size.y - term_h * 2.0))
+	_shield_rect.z_index = 2
+	_shield_mat = ShaderMaterial.new()
+	_shield_mat.shader = SHIELD_SHADER
+	_shield_mat.set_shader_parameter("noise_tex", VFX_ART.noise_multi())
+	_shield_mat.set_shader_parameter("shield_color", Color(0.24, 0.96, 1.0, 1.0))
+	_shield_mat.set_shader_parameter("core_color", Color(0.75, 1.0, 0.92, 1.0))
+	_shield_mat.set_shader_parameter("damage_ratio", 0.0)
+	_shield_mat.set_shader_parameter("gain", 1.15)
+	_shield_rect.material = _shield_mat
+	add_child(_shield_rect)
+
+	_fx_overlay = Node2D.new()
+	_fx_overlay.name = "PlasmaArcOverlay"
+	_fx_overlay.z_index = 3
+	_fx_overlay.material = VFX_ART.additive_material()
+	_fx_overlay.draw.connect(_draw_additive_arcs)
+	add_child(_fx_overlay)
+
 
 func _process(dt: float) -> void:
 	super._process(dt)
 	_anim_time += dt
-	_spark_regen_timer -= dt
-	if _spark_regen_timer <= 0.0:
-		_spark_regen_timer = randf_range(0.06, 0.14)
-		_regenerate_sparks()
+	if is_instance_valid(_shield_rect):
+		_shield_rect.visible = not broken
+		if _shield_mat != null:
+			var dmg := clampf(float(hits_required - hits_left) / maxf(1.0, float(hits_required)), 0.0, 1.0)
+			_shield_mat.set_shader_parameter("damage_ratio", dmg)
+			_shield_mat.set_shader_parameter("gain", 1.15 + dmg * 0.45)
+	if is_instance_valid(_fx_overlay):
+		_fx_overlay.visible = not broken
+		_fx_overlay.queue_redraw()
 	queue_redraw()
 
-func _regenerate_sparks() -> void:
-	_spark_lines.clear()
-	var half := size * 0.5
-	var num_arcs := randi_range(2, 4)
-	for _i in range(num_arcs):
-		var y_start := randf_range(-half.y + 12.0, half.y - 12.0)
-		var y_end := y_start + randf_range(-25.0, 25.0)
-		var pts := PackedVector2Array()
-		pts.append(Vector2(-half.x + 4.0, y_start))
-		var mid_x := randf_range(-half.x * 0.3, half.x * 0.3)
-		var mid_y := (y_start + y_end) * 0.5 + randf_range(-14.0, 14.0)
-		pts.append(Vector2(mid_x, mid_y))
-		pts.append(Vector2(half.x - 4.0, y_end))
-		_spark_lines.append(pts)
 
 func _draw() -> void:
 	if broken:
@@ -47,68 +75,61 @@ func _draw() -> void:
 
 	var half := size * 0.5
 	var pulse: float = 0.65 + 0.35 * sin(_anim_time * 5.0)
-	var fast_flash: float = 0.5 + 0.5 * sin(_anim_time * 16.0)
 	var cyan := Color(0.25, 0.95, 1.0, 0.95)
-	var plasma := Color(0.35, 1.0, 0.75, 0.95)
-	var glow_col := Color(0.2, 0.9, 1.0, 0.25 + 0.15 * fast_flash)
+	var plasma := Color(0.35, 1.0, 0.78, 0.95)
 
 	# 1. Khung thép cơ khí chịu tải (Left & Right Reinforced Frame)
 	var frame_w: float = 7.0
-	draw_rect(Rect2(-half.x, -half.y, frame_w, size.y), Color(0.10, 0.16, 0.24, 0.98), true)
+	SURFACE_ART.plate(self, Rect2(-half.x, -half.y, frame_w, size.y), Color(0.08, 0.14, 0.22, 0.98))
 	draw_rect(Rect2(-half.x, -half.y, frame_w, size.y), cyan, false, 1.5)
-	draw_rect(Rect2(half.x - frame_w, -half.y, frame_w, size.y), Color(0.10, 0.16, 0.24, 0.98), true)
+	SURFACE_ART.plate(self, Rect2(half.x - frame_w, -half.y, frame_w, size.y), Color(0.08, 0.14, 0.22, 0.98))
 	draw_rect(Rect2(half.x - frame_w, -half.y, frame_w, size.y), cyan, false, 1.5)
 
 	# 2. Hai cực phát năng lượng Đỉnh và Chân (Top & Bottom High-Voltage Electrodes)
 	var term_h: float = 14.0
-	draw_rect(Rect2(-half.x - 2.0, -half.y, size.x + 4.0, term_h), Color(0.08, 0.12, 0.18, 0.98), true)
+	SURFACE_ART.plate(self, Rect2(-half.x - 2.0, -half.y, size.x + 4.0, term_h), Color(0.06, 0.11, 0.18, 0.98))
 	draw_rect(Rect2(-half.x - 2.0, -half.y, size.x + 4.0, term_h), plasma, false, 1.8)
-	draw_rect(Rect2(-half.x - 2.0, half.y - term_h, size.x + 4.0, term_h), Color(0.08, 0.12, 0.18, 0.98), true)
+	SURFACE_ART.plate(self, Rect2(-half.x - 2.0, half.y - term_h, size.x + 4.0, term_h), Color(0.06, 0.11, 0.18, 0.98))
 	draw_rect(Rect2(-half.x - 2.0, half.y - term_h, size.x + 4.0, term_h), plasma, false, 1.8)
 
-	# Đèn cực phát lóe sáng
-	draw_circle(Vector2(0.0, -half.y + term_h * 0.5), 5.0, Color(0.35, 1.0, 0.85, 0.85 + 0.15 * pulse))
-	draw_circle(Vector2(0.0, half.y - term_h * 0.5), 5.0, Color(0.35, 1.0, 0.85, 0.85 + 0.15 * pulse))
+	if Engine.is_editor_hint():
+		draw_rect(Rect2(-half.x + frame_w, -half.y + term_h, size.x - frame_w * 2.0, size.y - term_h * 2.0), Color(0.24, 0.92, 1.0, 0.28 * pulse), true)
 
-	# 3. Màng Plasma năng lượng bảo vệ xuyên suốt thân cửa (Glowing Plasma Shield)
-	var shield_rect := Rect2(-half.x + frame_w, -half.y + term_h, size.x - frame_w * 2.0, size.y - term_h * 2.0)
-	draw_rect(shield_rect, glow_col, true)
 
-	# Lưới vi sóng quét dọc (Scanning Laser Lines)
-	var step_y: float = 18.0
-	var scroll_y: float = fmod(_anim_time * 60.0, step_y)
-	var y_pos: float = shield_rect.position.y + scroll_y
-	while y_pos < shield_rect.end.y:
-		var line_a := 0.25 + 0.35 * sin(y_pos * 0.05 + _anim_time * 6.0)
-		draw_line(
-			Vector2(shield_rect.position.x, y_pos),
-			Vector2(shield_rect.end.x, y_pos),
-			Color(0.35, 0.98, 1.0, line_a),
-			1.2
-		)
-		y_pos += step_y
+func _draw_additive_arcs() -> void:
+	if broken:
+		return
+	var half := size * 0.5
+	var term_h: float = 14.0
+	var top_pt := Vector2(0.0, -half.y + term_h)
+	var bot_pt := Vector2(0.0, half.y - term_h)
+	var frame := int(_anim_time * 24.0)
+	var dmg := clampf(float(hits_required - hits_left) / maxf(1.0, float(hits_required)), 0.0, 1.0)
+	var arc_col := Color(0.45, 0.98, 1.0).lerp(Color(1.0, 0.65, 0.30), dmg)
 
-	# Lõi tia hồ quang điện giật (Electrical Lightning Sparks)
-	for spark in _spark_lines:
-		draw_polyline(spark, Color(0.9, 1.0, 1.0, 0.95), 1.8)
-		draw_polyline(spark, Color(0.25, 0.95, 1.0, 0.45), 3.5)
+	# Vertical crackling 48-frame lightning between top & bottom electrodes + painted bolt
+	VFX_ART.draw_lightning_arc(_fx_overlay, top_pt, bot_pt, maxf(26.0, size.x * 1.15), arc_col, 0.85, frame * 2)
+	VFX_ART.draw_painted_bolt(_fx_overlay, top_pt, bot_pt, maxf(22.0, size.x * 0.95), Color(0.84, 1.0, 1.0), 0.55 + dmg * 0.35, frame % 2 == 0)
 
-	# 4. Hiệu ứng rạn nứt khi đã bị chém trúng (Fracture Cracks per hit)
-	if hits_left < hits_required:
-		var dmg_count := hits_required - hits_left
-		var crack_col := Color(1.0, 0.4, 0.3, 0.85) if dmg_count >= 2 else Color(1.0, 0.85, 0.25, 0.85)
-		for c in range(dmg_count * 2):
-			var cy := -half.y + 40.0 + float(c) * 45.0
-			draw_line(Vector2(-half.x + 4.0, cy), Vector2(0.0, cy + 12.0), crack_col, 2.0)
-			draw_line(Vector2(0.0, cy + 12.0), Vector2(half.x - 4.0, cy - 6.0), crack_col, 2.0)
+	# Optical electrode emitter flares at top and bottom caps
+	var pulse := 0.84 + 0.16 * sin(_anim_time * 7.5)
+	VFX_ART.draw_optical_flare(_fx_overlay, top_pt, Vector2(size.x * 2.6, 32.0) * pulse, 0.0, arc_col, 0.88)
+	VFX_ART.draw_optical_flare(_fx_overlay, bot_pt, Vector2(size.x * 2.6, 32.0) * pulse, 0.0, arc_col, 0.88)
 
-	# 5. Viền phát sáng toàn cổng
-	draw_rect(Rect2(-half.x, -half.y, size.x, size.y), Color(0.35, 0.98, 1.0, 0.80 * pulse), false, 1.5)
+	# Damage overload hotspot in the center when damaged
+	if dmg > 0.05:
+		VFX_ART.draw_parry_star(_fx_overlay, Vector2.ZERO, 48.0 + dmg * 34.0, _anim_time * 3.5, Color(1.0, 0.78, 0.38), 0.52 + dmg * 0.38)
+
 
 func receive_hit(damage: int, direction: Vector2, point: Vector2) -> bool:
 	var ok := super.receive_hit(damage, direction, point)
 	if ok:
-		if broken: load("res://scenes/vfx/event_vfx.gd").spawn(get_parent(),global_position,"door",size)
+		var hit_pt := point if point.is_finite() and point != Vector2.ZERO else global_position
+		var out_dir := (-direction if direction.length_squared() > 0.01 else Vector2.LEFT).normalized()
+		if get_parent() != null:
+			VFX_ART.spawn_spark_burst(get_parent(), hit_pt, out_dir, 22 if broken else 14, Color(0.45, 0.98, 1.0, 1.0), 1.3 if broken else 0.95)
+		if broken:
+			load("res://scenes/vfx/event_vfx.gd").spawn(get_parent(), global_position, "door", size)
 		var gm := get_node_or_null("/root/GameManager")
 		if gm != null and gm.has_method("play_sfx"):
 			if broken:

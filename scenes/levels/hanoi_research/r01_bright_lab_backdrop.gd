@@ -5,6 +5,8 @@ extends Node2D
 ## Tiles cleanly horizontally across the room with gentle parallax while keeping
 ## the painted floor aligned with R01's main floor (y = 1140).
 
+const GRADE := preload("res://scenes/levels/htc_boss/foundry_grade.gdshader")
+
 @export var bounds := Rect2(-4664, 320, 12024, 1060)
 @export var painting: Texture2D
 @export_range(0.0, 1.0, 0.01) var parallax_x: float = 0.95
@@ -36,6 +38,10 @@ func _setup_sprite() -> void:
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_sprite.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	_sprite.region_enabled = true
+	var light_material := ShaderMaterial.new()
+	light_material.shader = GRADE
+	light_material.set_shader_parameter("overlay_only", true)
+	_sprite.material = light_material
 	add_child(_sprite)
 	_update_sprite_layout(bounds)
 

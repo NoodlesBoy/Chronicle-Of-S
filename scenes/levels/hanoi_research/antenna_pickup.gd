@@ -3,6 +3,7 @@ extends Area2D
 
 const PickupShowcase = preload("res://scenes/ui/hud/item_pickup_showcase.gd")
 const S1_EVOLVED_ANTENNA_TEX: Texture2D = preload("res://assets/items/s1_antenna_pixel.png")
+const VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
 
 @export var antenna_id := "s1_antenna"
 @export var title_text := "📱 GALAXY S1 · MỞ MÀU THẾ GIỚI"
@@ -113,17 +114,14 @@ class AntennaArtCanvas extends Node2D:
 		var pulse: float = 0.78 + 0.22 * sin(anim_time * 4.6)
 		var px_scale: float = 2.8
 
-		# 1. Vùng Hào Quang Vàng Kim (Golden Color Aura) tỏa rộng xung quanh điện thoại
-		draw_circle(Vector2.ZERO, 34.0 * px_scale * pulse, Color(1.0, 0.82, 0.16, 0.10))
-		draw_circle(Vector2.ZERO, 24.0 * px_scale * pulse, Color(1.0, 0.88, 0.24, 0.18))
-		draw_circle(Vector2.ZERO, 15.0 * px_scale * pulse, Color(1.0, 0.95, 0.48, 0.28))
-
-		# Vòng xung sóng Pixel Aura lan tỏa
+		# 1. Vùng Hào Quang Vàng Kim (Soft Textured Golden Aura + Painted Shock Ring — zero raw draw_circle/draw_arc)
+		VFX_ART.draw_soft_light(self, Vector2.ZERO, Vector2(190.0, 190.0) * pulse, Color(1.0, 0.84, 0.22), 0.36)
+		VFX_ART.draw_optical_flare(self, Vector2.ZERO, Vector2(148.0, 62.0) * pulse, 0.0, Color(1.0, 0.92, 0.42), 0.55)
 		for w_idx in range(2):
 			var phase: float = fmod(anim_time * 0.85 + float(w_idx) * 0.5, 1.0)
-			var ring_r: float = lerpf(10.0, 32.0, phase) * px_scale
-			var ring_a: float = (1.0 - phase) * 0.65
-			draw_arc(Vector2.ZERO, ring_r, 0.0, TAU, 24, Color(1.0, 0.88, 0.25, ring_a), 1.8)
+			var ring_r: float = lerpf(10.0, 30.0, phase) * px_scale
+			var ring_a: float = (1.0 - phase) * 0.52
+			VFX_ART.draw_emp_ring(self, Vector2.ZERO, ring_r, anim_time * 0.9 + float(w_idx), Color(1.0, 0.90, 0.32), ring_a)
 
 		# Các hạt bụi sáng Pixel (Golden Pixel Sparks) bay quanh vùng Aura
 		for i in range(8):

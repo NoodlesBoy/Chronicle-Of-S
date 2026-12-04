@@ -5,7 +5,9 @@ extends Node2D
 ## for the R01 Tool Storage Vault (x = -2400 .. +60, y = 100 .. 1140).
 
 const VAULT_BG_TEX: Texture2D = preload("res://assets/Background/R01/R01_Tool_Vault_Backdrop.png")
+const SURFACE_ART := preload("res://scenes/world/map_material_art.gd")
 const SIGN_TEX: Texture2D = preload("res://assets/Background/R01/R01_Tool_Vault_Sign.png")
+const VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
 
 const VAULT_LEFT := -2400.0
 const VAULT_RIGHT := 60.0
@@ -70,22 +72,25 @@ func _draw() -> void:
 	if SIGN_TEX != null:
 		var ssz := SIGN_TEX.get_size()
 		draw_texture_rect(SIGN_TEX, Rect2(SIGN_POS, ssz), false)
+		var led_x := SIGN_POS.x + ssz.x * 0.37
+		var led_w := ssz.x * 0.56
+		var led_mid_y := SIGN_POS.y + ssz.y * 0.50
+		VFX_ART.draw_soft_light(self, Vector2(led_x + led_w * 0.5, led_mid_y), Vector2(led_w * 1.45, ssz.y * 1.55), Color(1.0, 0.84, 0.34, 1.0), 0.16 * pulse)
+		VFX_ART.draw_optical_flare(self, Vector2(led_x + led_w * 0.5, led_mid_y - 12.0), Vector2(led_w * 0.92, 16.0), 0.0, Color(1.0, 0.88, 0.38, 1.0), 0.36 * pulse)
 		var font := ThemeDB.fallback_font
 		if font != null:
-			# Recessed dark LED panel spans roughly x = 38%..91% of the sign width
-			var led_x := SIGN_POS.x + ssz.x * 0.37
-			var led_w := ssz.x * 0.56
-			var led_mid_y := SIGN_POS.y + ssz.y * 0.50
 			draw_string(font, Vector2(led_x, led_mid_y - 2.0), "KHO CÔNG CỤ", HORIZONTAL_ALIGNMENT_CENTER, led_w, 15, Color(1.0, 0.86, 0.32, 0.96 * pulse))
 			draw_string(font, Vector2(led_x, led_mid_y + 16.0), "← LỐI VÀO", HORIZONTAL_ALIGNMENT_CENTER, led_w, 11, Color(0.45, 0.92, 1.0, 0.92))
 
-	# Lamp housing stays in the room after the item and its light have gone.
-	draw_rect(Rect2(CROWBAR_X - 28.0, CEILING_Y, 56.0, 8.0), Color(0.16, 0.22, 0.30, 0.96), true)
-	draw_rect(Rect2(CROWBAR_X - 18.0, CEILING_Y + 5.0, 36.0, 4.0), Color(1.0, 0.70, 0.42, 0.38), true)
+	# Lamp housing stays in the room after the item and its light have gone (with warm fixture flare).
+	SURFACE_ART.plate(self, Rect2(CROWBAR_X - 28.0, CEILING_Y, 56.0, 8.0), Color(0.16, 0.22, 0.30, 0.96))
+	draw_rect(Rect2(CROWBAR_X - 18.0, CEILING_Y + 5.0, 36.0, 4.0), Color(1.0, 0.70, 0.42, 0.52), true)
+	VFX_ART.draw_soft_light(self, Vector2(CROWBAR_X, CEILING_Y + 26.0), Vector2(140.0, 96.0), Color(1.0, 0.72, 0.40, 1.0), 0.16 * pulse)
+	VFX_ART.draw_optical_flare(self, Vector2(CROWBAR_X, CEILING_Y + 8.0), Vector2(88.0, 18.0), 0.0, Color(1.0, 0.78, 0.46, 1.0), 0.52 * pulse)
 
 
 func _draw_hazard_strip(x_left: float, y_top: float, w: float) -> void:
-	draw_rect(Rect2(x_left, y_top, w, 14.0), Color(0.86, 0.66, 0.16, 0.92), true)
+	SURFACE_ART.plate(self, Rect2(x_left, y_top, w, 14.0), Color(0.73, 0.55, 0.23, 0.92))
 	for si in range(0, int(w), 16):
 		draw_colored_polygon(PackedVector2Array([
 			Vector2(x_left + float(si), y_top),

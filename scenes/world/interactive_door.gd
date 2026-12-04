@@ -1,6 +1,10 @@
 @tool
 extends Area2D
 
+const SURFACE_ART := preload("res://scenes/world/map_material_art.gd")
+
+const VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
+
 @export var target_room: String = "Town"
 @export var entry_marker: String = "default"
 @export var door_title: String = "CỬA RA CITY"
@@ -144,16 +148,14 @@ func _draw() -> void:
 	var glow_col := Color(1.0, 0.88, 0.32, 0.95) if is_near else Color(0.28, 0.88, 0.98, 0.88 * pulse)
 
 	# 1. Bậc thềm & Khung bao thép ngoài cánh cửa (Heavy Armored Door Frame)
-	draw_rect(Rect2(-hw - 12.0, -h - 10.0, w + 24.0, h + 10.0), frame_col, true)
-	draw_rect(Rect2(-hw - 12.0, -h - 10.0, w + 24.0, h + 10.0), glow_col, false, 2.2)
+	SURFACE_ART.plate(self, Rect2(-hw - 12.0, -h - 10.0, w + 24.0, h + 10.0), frame_col)
 
 	# 2. Hai cánh cửa trượt kim loại khép ở giữa (Double Sliding Blast Doors)
-	draw_rect(Rect2(-hw, -h, w, h), panel_col, true)
-	draw_rect(Rect2(-hw, -h, w, h), Color(0.22, 0.42, 0.62, 0.9), false, 1.8)
+	SURFACE_ART.plate(self, Rect2(-hw, -h, w, h), panel_col)
 
-	# Khe giữa 2 cánh cửa
+	# Khe giữa 2 cánh cửa + vệt sáng năng lượng dọc khe
 	draw_line(Vector2(0.0, -h), Vector2(0.0, 0.0), Color(0.02, 0.04, 0.08, 0.98), 3.0)
-	draw_line(Vector2(0.0, -h + 8.0), Vector2(0.0, -8.0), glow_col, 1.6)
+	VFX_ART.draw_energy_beam(self, Vector2(0.0, -h + 8.0), Vector2(0.0, -8.0), 12.0 if is_near else 8.0, glow_col, (0.78 if is_near else 0.50) * pulse)
 
 	# Các gân thép gia cố trên 2 cánh cửa
 	for y_ratio in [0.25, 0.52, 0.78]:
@@ -161,11 +163,14 @@ func _draw() -> void:
 		draw_line(Vector2(-hw + 8.0, ry), Vector2(-6.0, ry), Color(0.18, 0.30, 0.45, 0.9), 2.5)
 		draw_line(Vector2(6.0, ry), Vector2(hw - 8.0, ry), Color(0.18, 0.30, 0.45, 0.9), 2.5)
 
-	# Khóa cảm biến trung tâm (Central Interlock Emblem)
+	# Khóa cảm biến trung tâm (Holographic Interlock Seal + Optical Flare)
 	var lock_center := Vector2(0.0, -h * 0.52)
 	draw_circle(lock_center, 13.0, frame_col)
-	draw_arc(lock_center, 13.0, 0.0, TAU, 24, glow_col, 2.2)
-	draw_circle(lock_center, 5.5, glow_col)
+	VFX_ART.draw_soft_light(self, lock_center, Vector2(88.0, 88.0), glow_col, (0.44 if is_near else 0.24) * pulse)
+	VFX_ART.draw_emp_ring(self, lock_center, 15.0 + (2.5 if is_near else 0.0), _time * (1.8 if is_near else 0.9), glow_col, (0.78 if is_near else 0.52) * pulse)
+	VFX_ART.draw_optical_flare(self, lock_center, Vector2(68.0 if is_near else 46.0, 16.0), 0.0, glow_col, (0.85 if is_near else 0.56) * pulse)
+	draw_circle(lock_center, 4.0, Color(1.0, 0.98, 0.92, 0.95))
 
-	# Đèn báo hiệu phía trên đỉnh cửa
-	draw_rect(Rect2(-24.0, -h - 7.0, 48.0, 4.0), glow_col, true)
+	# Đèn báo hiệu phía trên đỉnh cửa + luồng chiếu nhẹ
+	VFX_ART.draw_energy_beam(self, Vector2(-28.0, -h - 5.0), Vector2(28.0, -h - 5.0), 10.0, glow_col, 0.80 * pulse)
+	VFX_ART.draw_optical_flare(self, Vector2(0.0, -h - 5.0), Vector2(92.0, 20.0), 0.0, glow_col, (0.75 if is_near else 0.48) * pulse)

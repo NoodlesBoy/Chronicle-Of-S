@@ -1,6 +1,7 @@
 extends Node2D
 
 const WingShot = preload("res://scenes/monster/phantom_moth_shot.gd")
+const VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
 
 @export var patrol_extent := Vector2(125.0, 28.0)
 @export_range(1.0, 1000.0, 1.0, "or_greater", "suffix:px") var detection_range := 480.0
@@ -8,7 +9,6 @@ const WingShot = preload("res://scenes/monster/phantom_moth_shot.gd")
 @export_range(1.0, 400.0, 1.0, "or_greater", "suffix:px/s") var chase_speed := 145.0
 @export_range(0.5, 10.0, 0.1, "suffix:s") var attack_interval := 2.2
 const CONTACT_COOLDOWN := 0.65
-
 @export_range(1, 10, 1, "or_greater") var projectile_damage := 1
 @export_range(1, 10, 1, "or_greater") var contact_damage := 1
 @export_range(0.0, 600.0, 5.0, "suffix:px/s") var knockback_speed := 300.0
@@ -32,6 +32,8 @@ var _player_hurtbox: Node2D
 var _ray_query := PhysicsRayQueryParameters2D.new()
 var _los_timer := 0.0
 var _los_clear := false
+var _moth_fx: Node2D
+var _split_flash := 0.0
 
 
 func _ready() -> void:
@@ -39,6 +41,12 @@ func _ready() -> void:
 	_origin = global_position
 	_ray_query.collision_mask = 1
 	_los_timer = randf_range(0.0, 0.08)
+	_moth_fx = Node2D.new()
+	_moth_fx.name = "PhantomMothVFX"
+	_moth_fx.z_index = 2
+	_moth_fx.material = VFX_ART.additive_material()
+	_moth_fx.draw.connect(_draw_moth_fx)
+	add_child(_moth_fx)
 
 
 func _ray_clear(from: Vector2, to: Vector2) -> bool:
@@ -58,8 +66,11 @@ func _physics_process(delta: float) -> void:
 	_clock += delta
 	_cooldown = maxf(0.0, _cooldown - delta)
 	_illusion_left = maxf(0.0, _illusion_left - delta)
+	_split_flash = maxf(0.0, _split_flash - delta * 2.8)
 	_los_timer = maxf(0.0, _los_timer - delta)
 	_apply_contact_damage(delta)
+	if is_instance_valid(_moth_fx):
+		_moth_fx.queue_redraw()
 	if _knockback_left > 0.0:
 		_knockback_left = maxf(0.0, _knockback_left - delta)
 		var step := _knockback_vel * delta
@@ -152,6 +163,7 @@ func _target_position() -> Vector2:
 func _begin_cast() -> void:
 	_cast_left = 0.75
 	_illusion_left = 2.0
+	_split_flash = 1.0
 	_cooldown = attack_interval
 	sprite.play(&"cast")
 	for illusion in illusions:
@@ -164,6 +176,8 @@ func _fire_volley() -> void:
 		return
 	var target := _target_position()
 	var emitters: Array[Node2D] = [sprite, illusions[0], illusions[1]]
+	if get_parent() != null:
+		VFX_ART.spawn_spark_burst(get_parent(), global_position, global_position.direction_to(target), 10, Color(0.76, 0.42, 1.0, 1.0), 0.92)
 	for emitter in emitters:
 		for side in [-1.0, 1.0]:
 			var start := emitter.global_position + Vector2(side * 15.0, -4.0)
@@ -181,6 +195,14 @@ func receive_hit(damage: int, hit_dir: Vector2, point: Vector2) -> bool:
 	if damage <= 0 or health <= 0:
 		return false
 	health -= 1
+	if get_parent() != null:
+		var hit_pos := point if point != Vector2.ZERO else global_position
+		var bdir := hit_dir.normalized() if hit_dir.length_squared() > 0.01 else Vector2.UP
+		if health == 0:
+			VFX_ART.spawn_spark_burst(get_parent(), global_position, Vector2.UP, 18, Color(0.80, 0.44, 1.0, 1.0), 1.25)
+			VFX_ART.spawn_spark_burst(get_parent(), global_position, Vector2.DOWN, 10, Color(0.45, 0.92, 1.0, 1.0), 0.95)
+		else:
+			VFX_ART.spawn_spark_burst(get_parent(), hit_pos, bdir, 8, Color(0.76, 0.48, 1.0, 1.0), 0.85)
 	if health == 0:
 		set_physics_process(false)
 		hide()
@@ -194,3 +216,31 @@ func receive_hit(damage: int, hit_dir: Vector2, point: Vector2) -> bool:
 	_knockback_vel = kb_vec * knockback_speed * mult
 	_knockback_left = knockback_duration
 	return true
+
+
+func _draw_moth_fx() -> void:
+	if not is_instance_valid(_moth_fx):
+		return
+	var violet := Color(0.78, 0.36, 1.0, 1.0)
+	var cyan := Color(0.42, 0.92, 1.0, 1.0)
+	var pulse := 0.72 + 0.28 * sin(_clock * 6.5)
+	VFX_ART.draw_soft_light(_moth_fx, Vector2.ZERO, Vector2(64.0, 56.0), violet, 0.22 * pulse)
+	if _split_flash > 0.01:
+		for illusion in illusions:
+			if is_instance_valid(illusion):
+				VFX_ART.draw_energy_beam(_moth_fx, Vector2.ZERO, illusion.position, 14.0 * _split_flash, cyan, 0.80 * _split_flash)
+				VFX_ART.draw_emp_ring(_moth_fx, illusion.position, lerpf(28.0, 12.0, _split_flash), _clock * 4.0, violet, 0.65 * _split_flash)
+	if _cast_left > 0.0:
+		var prog := 1.0 - clampf(_cast_left / 0.75, 0.0, 1.0)
+		var anchors: Array[Vector2] = [Vector2.ZERO]
+		for illusion in illusions:
+			if is_instance_valid(illusion) and illusion.visible:
+				anchors.append(illusion.position)
+		for pos in anchors:
+			VFX_ART.draw_soft_light(_moth_fx, pos, Vector2(72.0, 72.0), violet, (0.28 + 0.38 * prog) * pulse)
+			VFX_ART.draw_emp_ring(_moth_fx, pos, lerpf(28.0, 12.0, prog), _clock * 3.8, cyan if pos != Vector2.ZERO else violet, 0.55 + 0.35 * prog)
+			VFX_ART.draw_parry_star(_moth_fx, pos, lerpf(16.0, 38.0, prog), _clock * 5.0, Color(0.96, 0.84, 1.0, 1.0), 0.55 + 0.40 * prog)
+	elif _illusion_left > 0.0:
+		for illusion in illusions:
+			if is_instance_valid(illusion) and illusion.visible:
+				VFX_ART.draw_soft_light(_moth_fx, illusion.position, Vector2(54.0, 48.0), cyan, 0.22 * pulse)

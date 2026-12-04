@@ -1,0 +1,4 @@
+﻿Ban sao rig Run V4 tu Running\V4-2711\Godot_Run_V4 (27/11/2026). sam_run_v4.tscn = nguon (khong sua); tools/build_sam_dash_v4.gd doc file nay de dung scenes/actors/sam/sam_dash_v4_rig.tscn.
+Cap nhat 01/12/2026: dong bo lai tu Godot_Run_V4 (co animation run_v4 = mac dinh, run_v3 van con). tools/make_dash_anim.py doc run_v4 tu file nay.
+
+Cap nhat 01/12/2026 (2): dong bo tu Running\V5_121\Godot_Run_V5_121 - run_v4 co TORSO_UPRIGHT = 6 do (than tren thang hon). Da chay lai tools/make_dash_anim.py.

@@ -1,6 +1,7 @@
 extends RefCounted
 const Brush := preload("res://scenes/vfx/brush_stroke.gd")
 const STYLE := preload("res://assets/vfx/world/polished_world.tres")
+const ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
 
 static func progress(at: float, on: float, off: float, warning: float) -> float:
 	if warning <= 0.0: return 0.0
@@ -48,23 +49,15 @@ static func draw_warning(canvas: CanvasItem, size: Vector2, charge: float, clock
 	var amber := Color(1.0, 0.69, 0.33)
 	var power := gain*(0.47+charge*0.70)
 	var half: float = shape.half
-	var count := clampi(roundi(2.0 * half / 24.0), 1, 32)
-	var spacing := 2.0 * half / float(count)
-	var fill := lerpf(0.30, 0.60, smoothstep(0.12, 1.0, charge))
-	for index in count:
-		var center := -half + (float(index) + 0.5) * spacing
-		var reach := spacing * fill * 0.5
-		var from := axis * (center - reach)
-		var to := axis * (center + reach)
-		var wave := 0.72 + 0.28 * cos(absf(center) / maxf(half, 1.0) * 9.0 + clock * 10.0)
-		canvas.draw_line(from, to, Color(0.20, 0.088, 0.032, 0.58), 3.3, true)
-		canvas.draw_line(from, to, Color(amber, power * wave * 0.80), 1.4, true)
+	var p_from: Vector2 = -axis * half
+	var p_to: Vector2 = axis * half
+	var pulse_w := 0.76 + 0.24 * sin(clock * 14.0)
+	ART.draw_energy_beam(canvas, p_from, p_to, lerpf(3.5, 9.5, charge), amber, power * pulse_w * 0.48)
 	for tick in shape.ticks:
 		var tail: Vector2 = tick.points[0]
 		var head: Vector2 = tick.points[1]
 		var alpha: float = power * tick.alpha
-		canvas.draw_line(tail, head, Color(amber, alpha * 0.29), 2.8, true)
-		canvas.draw_line(tail.lerp(head, 0.50), head, Color(1.0, 0.90, 0.66, alpha * 0.94), 1.15, true)
+		ART.draw_energy_beam(canvas, tail, head, 6.5, Color(1.0, 0.88, 0.62), alpha * 0.88)
 	for i in shape.anchors.size():
 		var outward := -axis if i == 0 else axis
 		var anchor: Vector2 = shape.anchors[i]
@@ -74,5 +67,4 @@ static func draw_warning(canvas: CanvasItem, size: Vector2, charge: float, clock
 		var height := minf(41.0, minf(size.x, size.y) * 1.85)
 		var surge := power * lerpf(0.63, 1.0, smoothstep(0.32, 0.93, charge)) * (1.0 - smoothstep(0.66, 1.0, beat) * 0.61)
 		Brush.charge_arc(canvas, anchor + outward * 1.5, outward, reach, height, amber, surge * 1.22, frame)
-		canvas.draw_line(anchor - cross * shape.glint_width, anchor + cross * shape.glint_width,
-			Color(1.0, 0.88, 0.69, surge), 1.2, true)
+		ART.draw_optical_flare(canvas, anchor, Vector2(shape.glint_width * 6.5, shape.glint_width * 3.0), cross.angle(), Color(1.0, 0.88, 0.69), surge * 0.85)

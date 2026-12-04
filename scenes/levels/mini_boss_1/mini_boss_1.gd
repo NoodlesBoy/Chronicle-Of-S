@@ -1,8 +1,15 @@
 extends Node2D
 
+const SURFACE_ART := preload("res://scenes/world/map_material_art.gd")
+
 const Drone := preload("res://scenes/levels/mini_boss_1/mini_boss_1_drone.gd")
 const KienDialogue := preload("res://scenes/actors/npc_kien/npc_dialogue_box.gd")
 const KIEN_PORTRAIT := preload("res://assets/characters/npc_kien/kien_portrait.png")
+
+const PARTICLES := preload("res://scenes/vfx/particles/particle_factory.gd")
+const VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
+const ALARM_INK := Color("#f28f84")
+const CLEAR_INK := Color("#81eadb")
 
 const BOSS_KEY := "mini_boss_1"
 const FLOOR_Y := 590.0
@@ -52,6 +59,8 @@ var _intro_playing := false
 var _door_progress := 0.0
 var _door_tween: Tween
 var _slam_sparks: Array[Dictionary] = []
+var _relay := 1.0
+@onready var _glow := PARTICLES.soft_texture()
 
 @onready var _left_door_shape: CollisionShape2D = $LeftDoor/CollisionShape2D
 @onready var _right_door_shape: CollisionShape2D = $RightDoor/CollisionShape2D
@@ -187,6 +196,7 @@ func _spawn_slam_sparks(door_x: float) -> void:
 
 func _open_doors_after_victory() -> void:
 	_set_doors_locked(false)
+	_relay = 0.0
 	for x in [LEFT_DOOR_X,RIGHT_DOOR_X]:
 		load("res://scenes/vfx/event_vfx.gd").spawn(self,to_global(Vector2(x,DOOR_TOP_Y+DOOR_H*0.5)),"door",Vector2(DOOR_W,DOOR_H))
 	var cam := get_tree().get_first_node_in_group("camera_rig")
@@ -228,6 +238,8 @@ func _reset_encounter() -> void:
 	_turn = 0
 	_next_attack_in = 2.3
 	_door_progress = 1.0
+	_relay = 1.0
+	_slam_sparks.clear()
 	_set_doors_locked(true)
 	if is_instance_valid(_player_shape):
 		_last_foot = _player_foot()
@@ -294,6 +306,7 @@ func _check_drone_contact() -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	_relay = minf(1.0, _relay + delta / 0.82)
 	for i in range(_slam_sparks.size() - 1, -1, -1):
 		var sp: Dictionary = _slam_sparks[i]
 		var life := float(sp["life"]) - delta
@@ -308,21 +321,7 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	for drone in drones:
-		if not drone.visible:
-			continue
-		var glow := 1.0 - drone.time / drone.duration if drone.health == 0 else 1.0
-		var tint := drone.accent
-		for i in range(5):
-			tint.a = (0.09 - i * 0.014) * glow
-			var radius := 10.0 + i * 6.0 + sin(_clock * 3.0) * 3.0
-			draw_line(Vector2(drone.position.x - radius, 591.0 + i * 2.1),
-				Vector2(drone.position.x + radius, 591.0 + i * 2.1), tint, 1.6, true)
-	for i in range(26):
-		var x := fposmod(i * 199.7 + _clock * (7.0 + i % 5), 1280.0)
-		var y := 580.0 - fposmod(i * 81.0 + _clock * (13.0 + i % 9), 370.0)
-		var alpha := 0.10 + sin(_clock * 2.0 + i) * 0.07
-		draw_circle(Vector2(x, y), 1.0 + (i % 3) * 0.55, Color(0.49, 1.0, 0.90, alpha), true, -1, true)
+	_draw_security_lighting()
 
 	_draw_blast_door(LEFT_DOOR_X)
 	_draw_blast_door(RIGHT_DOOR_X)
@@ -330,7 +329,10 @@ func _draw() -> void:
 	for sp in _slam_sparks:
 		var col: Color = sp["color"]
 		col.a = clampf(float(sp["life"]) * 2.4, 0.0, 1.0)
-		draw_circle(sp["pos"] as Vector2, float(sp["size"]), col)
+		var head: Vector2 = sp["pos"]
+		var velocity: Vector2 = sp["vel"]
+		var sz_f := float(sp["size"])
+		VFX_ART.draw_optical_flare(self, head, Vector2(sz_f * 4.2, sz_f * 1.6), velocity.angle(), col, col.a * 0.92)
 
 	if won and _door_progress <= 0.25:
 		var pulse := 0.65 + 0.35 * sin(_clock * 4.5)
@@ -338,19 +340,46 @@ func _draw() -> void:
 		draw_string(font, Vector2(18.0, 336.0), "← LỐI SANG R02", HORIZONTAL_ALIGNMENT_LEFT, 180.0, 16, Color(0.42, 0.98, 0.88, pulse))
 		draw_string(font, Vector2(1082.0, 336.0), "R01 →", HORIZONTAL_ALIGNMENT_RIGHT, 180.0, 16, Color(0.65, 0.88, 1.0, pulse * 0.85))
 
+func _draw_security_lighting() -> void:
+	var live := is_instance_valid(active_drone) and active_drone.state in [Drone.State.CHARGE, Drone.State.FIRE]
+	var status := CLEAR_INK if won else ALARM_INK
+	for door in [LEFT_DOOR_X, RIGHT_DOOR_X]:
+		var inward := 1.0 if door == LEFT_DOOR_X else -1.0
+		var panel := Vector2(door + inward * 33.0, DOOR_TOP_Y - 16.0)
+		_draw_soft_light(panel, Vector2(157.0, 210.0), status, 0.16 if live else 0.32)
+		_draw_soft_light(Vector2(door + inward * 71.0, FLOOR_Y + 8.0), Vector2(202.0, 30.0), status, 0.34)
+		if _relay < 1.0:
+			var cursor := Vector2(door + inward * lerpf(184.0, 23.0, ease(_relay, 0.46)), FLOOR_Y + 5.0)
+			var power := sin(PI * _relay)
+			_draw_soft_light(cursor, Vector2(78.0, 32.0), CLEAR_INK, power * 0.76)
+			VFX_ART.draw_energy_beam(self, cursor, cursor + Vector2(inward * 42.0, 0.0), 8.0, CLEAR_INK, power * 0.85)
+	for drone in drones:
+		if not drone.visible or drone.health <= 0:
+			continue
+		var origin := Vector2(drone.position.x, FLOOR_Y + 4.0)
+		var power := smoothstep(0.0, 1.0, drone.time / drone.duration) if drone.state == Drone.State.CHARGE else 0.0
+		if drone.state == Drone.State.FIRE:
+			power = 1.0
+		_draw_soft_light(origin, Vector2(139.0, 37.0), drone.accent, 0.15 + power * 0.39)
+		if power > 0.0:
+			VFX_ART.draw_optical_flare(self, origin, Vector2(68.0, 16.0), 0.0, drone.accent.lightened(0.3), power * 0.65)
+
+
+func _draw_soft_light(center: Vector2, extent: Vector2, tint: Color, power: float) -> void:
+	draw_texture_rect(_glow, Rect2(center - extent * 0.5, extent), false, Color(tint, power))
+
+
 func _draw_blast_door(center_x: float) -> void:
 	var half_w := DOOR_W * 0.5
 	# Vách thép cố định phía trên khung cửa (y = 0 .. DOOR_TOP_Y)
 	var upper_rect := Rect2(center_x - half_w - 4.0, 0.0, DOOR_W + 8.0, DOOR_TOP_Y)
-	draw_rect(upper_rect, Color(0.06, 0.09, 0.15, 0.98), true)
-	draw_rect(upper_rect, Color(0.22, 0.45, 0.62, 0.9), false, 2.0)
+	SURFACE_ART.plate(self, upper_rect, Color(0.06, 0.09, 0.15, 0.98))
 
 	# Cánh cửa sập từ DOOR_TOP_Y xuống FLOOR_Y theo _door_progress
 	var cur_h := DOOR_H * clampf(_door_progress, 0.0, 1.0)
 	if cur_h > 2.0:
 		var door_rect := Rect2(center_x - half_w, DOOR_TOP_Y, DOOR_W, cur_h)
-		draw_rect(door_rect, Color(0.16, 0.22, 0.32, 1.0), true)
-		draw_rect(door_rect, Color(0.95, 0.32, 0.36, 0.95) if not won else Color(0.32, 0.95, 0.78, 0.95), false, 2.2)
+		SURFACE_ART.plate(self, door_rect, Color(0.16, 0.22, 0.32, 1.0))
 
 		# Các tấm giáp ngang trên thân cửa sập
 		var seg_count := 3
@@ -358,7 +387,7 @@ func _draw_blast_door(center_x: float) -> void:
 			var sy0 := DOOR_TOP_Y + (cur_h / float(seg_count)) * float(s) + 4.0
 			var sh := (cur_h / float(seg_count)) - 8.0
 			if sh > 6.0:
-				draw_rect(Rect2(center_x - half_w + 4.0, sy0, DOOR_W - 8.0, sh), Color(0.11, 0.16, 0.24, 0.95), true)
+				SURFACE_ART.plate(self, Rect2(center_x - half_w + 4.0, sy0, DOOR_W - 8.0, sh), Color(0.11, 0.16, 0.24, 0.95))
 
 		# Dải sọc vàng-đen cảnh báo ở mũi cửa sập phía dưới
 		var stripe_h := minf(24.0, cur_h)

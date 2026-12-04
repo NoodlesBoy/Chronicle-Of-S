@@ -29,6 +29,7 @@ expand_mode = 1
 
 [node name="Floor" type="StaticBody2D" parent="."]
 collision_mask = 0
+metadata/landing_surface = &"metal"
 
 [node name="Deck" type="CollisionShape2D" parent="Floor"]
 position = Vector2(640, 640)

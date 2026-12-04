@@ -1,6 +1,11 @@
 @tool
 extends Node2D
 
+const SURFACE_ART := preload("res://scenes/world/map_material_art.gd")
+const HATCH_ART := preload("res://scenes/vfx/map1_ultra/hatch_art.gd")
+
+const VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
+
 # Đường Ống Thí Nghiệm Khí Áp Cũ Kỹ (Heavy Industrial Pneumatic Shortcut Pipe) nối từ R04 thẳng xuống R01.
 # - Thiết kế gân guốc, cơ khí đúc, vết rỉ sét oxy hóa, dây conduit xoắn ốc và đồng hồ áp suất cơ học.
 # - Miệng ống ở R04 có Nắp Hầm Khí Áp (Pneumatic Bio-Hatch) CHỈ MỞ KHI ĐÃ HỌC DOUBLE JUMP.
@@ -16,12 +21,14 @@ const PIPE_BOTTOM_Y: float = 820.0
 var _hatch_body: StaticBody2D
 var _hatch_shape: CollisionShape2D
 var _hatch_open: bool = false
+var _hatch_retraction := 0.0
 var _time: float = 0.0
 var _wind_sfx_timer: float = 0.0
 var _sam_in_pipe: bool = false
 var _status_label: Label
 var _is_r01_only: bool = false
 var _is_r04_only: bool = false
+var _exhaust_mist: GPUParticles2D = null
 
 func _ready() -> void:
 	z_index = 8
@@ -108,6 +115,24 @@ func _build_pipe_collisions() -> void:
 		add_child(_status_label)
 		_update_hatch_label()
 
+	# The outlet only vents during a real transit through the shortcut.
+	if not _is_r04_only and not Engine.is_editor_hint():
+		_exhaust_mist = VFX_ART.create_mist_emitter(
+			10,
+			Vector2(18.0, 6.0),
+			Vector2(0.0, 72.0),
+			1.45,
+			Color(0.55, 0.95, 1.0, 0.24),
+			Vector2(0.18, 0.42),
+			true
+		)
+		_exhaust_mist.name = "PipeExhaustCryoSteam"
+		_exhaust_mist.position = Vector2(PIPE_CENTER_X, PIPE_BOTTOM_Y + 24.0)
+		_exhaust_mist.z_index = 2
+		_exhaust_mist.preprocess = 0.0
+		_exhaust_mist.emitting = false
+		add_child(_exhaust_mist)
+
 func _update_hatch_label() -> void:
 	if not is_instance_valid(_status_label):
 		return
@@ -137,6 +162,9 @@ func _process(dt: float) -> void:
 		if gm != null and gm.has_method("play_sfx"):
 			gm.call("play_sfx", "gate_open", 0.02)
 
+	if _hatch_open:
+		_hatch_retraction = move_toward(_hatch_retraction, 1.0, dt * 3.6)
+
 	var player := get_tree().get_first_node_in_group("player") as CharacterBody2D
 	if not is_instance_valid(player):
 		return
@@ -148,6 +176,8 @@ func _process(dt: float) -> void:
 	if inside_x and inside_y and _hatch_open:
 		if not _sam_in_pipe:
 			_sam_in_pipe = true
+			if is_instance_valid(_exhaust_mist):
+				_exhaust_mist.emitting = true
 			_wind_sfx_timer = 0.0
 			if gm != null and gm.has_signal("notice"):
 				gm.emit_signal("notice", "🌪️ ĐANG TRƯỢT TRONG ĐƯỜNG ỐNG KHÍ ÁP VỀ R01!")
@@ -164,8 +194,11 @@ func _process(dt: float) -> void:
 				cam.call("trigger_impulse", 5.0, 0.18)
 	elif _sam_in_pipe:
 		_sam_in_pipe = false
+		if is_instance_valid(_exhaust_mist):
+			_exhaust_mist.emitting = false
 		if p.y > PIPE_BOTTOM_Y - 60.0:
-			# Văng ra khỏi đáy ống xuống R01 -> phát tiếng UỲNH!
+			# Văng ra khỏi đáy ống xuống R01 -> phát tiếng UỲNH! + bùng tia áp suất
+			VFX_ART.spawn_spark_burst(self, Vector2(PIPE_CENTER_X, PIPE_BOTTOM_Y + 24.0), Vector2.DOWN, 14, Color(0.36, 0.98, 0.92, 1.0), 1.15)
 			if gm != null and gm.has_method("play_sfx"):
 				gm.call("play_sfx", "elevator_thud", 0.03)
 			var cam := get_tree().get_first_node_in_group("camera_rig")
@@ -176,10 +209,10 @@ func _draw() -> void:
 	# 1. Vẽ Vách Chắn Kín R03 (sau lưng HTC One M7 tại x = 3520..3600, y = -820..+400)
 	if not _is_r01_only:
 		var seal_rect := Rect2(3520.0, -820.0, 80.0, 1220.0)
-		draw_rect(seal_rect, Color(0.06, 0.11, 0.18, 0.98), true)
+		SURFACE_ART.plate(self, seal_rect, Color(0.06, 0.11, 0.18, 0.98))
 		var sy: float = -800.0
 		while sy < 380.0:
-			draw_rect(Rect2(3524.0, sy, 72.0, 56.0), Color(0.11, 0.18, 0.27, 0.94), true)
+			SURFACE_ART.plate(self, Rect2(3524.0, sy, 72.0, 56.0), Color(0.11, 0.18, 0.27, 0.94))
 			draw_line(Vector2(3520.0, sy), Vector2(3600.0, sy), Color(0.03, 0.06, 0.10, 0.95), 2.5)
 			draw_circle(Vector2(3532.0, sy + 10.0), 2.2, Color(0.32, 0.88, 0.96, 0.75))
 			draw_circle(Vector2(3588.0, sy + 10.0), 2.2, Color(0.32, 0.88, 0.96, 0.75))
@@ -197,7 +230,7 @@ func _draw() -> void:
 
 	# 2. LÒNG ỐNG KIM LOẠI CŨ KỸ & KÍNH ÁP SUẤT
 	# Lớp nền thân ống màu xám kim loại cũ có vết ám khói
-	draw_rect(Rect2(outer_left_x, draw_top_y, total_w, pipe_h), Color(0.05, 0.08, 0.12, 0.98), true)
+	SURFACE_ART.plate(self, Rect2(outer_left_x, draw_top_y, total_w, pipe_h), Color(0.05, 0.08, 0.12, 0.98))
 	# Khe lòng ống xuyên thấu tối
 	draw_rect(Rect2(pipe_left_x, draw_top_y, PIPE_INNER_HALF_W * 2.0, pipe_h), Color(0.03, 0.10, 0.15, 0.92), true)
 
@@ -215,8 +248,8 @@ func _draw() -> void:
 		segment_y += 24.0
 
 	# 4. HAI THÀNH THÉP ĐÚC DÀY & VIỀN BẢO VỆ
-	draw_rect(Rect2(outer_left_x, draw_top_y, PIPE_WALL_THICK, pipe_h), Color(0.12, 0.18, 0.26, 0.98), true)
-	draw_rect(Rect2(pipe_right_x, draw_top_y, PIPE_WALL_THICK, pipe_h), Color(0.12, 0.18, 0.26, 0.98), true)
+	SURFACE_ART.plate(self, Rect2(outer_left_x, draw_top_y, PIPE_WALL_THICK, pipe_h), Color(0.12, 0.18, 0.26, 0.98))
+	SURFACE_ART.plate(self, Rect2(pipe_right_x, draw_top_y, PIPE_WALL_THICK, pipe_h), Color(0.12, 0.18, 0.26, 0.98))
 	# Hai đường gân neon cyan chạy dọc thành trong ống
 	draw_line(Vector2(pipe_left_x, draw_top_y), Vector2(pipe_left_x, draw_bot_y), Color(0.25, 0.90, 0.85, 0.85), 1.8)
 	draw_line(Vector2(pipe_right_x, draw_top_y), Vector2(pipe_right_x, draw_bot_y), Color(0.25, 0.90, 0.85, 0.85), 1.8)
@@ -242,36 +275,32 @@ func _draw() -> void:
 		draw_circle(p_end - Vector2(2, 0), 2.5, Color(0.25, 0.35, 0.45, 0.95))
 		spiral_y += spiral_h
 
-	# 6. HIỆU ỨNG LUỒNG GIÓ XOÁY VÀ HẠT BỤI KHÍ ÁP TRONG LÒNG ỐNG
-	var stream_step: float = 70.0
-	var stream_scroll: float = fmod(_time * 480.0, stream_step)
-	var wy: float = draw_top_y + stream_scroll
-	while wy < draw_bot_y - 16.0:
-		var wave_x: float = sin(wy * 0.05 + _time * 8.0) * 7.0
-		var alpha_w: float = 0.70 if _sam_in_pipe else 0.40
-		draw_line(
-			Vector2(PIPE_CENTER_X + wave_x, wy),
-			Vector2(PIPE_CENTER_X + wave_x * 0.4, wy + 26.0),
-			Color(0.35, 0.98, 0.85, alpha_w),
-			1.8
-		)
-		# Mũi tên gió nhỏ chỉ xuống
-		draw_line(Vector2(PIPE_CENTER_X - 6.0, wy + 12.0), Vector2(PIPE_CENTER_X, wy + 18.0), Color(0.30, 0.95, 1.0, alpha_w * 0.9), 1.5)
-		draw_line(Vector2(PIPE_CENTER_X + 6.0, wy + 12.0), Vector2(PIPE_CENTER_X, wy + 18.0), Color(0.30, 0.95, 1.0, alpha_w * 0.9), 1.5)
-		wy += stream_step
+	# 6. HIỆU ỨNG LUỒNG GIÓ XOÁY VÀ HẠT BỤI KHÍ ÁP TRONG LÒNG ỐNG (Tapered Energy Ribbons + Flares)
+	var stream_step: float = 86.0
+	if _sam_in_pipe:
+		var wy := draw_top_y + fmod(_time * 620.0, stream_step)
+		var tint := Color(0.42, 1.0, 0.88)
+		while wy < draw_bot_y - 24.0:
+			var wave_x := sin(wy * 0.045 + _time * 7.5) * 6.5
+			var p0 := Vector2(PIPE_CENTER_X + wave_x, wy)
+			var p1 := Vector2(PIPE_CENTER_X - wave_x * 0.55, wy + 46.0)
+			VFX_ART.draw_energy_beam(self, p0, p1, 14.0, tint, 0.78)
+			VFX_ART.draw_optical_flare(self, p1, Vector2(18.0, 10.0), 0.0, tint, 0.50)
+			wy += stream_step
 
 	# 7. CÁC VÀNH ĐAI KHÓA ÁP SUẤT GANG ĐÚC (Heavy Clamp Collars) mỗi 120px
 	var ring_y: float = draw_top_y + 30.0
+	var led_pulse: float = 0.72 + 0.28 * sin(_time * 4.2)
 	while ring_y <= draw_bot_y - 10.0:
 		var clamp_rect := Rect2(outer_left_x - 5.0, ring_y - 7.0, total_w + 10.0, 14.0)
-		draw_rect(clamp_rect, Color(0.14, 0.20, 0.28, 0.98), true)
-		draw_rect(clamp_rect, Color(0.35, 0.82, 0.92, 0.85), false, 1.5)
+		SURFACE_ART.plate(self, clamp_rect, Color(0.14, 0.20, 0.28, 0.98))
 		# Tai ốc lục giác hai bên
 		draw_circle(Vector2(outer_left_x - 2.0, ring_y), 2.2, Color(0.85, 0.75, 0.35, 0.95))
 		draw_circle(Vector2(outer_right_x + 2.0, ring_y), 2.2, Color(0.85, 0.75, 0.35, 0.95))
-		# Đèn LED trạng thái áp suất
-		var led_col := Color(0.25, 1.0, 0.65, 0.95) if (_hatch_open or _is_r01_only) else Color(1.0, 0.30, 0.35, 0.95)
-		draw_circle(Vector2(PIPE_CENTER_X, ring_y), 2.2, led_col)
+		# Đèn LED trạng thái áp suất + optical flare
+		var led_col := Color(0.25, 1.0, 0.68, 1.0) if (_hatch_open or _is_r01_only) else Color(1.0, 0.30, 0.35, 1.0)
+		VFX_ART.draw_optical_flare(self, Vector2(PIPE_CENTER_X, ring_y), Vector2(30.0, 12.0), 0.0, led_col, 0.65 * led_pulse)
+		draw_circle(Vector2(PIPE_CENTER_X, ring_y), 2.2, Color(1.0, 0.98, 0.95, 0.95))
 		ring_y += 120.0
 
 	# 8. ĐỒNG HỒ ĐO ÁP SUẤT CƠ HỌC (Steampunk Mechanical Pressure Gauge)
@@ -296,57 +325,27 @@ func _draw() -> void:
 	draw_line(gauge_center, needle_tip, Color(1.0, 0.28, 0.25, 0.95), 1.6)
 	draw_circle(gauge_center, 2.0, Color(0.9, 0.8, 0.3, 1.0))
 
-	# 9. PHỄU MIỆNG ỐNG PHÍA TRÊN & NẮP HẦM (R04 hoặc full map)
 	if not _is_r01_only:
-		var funnel_poly := PackedVector2Array([
-			Vector2(outer_left_x - 12.0, PIPE_TOP_Y - 22.0),
-			Vector2(outer_right_x + 12.0, PIPE_TOP_Y - 22.0),
-			Vector2(outer_right_x, PIPE_TOP_Y),
-			Vector2(outer_left_x, PIPE_TOP_Y)
-		])
-		draw_colored_polygon(funnel_poly, Color(0.14, 0.22, 0.32, 0.98))
-		# Khép kín đường viền phễu trên
-		var funnel_outline := PackedVector2Array([
-			funnel_poly[0], funnel_poly[1], funnel_poly[2], funnel_poly[3], funnel_poly[0]
-		])
-		draw_polyline(funnel_outline, Color(0.38, 0.95, 1.0, 0.95), 2.2)
+		var collar_bounds := Rect2(outer_left_x - 12.0, PIPE_TOP_Y - 22.0, total_w + 24.0, 22.0)
+		HATCH_ART.draw_part(self, HATCH_ART.COLLAR, collar_bounds)
+		if _hatch_retraction < 1.0:
+			var travel := smoothstep(0.0, 1.0, _hatch_retraction)
+			var cap := Rect2(outer_left_x, PIPE_TOP_Y - travel * 18.0, total_w, 20.0 * (1.0 - travel * 0.45))
+			HATCH_ART.draw_part(self, HATCH_ART.LID, cap, Color(1.0, 1.0, 1.0, 1.0 - travel))
+		if _hatch_open:
+			var mouth := Vector2(PIPE_CENTER_X, PIPE_TOP_Y - 12.0)
+			VFX_ART.draw_soft_light(self, mouth, Vector2(92.0, 42.0), Color(0.28, 1.0, 0.78), 0.29 * led_pulse)
+			VFX_ART.draw_optical_flare(self, mouth, Vector2(68.0, 12.0), 0.0, Color(0.45, 1.0, 0.88), 0.42 * led_pulse)
 
-		if not _hatch_open:
-			var hatch_r := Rect2(outer_left_x, PIPE_TOP_Y, total_w, 20.0)
-			draw_rect(hatch_r, Color(0.40, 0.10, 0.14, 0.98), true)
-			draw_rect(hatch_r, Color(1.0, 0.32, 0.36, 1.0), false, 2.2)
-			var hx: float = outer_left_x + 6.0
-			while hx < outer_right_x - 6.0:
-				draw_line(Vector2(hx, PIPE_TOP_Y + 2.0), Vector2(hx - 6.0, PIPE_TOP_Y + 18.0), Color(0.95, 0.78, 0.18, 0.9), 2.0)
-				hx += 12.0
-
-	# 10. PHỄU THOÁT KHÍ ĐÁY ỐNG VÒI LOA THÔNG XUỐNG R01 (R01 hoặc full map)
 	if not _is_r04_only:
-		var nozzle_poly := PackedVector2Array([
-			Vector2(outer_left_x, PIPE_BOTTOM_Y),
-			Vector2(outer_right_x, PIPE_BOTTOM_Y),
-			Vector2(outer_right_x + 10.0, PIPE_BOTTOM_Y + 22.0),
-			Vector2(outer_left_x - 10.0, PIPE_BOTTOM_Y + 22.0)
-		])
-		draw_colored_polygon(nozzle_poly, Color(0.14, 0.22, 0.32, 0.98))
-		# SỬA TRIỆT ĐỂ: KHÉP KÍN 100% CẢ 4 CẠNH BẰNG CÁCH NỐI ĐIỂM ĐẦU VÀO CUỐI MẢNG!
-		# Đảm bảo cạnh nghiêng bên trái (nozzle_poly[3] -> nozzle_poly[0]) CÓ ĐẦY ĐỦ VIỀN CYAN!
-		var nozzle_outline := PackedVector2Array([
-			nozzle_poly[0],
-			nozzle_poly[1],
-			nozzle_poly[2],
-			nozzle_poly[3],
-			nozzle_poly[0]
-		])
-		draw_polyline(nozzle_outline, Color(0.38, 0.95, 1.0, 0.95), 2.2)
-
-		# Vành tán khí & van xả hơi nước mờ ở đáy vòi loa
-		draw_line(
-			Vector2(outer_left_x - 10.0, PIPE_BOTTOM_Y + 22.0),
-			Vector2(outer_right_x + 10.0, PIPE_BOTTOM_Y + 22.0),
-			Color(0.85, 0.95, 1.0, 0.9),
-			2.5
-		)
+		var outlet := Rect2(outer_left_x - 10.0, PIPE_BOTTOM_Y, total_w + 20.0, 22.0)
+		draw_set_transform(outlet.get_center(), PI)
+		HATCH_ART.draw_part(self, HATCH_ART.COLLAR, Rect2(-outlet.size * 0.5, outlet.size))
+		draw_set_transform(Vector2.ZERO)
+		# Vành tán khí & luồng sáng xả khí áp dưới đáy vòi loa
+		var exit_pt := Vector2(PIPE_CENTER_X, PIPE_BOTTOM_Y + 24.0)
+		VFX_ART.draw_soft_light(self, exit_pt + Vector2(0.0, 18.0), Vector2(124.0, 92.0), Color(0.35, 0.95, 1.0, 1.0), 0.30 * led_pulse)
+		VFX_ART.draw_optical_flare(self, exit_pt, Vector2(88.0, 18.0), 0.0, Color(0.58, 0.98, 1.0, 1.0), 0.58 * led_pulse)
 		# Ốc tán đinh gia cố ở hai bên tai vòi loa
 		draw_circle(Vector2(outer_left_x - 6.0, PIPE_BOTTOM_Y + 14.0), 2.0, Color(0.85, 0.75, 0.35, 0.95))
 		draw_circle(Vector2(outer_right_x + 6.0, PIPE_BOTTOM_Y + 14.0), 2.0, Color(0.85, 0.75, 0.35, 0.95))

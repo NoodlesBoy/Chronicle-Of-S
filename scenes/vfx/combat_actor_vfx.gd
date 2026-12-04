@@ -2,6 +2,7 @@ extends Node2D
 ## Presentation adapter: reads real attack states; never changes AI, damage or timers.
 const FX := preload("res://scenes/vfx/event_vfx.gd")
 const PROFILE := preload("res://assets/vfx/world/polished_world.tres")
+const ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
 static var _shared_add_mat: CanvasItemMaterial
 var actor: Node2D
 var role := ""
@@ -174,16 +175,16 @@ func _draw() -> void:
 	if windup:
 		var axis := aim if aim.length_squared() > 0.01 else Vector2.RIGHT
 		var reach := (28.0 if small() else 46.0)*size
-		for side in [-1.0,1.0]:
-			var head: Vector2 = at+axis*reach+axis.orthogonal()*side*(9.0-5.0*progress)*size
-			var points := PackedVector2Array([head-axis*5.0*size+axis.orthogonal()*side*5.0*size,head,head-axis*4.0*size])
-			draw_polyline(points,Color(0.25,0.75,1.0,strength*(0.08+progress*0.1)),3.5,true)
-			draw_polyline(points,Color(0.6,0.92,1.0,strength*(0.45+progress*0.5)),1.1,true)
-		var tip := at+axis*reach
-		draw_line(tip-axis*3.0,tip+axis*3.0,Color(0.85,0.98,1.0,strength*progress),1.6,true)
+		var tip := at + axis * reach
+		ART.draw_optical_flare(self, tip, Vector2(64.0, 28.0) * size * (0.65 + 0.55 * progress), axis.angle(), Color(0.45, 0.92, 1.0), strength * (0.38 + 0.55 * progress))
+		ART.draw_parry_star(self, tip, (34.0 if small() else 52.0) * size * (0.55 + 0.55 * progress), axis.angle(), Color(0.75, 0.97, 1.0), strength * (0.42 + 0.55 * progress))
+		ART.draw_motion_frame(self, tip, axis, 38.0 * size, 30.0 * size, 1, mini(3, int(progress * 4.0)), Color(0.58, 0.94, 1.0), strength * progress * 0.72)
 	if active and _trail.size() > 1:
 		for i in range(1,_trail.size()):
 			var fade := float(i)/float(_trail.size())
 			var a := to_local(_trail[i-1]); var b := to_local(_trail[i])
-			draw_line(a,b,Color(0.35,0.8,1.0,strength*fade*0.12),4.0,true)
-			draw_line(a,b,Color(0.75,0.94,1.0,strength*fade*0.7),fade*1.2,true)
+			ART.draw_energy_beam(self, a, b, (18.0 if small() else 28.0) * size * fade, Color(0.48, 0.92, 1.0), strength * fade * 0.78)
+		var head_pt := to_local(_trail[_trail.size() - 1])
+		var wake_dir := (head_pt - to_local(_trail[maxi(0, _trail.size() - 2)])).normalized()
+		if wake_dir.length_squared() > 0.01:
+			ART.draw_approved_cell(self, head_pt, wake_dir, 64.0 * size, 36.0 * size, 5, Color(0.68, 0.96, 1.0), strength * 0.65)

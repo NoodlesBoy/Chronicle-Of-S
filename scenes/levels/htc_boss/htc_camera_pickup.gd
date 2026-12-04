@@ -4,6 +4,7 @@ extends Area2D
 signal triggered(player_body: Node2D)
 
 const CAMERA_TEX: Texture2D = preload("res://assets/items/htc_camera_relic.png")
+const VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
 
 var _time := 0.0
 var _collected := false
@@ -42,16 +43,15 @@ func _draw() -> void:
 	var pulse := 0.84 + 0.16 * sin(_time * 4.4)
 	var center := Vector2(0.0, bob_y)
 
-	# Golden aura matching other collectible relics in Hanoi R&D Center
-	draw_circle(center, 46.0 * pulse, Color(1.0, 0.78, 0.16, 0.11))
-	draw_circle(center, 31.0 * pulse, Color(1.0, 0.86, 0.28, 0.20))
-	draw_circle(center, 19.0, Color(1.0, 0.94, 0.62, 0.26))
-	draw_arc(center, 29.0 * pulse, 0.0, TAU, 36, Color(1.0, 0.86, 0.26, 0.78), 2.0, true)
+	# Soft textured golden relic aura + painted shock ring (replaces flat draw_circle/draw_arc)
+	VFX_ART.draw_soft_light(self, center, Vector2(128.0, 128.0) * pulse, Color(1.0, 0.82, 0.22), 0.38)
+	VFX_ART.draw_optical_flare(self, center, Vector2(104.0, 44.0) * pulse, 0.0, Color(1.0, 0.92, 0.48), 0.56)
+	VFX_ART.draw_emp_ring(self, center, 28.0 * pulse, _time * 1.1, Color(1.0, 0.88, 0.32), 0.62)
 
 	for i in range(6):
 		var ang := _time * 1.4 + float(i) * (TAU / 6.0)
 		var pt := center + Vector2(cos(ang), sin(ang) * 0.72) * (24.0 + 4.0 * sin(_time * 2.5 + float(i)))
-		draw_circle(pt, 2.2, Color(1.0, 0.92, 0.45, 0.85))
+		VFX_ART.draw_optical_flare(self, pt, Vector2(12.0, 8.0), ang, Color(1.0, 0.94, 0.52), 0.78)
 
 	if CAMERA_TEX != null:
 		var draw_size := Vector2(44.0, 44.0)

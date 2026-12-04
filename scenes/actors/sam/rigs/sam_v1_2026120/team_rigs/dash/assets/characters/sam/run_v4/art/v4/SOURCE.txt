@@ -1,0 +1,16 @@
+﻿Nguon: V4-2711 (27/11/2026). Doi ten khong dau:
+  Đùi 1.png -> thigh_F.png
+  Đùi 2.png -> thigh_B.png
+  Thân.png -> torso.png
+  Chân 1.png -> shin_F.png
+  Chân 2.png -> shin_B.png
+  Giày 1.png -> boot.png
+  Tay trong 1.png -> upperarm_B.png
+  tay trong 2.png -> forearm_B.png
+  Tay kiếm.png -> hand_sword.png
+  Bắp tay.png -> upperarm_F.png
+  cẳng tay 1.png -> forearm_F.png
+  miếng dán ngay đùi.png -> thigh_patch.png
+  Background.png -> head.png
+  Giày 2.png giong het Giày 1.png -> dung chung boot.png
+  Background.png la DAU Sam (lop Background cua file goc) -> head.png

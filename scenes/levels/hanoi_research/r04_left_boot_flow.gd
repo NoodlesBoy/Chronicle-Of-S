@@ -2,6 +2,8 @@
 extends Node2D
 
 const TEX_LEFT_BOOT: Texture2D = preload("res://assets/items/left_boot.png")
+const VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
+const PLASMA_BARRIER_SHADER: Shader = preload("res://scenes/vfx/map1_ultra/shaders/plasma_barrier_shield.gdshader")
 const LEFT_BOOT_IMG_RES := "res://assets/items/left_boot.png"
 const LEFT_BOOT_IMG_PATH := "C:/Users/Trainer R1/.gemini/antigravity/brain/f882820a-dd12-4a86-ba3e-b33a4b46d619/.user_uploaded/media_1794120632111_87edf828.png"
 
@@ -18,6 +20,8 @@ var _gate_body: StaticBody2D = null
 var _gate_col: CollisionShape2D = null
 var _pickup_area: Area2D = null
 var _lock_notice_cd: float = 0.0
+var _barrier_fx: ColorRect = null
+var _barrier_mat: ShaderMaterial = null
 
 const PICKUP_POS := Vector2(3755.0, -900.0)
 const GATE_X: float = 4185.0
@@ -51,6 +55,24 @@ func _setup_physics_nodes() -> void:
 	_gate_col.disabled = _boot_collected
 	_gate_body.add_child(_gate_col)
 	add_child(_gate_body)
+
+	# 1b. Multi-octave Plasma Barrier Shader overlay for the R04 Inspection Gate
+	_barrier_fx = ColorRect.new()
+	_barrier_fx.name = "BootGateBarrierFX"
+	_barrier_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_barrier_fx.position = Vector2(GATE_X - 24.0, GATE_TOP_Y)
+	_barrier_fx.size = Vector2(48.0, gate_h)
+	_barrier_fx.z_index = 1
+	_barrier_mat = ShaderMaterial.new()
+	_barrier_mat.shader = PLASMA_BARRIER_SHADER
+	_barrier_mat.set_shader_parameter("noise_tex", VFX_ART.noise_multi())
+	_barrier_mat.set_shader_parameter("shield_color", Color(1.0, 0.44, 0.16, 1.0))
+	_barrier_mat.set_shader_parameter("core_color", Color(1.0, 0.90, 0.50, 1.0))
+	_barrier_mat.set_shader_parameter("damage_ratio", 0.25)
+	_barrier_mat.set_shader_parameter("gain", 0.94)
+	_barrier_fx.material = _barrier_mat
+	_barrier_fx.visible = _gate_open_ratio < 0.99
+	add_child(_barrier_fx)
 
 	# 2. Pickup Area2D at PICKUP_POS (4045, -900)
 	_pickup_area = Area2D.new()
@@ -130,6 +152,20 @@ func _process(dt: float) -> void:
 		if is_instance_valid(_nearby_player) and not _boot_collected and _kcc_talked:
 			if Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("attack"):
 				_collect_left_boot(_nearby_player)
+		if is_instance_valid(_barrier_fx) and _barrier_mat != null:
+			var cur_bot_fx: float = lerpf(GATE_BOT_Y, GATE_TOP_Y + 24.0, _gate_open_ratio)
+			var gh_fx: float = maxf(0.0, cur_bot_fx - GATE_TOP_Y)
+			_barrier_fx.visible = _gate_open_ratio < 0.99 and gh_fx > 4.0
+			_barrier_fx.size = Vector2(48.0, gh_fx)
+			if _kcc_talked:
+				_barrier_mat.set_shader_parameter("shield_color", Color(0.22, 0.88, 1.0, 1.0))
+				_barrier_mat.set_shader_parameter("core_color", Color(0.75, 1.0, 1.0, 1.0))
+				_barrier_mat.set_shader_parameter("damage_ratio", 0.05)
+			else:
+				_barrier_mat.set_shader_parameter("shield_color", Color(1.0, 0.44, 0.16, 1.0))
+				_barrier_mat.set_shader_parameter("core_color", Color(1.0, 0.90, 0.50, 1.0))
+				_barrier_mat.set_shader_parameter("damage_ratio", 0.25)
+			_barrier_mat.set_shader_parameter("gain", (1.0 - _gate_open_ratio * 0.85) * 0.94)
 	queue_redraw()
 
 func _collect_left_boot(player_node: Node2D) -> void:
@@ -268,9 +304,12 @@ func _draw() -> void:
 	draw_rect(Rect2(p.x + c_w * 0.5, p.y - 84.0, 4.0, 72.0), Color(0.16, 0.24, 0.36, 0.92), true)
 
 	if not _boot_collected:
-		# Spotlight & Halo behind the Left Boot
-		draw_circle(p + Vector2(0.0, -46.0), 34.0 + pulse * 4.0, Color(boot_accent.r, boot_accent.g, boot_accent.b, 0.18 * pulse))
-		draw_arc(p + Vector2(0.0, -46.0), 38.0, _time * 2.0, _time * 2.0 + PI * 1.3, 24, boot_accent, 2.2)
+		# Volumetric pedestal beacon + textured EMP halo + optical flare behind the Left Boot
+		var boot_center := p + Vector2(0.0, -46.0)
+		VFX_ART.draw_energy_beam(self, p + Vector2(0.0, -12.0), p + Vector2(0.0, -90.0), 42.0, boot_accent, 0.28 * pulse)
+		VFX_ART.draw_soft_light(self, boot_center, Vector2(148.0, 148.0), boot_accent, 0.36 * pulse)
+		VFX_ART.draw_emp_ring(self, boot_center, 34.0 + pulse * 3.0, _time * 1.4, boot_accent, 0.48 * pulse)
+		VFX_ART.draw_optical_flare(self, p + Vector2(0.0, -12.0), Vector2(88.0, 20.0), 0.0, boot_accent, 0.54 * pulse)
 
 		# Draw the Iconic Cybernetic "Chiếc Giày Trái (Left Jet-Boot)" floating inside the glass case!
 		var by: float = p.y - 46.0 + sin(_time * 3.5) * 4.0
@@ -320,21 +359,31 @@ func _draw() -> void:
 	if _gate_open_ratio < 0.99:
 		var cur_bot: float = lerpf(GATE_BOT_Y, GATE_TOP_Y + 24.0, _gate_open_ratio)
 		var gh: float = maxf(0.0, cur_bot - GATE_TOP_Y)
-		var g_col := Color(1.0, 0.42, 0.28, 0.38 * pulse) if not _kcc_talked else Color(0.28, 0.92, 1.0, 0.42 * pulse)
-		var g_rim := Color(1.0, 0.58, 0.28, 0.92) if not _kcc_talked else Color(0.38, 0.98, 1.0, 0.95)
-		draw_rect(Rect2(GATE_X - 14.0, GATE_TOP_Y, 28.0, gh), g_col, true)
-		draw_rect(Rect2(GATE_X - 14.0, GATE_TOP_Y, 28.0, gh), g_rim, false, 2.2)
-		draw_line(Vector2(GATE_X, GATE_TOP_Y), Vector2(GATE_X, cur_bot), Color(1.0, 0.95, 0.65, 0.9 * pulse), 3.0)
+		var g_rim := Color(1.0, 0.56, 0.24, 0.96) if not _kcc_talked else Color(0.34, 0.96, 1.0, 0.96)
+		var g_core := Color(1.0, 0.92, 0.65, 1.0) if not _kcc_talked else Color(0.84, 1.0, 1.0, 1.0)
+		var arc_f := int(_time * 18.0)
+		if Engine.is_editor_hint():
+			VFX_ART.draw_energy_beam(self, Vector2(GATE_X, GATE_TOP_Y), Vector2(GATE_X, cur_bot), 32.0, g_rim, 0.45 * pulse)
+		# Electrode housings + crackling 48-frame plasma arcs spanning the inspection barrier
+		draw_rect(Rect2(GATE_X - 20.0, GATE_TOP_Y - 8.0, 40.0, 12.0), Color(0.10, 0.16, 0.24, 0.98), true)
+		draw_rect(Rect2(GATE_X - 20.0, cur_bot - 4.0, 40.0, 12.0), Color(0.10, 0.16, 0.24, 0.98), true)
+		VFX_ART.draw_lightning_arc(self, Vector2(GATE_X, GATE_TOP_Y + 6.0), Vector2(GATE_X, cur_bot - 6.0), 46.0, g_rim, 0.58 * pulse, arc_f, false)
+		VFX_ART.draw_lightning_arc(self, Vector2(GATE_X, GATE_TOP_Y + 6.0), Vector2(GATE_X, cur_bot - 6.0), 22.0, g_core, 0.46 * pulse, arc_f + 13, true)
+		VFX_ART.draw_optical_flare(self, Vector2(GATE_X, GATE_TOP_Y + 6.0), Vector2(72.0, 22.0), 0.0, g_rim, 0.72 * pulse)
+		VFX_ART.draw_optical_flare(self, Vector2(GATE_X, cur_bot - 6.0), Vector2(72.0, 22.0), 0.0, g_rim, 0.72 * pulse)
+		VFX_ART.draw_parry_star(self, Vector2(GATE_X, GATE_TOP_Y + gh * 0.5), 42.0 + pulse * 10.0, _time * 1.6, g_core, 0.44 * pulse)
 		if font != null:
 			draw_string(font, Vector2(GATE_X - 150.0, GATE_BOT_Y - 195.0), "CỔNG KIỂM ĐỊNH (CẦN CHIẾC GIÀY TRÁI TỪ KCC)", HORIZONTAL_ALIGNMENT_CENTER, 300.0, 13, g_rim)
 
 
 class LeftBootEquipEffect extends Node2D:
+	const _VFX := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
 	var start_pos := Vector2.ZERO
 	var target_player: Node2D = null
 	var boot_texture: Texture2D = null
 	var _t: float = 0.0
 	var _dur: float = 0.68
+	var _trail: PackedVector2Array = PackedVector2Array()
 
 	func _ready() -> void:
 		top_level = true
@@ -349,12 +398,25 @@ class LeftBootEquipEffect extends Node2D:
 			dest = target_player.global_position + Vector2(0.0, -8.0)
 		var peak := start_pos.lerp(dest, 0.45) + Vector2(0.0, -64.0)
 		global_position = start_pos.lerp(peak, u).lerp(peak.lerp(dest, u), u)
+		_trail.append(global_position)
+		if _trail.size() > 7:
+			_trail.remove_at(0)
 		queue_redraw()
 		if u >= 1.0:
+			if get_parent() != null:
+				_VFX.spawn_spark_burst(get_parent(), global_position, Vector2.UP, 14, Color(0.38, 0.98, 1.0, 1.0), 1.1)
 			queue_free()
 
 	func _draw() -> void:
-		draw_circle(Vector2.ZERO, 22.0, Color(0.32, 0.96, 1.0, 0.35))
+		var accent := Color(0.32, 0.96, 1.0, 1.0)
+		if _trail.size() >= 2:
+			for i in range(_trail.size() - 1):
+				var frac := float(i + 1) / float(_trail.size())
+				var a := _trail[i] - global_position
+				var b := _trail[i + 1] - global_position
+				_VFX.draw_energy_beam(self, a, b, lerpf(6.0, 22.0, frac), accent, 0.65 * frac)
+		_VFX.draw_soft_light(self, Vector2.ZERO, Vector2(96.0, 96.0), accent, 0.48)
+		_VFX.draw_parry_star(self, Vector2.ZERO, 54.0, _t * 6.0, Color(1.0, 0.94, 0.62, 1.0), 0.72)
 		var btex := boot_texture
 		if btex != null:
 			var u: float = clampf(_t / _dur, 0.0, 1.0)
