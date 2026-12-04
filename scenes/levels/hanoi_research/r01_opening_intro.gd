@@ -31,6 +31,8 @@ var _camera_taken := false
 var _tunnel_layer: CanvasLayer
 var _tunnel_mat: ShaderMaterial
 var _tunnel_focus_world := Vector2.ZERO
+var _last_tunnel_uv := Vector2(-999.0, -999.0)
+var _last_tunnel_aspect := -1.0
 var _tunnel_track_player := false
 var _waiting_for_kcc := false
 var _kcc_intro_running := false
@@ -53,6 +55,8 @@ class _BlueOrbOverlay extends Node2D:
 		material = VFX_ART.additive_material()
 
 	func _process(dt: float) -> void:
+		if orb_alpha <= 0.005 and burst_progress <= 0.005:
+			return
 		_t += dt
 		queue_redraw()
 
@@ -543,8 +547,13 @@ func _update_tunnel_shader() -> void:
 		vp_size = Vector2(1280.0, 720.0)
 	var sp := _world_to_screen(_tunnel_focus_world)
 	var uv := Vector2(sp.x / vp_size.x, sp.y / vp_size.y)
-	_tunnel_mat.set_shader_parameter("focus_uv", uv)
-	_tunnel_mat.set_shader_parameter("aspect", vp_size.x / vp_size.y)
+	var aspect := vp_size.x / vp_size.y
+	if not uv.is_equal_approx(_last_tunnel_uv):
+		_last_tunnel_uv = uv
+		_tunnel_mat.set_shader_parameter("focus_uv", uv)
+	if not is_equal_approx(aspect, _last_tunnel_aspect):
+		_last_tunnel_aspect = aspect
+		_tunnel_mat.set_shader_parameter("aspect", aspect)
 
 
 func _clear_tunnel_vision() -> void:

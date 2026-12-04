@@ -86,11 +86,15 @@ func _update_gate_label() -> void:
 	$GateLabel.text = "CỬA PHÒNG THÍ NGHIỆM [NỨT VỠ: %d/3]" % [hits_left]
 
 func _process(dt: float) -> void:
+	var had_flash := flash_timer > 0.0
 	flash_timer = maxf(0.0, flash_timer - dt)
 	if broken and flash_timer <= 0.0:
 		hide()
 		set_process(false)
-	queue_redraw()
+		queue_redraw()
+		return
+	if had_flash:
+		queue_redraw()
 
 func _draw() -> void:
 	if broken:

@@ -38,10 +38,11 @@ func _setup_sprite() -> void:
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_sprite.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	_sprite.region_enabled = true
-	var light_material := ShaderMaterial.new()
-	light_material.shader = GRADE
-	light_material.set_shader_parameter("overlay_only", true)
-	_sprite.material = light_material
+	if not OS.has_feature("web"):
+		var light_material := ShaderMaterial.new()
+		light_material.shader = GRADE
+		light_material.set_shader_parameter("overlay_only", true)
+		_sprite.material = light_material
 	add_child(_sprite)
 	_update_sprite_layout(bounds)
 
@@ -82,7 +83,8 @@ func _process(delta: float) -> void:
 		_last_view = view_rect
 		_update_sprite_layout(view_rect)
 	_redraw_accum += delta
-	if _redraw_accum >= 0.066:
+	var step := 0.15 if OS.has_feature("web") else 0.066
+	if _redraw_accum >= step:
 		_redraw_accum = 0.0
 		queue_redraw()
 

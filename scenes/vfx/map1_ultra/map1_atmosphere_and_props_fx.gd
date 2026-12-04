@@ -134,6 +134,8 @@ func _add_godray_canopy(pos: Vector2, sz: Vector2, slant_val: float, tint: Color
 
 
 func _add_refraction_zone(rect_area: Rect2, strength_val: float, tint_add: Color) -> void:
+	if OS.has_feature("web"):
+		return
 	var r := ColorRect.new()
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	r.position = rect_area.position

@@ -147,12 +147,12 @@ func _process(dt: float) -> void:
 	var active_anim := energy_pulse > 0.01 or (canopy_open > 0.01 and canopy_open < 0.99)
 	if not active_anim:
 		_redraw_accum += dt
-		var step := 0.12 if OS.has_feature("web") else 0.08
+		var step := 0.16 if OS.has_feature("web") else 0.08
 		if _redraw_accum < step:
 			return
 		_redraw_accum = 0.0
 	queue_redraw()
-	if is_instance_valid(_canopy_overlay):
+	if is_instance_valid(_canopy_overlay) and (active_anim or not OS.has_feature("web")):
 		_canopy_overlay.queue_redraw()
 
 

@@ -70,6 +70,18 @@ func _process(dt: float) -> void:
 		_redraw_accum = 0.0
 		queue_redraw()
 
+func _get_visible_x_range(margin: float) -> Vector2:
+	if Engine.is_editor_hint():
+		return Vector2(-1e9, 1e9)
+	var vp := get_viewport()
+	if vp == null:
+		return Vector2(-1e9, 1e9)
+	var rect := vp.get_visible_rect()
+	var inv := get_global_transform_with_canvas().affine_inverse()
+	var x0 := (inv * rect.position).x
+	var x1 := (inv * (rect.position + Vector2(rect.size.x, 0.0))).x
+	return Vector2(minf(x0, x1) - margin, maxf(x0, x1) + margin)
+
 func _draw() -> void:
 	var parent_zone := get_parent()
 	if parent_zone == null:
@@ -77,12 +89,19 @@ func _draw() -> void:
 	if Engine.is_editor_hint() or not _platforms_cached:
 		_rebuild_platform_cache()
 
+	var vis := _get_visible_x_range(360.0)
+	var min_x := vis.x
+	var max_x := vis.y
 	var pulse: float = 0.72 + 0.28 * sin(_pulse_time * 3.2)
 
 	# 1. Vẽ cáp treo, chân chống chữ I và lan can bảo hộ cho từng Platform tĩnh trong R01
 	if show_suspension_cables:
 		for item in _cached_platforms:
 			if not item["is_moving"]:
+				var px: float = item["pos"].x
+				var half_w: float = item["size"].x * 0.5
+				if px + half_w < min_x or px - half_w > max_x:
+					continue
 				_draw_platform_lab_rigging(item["pos"], item["size"], pulse)
 
 	# 2. Vẽ các cụm thiết bị phòng thí nghiệm và trạm máy chủ trên các bệ chính (đã bỏ biển báo Sector)
