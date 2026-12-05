@@ -26,6 +26,7 @@ var _tracked_enemies: Dictionary = {}
 var _neo_pen_line: Line2D
 var _neo_pen_pts: PackedVector2Array = PackedVector2Array()
 var _boss_popped := false
+var _had_combat_draw := false
 
 
 func _ready() -> void:
@@ -189,6 +190,7 @@ func _process(dt: float) -> void:
 		if float(tr["age"]) >= float(tr["life"]):
 			_transients.remove_at(i)
 
+	var has_active_mantis := false
 	# Track live V1.7 monsters & spawn painted EMP shock ring on defeat
 	if is_inside_tree() and style.monster_vfx_gain > 0.01:
 		var live_ids: Dictionary = {}
@@ -200,6 +202,8 @@ func _process(dt: float) -> void:
 			live_ids[iid] = true
 			var sc := str(en.get_script().resource_path) if en.get_script() != null else ""
 			_decorate_monster_if_needed(en, sc)
+			if sc.ends_with("volt_mantis.gd") and "_state" in en and int(en.get("_state")) in [1, 2]:
+				has_active_mantis = true
 			var hp_val := int(en.get("health")) if "health" in en else (int(en.get("_hits_remaining")) if "_hits_remaining" in en else 2)
 			_tracked_enemies[iid] = {"pos": en.global_position, "hp": hp_val}
 
@@ -249,7 +253,10 @@ func _process(dt: float) -> void:
 					_boss_popped = true
 					_trigger_lethal_finish(neo.global_position)
 
-	queue_redraw()
+	var needs_draw := not _transients.is_empty() or has_active_mantis
+	if not OS.has_feature("web") or needs_draw or _had_combat_draw:
+		_had_combat_draw = needs_draw
+		queue_redraw()
 
 
 func _trigger_lethal_finish(pos: Vector2) -> void:

@@ -37,6 +37,7 @@ var _last_aura_active := -1.0
 var _bgm_poll_timer := 0.0
 var _last_zone_bgm := ""
 
+const LOC := preload("res://systems/localization/loc.gd")
 const LAB_SHORTCUT_PIPE_SCRIPT = preload("res://scenes/levels/hanoi_research/lab_shortcut_pipe.gd")
 const R03_HIDDEN_ZONE_SCRIPT = preload("res://scenes/levels/hanoi_research/r03_hidden_zone.gd")
 const SECRET_REVEAL_SCRIPT = preload("res://scenes/levels/hanoi_research/secret_zone_reveal.gd")
@@ -266,7 +267,7 @@ func _try_boss_intro(boss: Node2D, sam_pos: Vector2) -> void:
 		title = str(boss.call("get_boss_title"))
 	var cam := get_tree().get_first_node_in_group("camera_rig")
 	if cam != null and cam.has_method("play_boss_intro_pan"):
-		cam.call("play_boss_intro_pan", boss.global_position, title, "KẺ THÙ NGUY HIỂM ĐANG CHẶN ĐƯỜNG!")
+		cam.call("play_boss_intro_pan", boss.global_position, LOC.t(title), LOC.t("KẺ THÙ NGUY HIỂM ĐANG CHẶN ĐƯỜNG!"))
 
 func _spawn_secret_zone_reveal() -> void:
 	if Engine.is_editor_hint():
@@ -417,13 +418,7 @@ func _process(dt: float) -> void:
 
 static var _cached_bw_shader: Shader = null
 
-func _setup_monochrome_overlay() -> void:
-	_bw_layer = CanvasLayer.new()
-	_bw_layer.layer = 15
-	_bw_layer.name = "MonochromeLayer"
-	_bw_rect = ColorRect.new()
-	_bw_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_bw_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+static func get_bw_shader() -> Shader:
 	if _cached_bw_shader == null:
 		_cached_bw_shader = Shader.new()
 		_cached_bw_shader.code = """
@@ -466,8 +461,17 @@ void fragment() {
 	}
 }
 """
+	return _cached_bw_shader
+
+func _setup_monochrome_overlay() -> void:
+	_bw_layer = CanvasLayer.new()
+	_bw_layer.layer = 15
+	_bw_layer.name = "MonochromeLayer"
+	_bw_rect = ColorRect.new()
+	_bw_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_bw_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bw_mat = ShaderMaterial.new()
-	_bw_mat.shader = _cached_bw_shader
+	_bw_mat.shader = get_bw_shader()
 	_bw_mat.set_shader_parameter("wave_progress", 0.0)
 	_bw_rect.material = _bw_mat
 	_bw_layer.add_child(_bw_rect)

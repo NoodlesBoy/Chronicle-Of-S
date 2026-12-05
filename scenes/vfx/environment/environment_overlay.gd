@@ -19,6 +19,9 @@ const MIST := preload("res://scenes/vfx/environment/lab_mist.gdshader")
 @export var dust_source := Vector2(400,-740)
 var clock := 0.0
 var _poll := 0.0
+var _cull_poll := 0.15
+var _web_redraw_accum := 0.0
+var _in_view := true
 var _signature := 0
 var _owned_inks: Dictionary = {}
 var _bound_clips: Array = []
@@ -151,6 +154,19 @@ func arc_strength() -> float:
 	if phase >= 0.23 and phase < 0.36: return 0.85*(1.0-smoothstep(0.23,0.36,phase))
 	return 0.0
 
+func _is_near_camera() -> bool:
+	if Engine.is_editor_hint() or not is_inside_tree():
+		return true
+	var vp := get_viewport()
+	if vp == null:
+		return true
+	var inv := get_global_transform_with_canvas().affine_inverse()
+	var vr := vp.get_visible_rect()
+	var p0 := inv * vr.position
+	var p1 := inv * (vr.position + vr.size)
+	var local_view := Rect2(Vector2(minf(p0.x, p1.x), minf(p0.y, p1.y)), Vector2(absf(p1.x - p0.x), absf(p1.y - p0.y))).grow(640.0)
+	return local_view.intersects(area.grow(180.0))
+
 func _process(dt: float) -> void:
 	if style == null: refresh()
 	# Resource assignments can arrive between the slower scalar-property polls.
@@ -161,6 +177,21 @@ func _process(dt: float) -> void:
 		if _signature != style.signature(): refresh()
 	if not enabled or not style.enabled: return
 	clock += dt
+	if OS.has_feature("web"):
+		_cull_poll += dt
+		if _cull_poll >= 0.15:
+			_cull_poll = 0.0
+			var now_in_view := _is_near_camera()
+			if now_in_view != _in_view:
+				_in_view = now_in_view
+				$DistantHaze.visible = _in_view
+				$FloorMist.visible = _in_view and floor_mist_enabled
+				$LightAccent.visible = _in_view and (layers & 1) != 0
+				if not _in_view:
+					$CeilingDust.emitting = false
+					$AirDraft.emitting = false
+		if not _in_view:
+			return
 	$LightAccent.intensity = 0.0 if style.approved_led_clip != null else style.light_gain*light_level(clock)
 	$CeilingDust.emitting = (layers & 4) != 0 and style.approved_dust_clip == null and style.dust_gain > 0.0 and _dust_active()
 	var gust := sin(clock*1.5)*0.65+sin(clock*0.61+1.7)*0.35
@@ -169,7 +200,13 @@ func _process(dt: float) -> void:
 	for label in ["DistantHaze","FloorMist"]: get_node(label).material.set_shader_parameter("clock",clock)
 	_update_flow_clips()
 	$FloorMist.material.set_shader_parameter("opacity",style.floor_opacity*(0.9+0.1*sin(clock*0.8)) if floor_mist_enabled else 0.0)
-	queue_redraw()
+	if OS.has_feature("web"):
+		_web_redraw_accum += dt
+		if _web_redraw_accum >= 0.066 or ((layers & 2) != 0 and arc_active()):
+			_web_redraw_accum = 0.0
+			queue_redraw()
+	else:
+		queue_redraw()
 
 func _draw() -> void:
 	if style == null or not enabled or not style.enabled: return

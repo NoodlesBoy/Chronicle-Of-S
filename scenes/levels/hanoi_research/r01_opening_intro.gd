@@ -9,6 +9,56 @@ const EYES_SPLASH_PATH := "res://assets/ui/sam_eyes_splash.png"
 static var _cached_lid_shader: Shader = null
 static var _cached_tunnel_shader: Shader = null
 
+static func get_lid_shader() -> Shader:
+	if _cached_lid_shader == null:
+		_cached_lid_shader = Shader.new()
+		_cached_lid_shader.code = """
+shader_type canvas_item;
+uniform float open_amount : hint_range(0.0, 1.0) = 0.0;
+uniform float overall_alpha : hint_range(0.0, 1.0) = 1.0;
+
+void fragment() {
+	vec2 uv = SCREEN_UV;
+	float cx = (uv.x - 0.5) * 2.0;
+	// Subtle eye-socket arch curve so the slit opens like real eyelids
+	float arch = (1.0 - clamp(cx * cx * 0.45, 0.0, 0.45));
+	float half_gap = open_amount * 0.62 * arch;
+	float dy = abs(uv.y - 0.52);
+	float blur = mix(0.03, 0.14, open_amount);
+	float lid_mask = smoothstep(max(0.0, half_gap - blur), half_gap + blur, dy);
+	// Slight dark vignette around the edges even when open
+	float edge_vig = smoothstep(0.55, 1.15, length((uv - vec2(0.5, 0.52)) * vec2(1.1, 1.35))) * 0.45;
+	float final_black = clamp(max(lid_mask, edge_vig), 0.0, 1.0);
+	COLOR = vec4(0.0, 0.01, 0.03, final_black * overall_alpha);
+}
+"""
+	return _cached_lid_shader
+
+static func get_tunnel_shader() -> Shader:
+	if _cached_tunnel_shader == null:
+		_cached_tunnel_shader = Shader.new()
+		_cached_tunnel_shader.code = """
+shader_type canvas_item;
+uniform vec2 focus_uv = vec2(0.5, 0.5);
+uniform float radius : hint_range(0.0, 2.0) = 0.115;
+uniform float softness : hint_range(0.01, 1.0) = 0.095;
+uniform float darkness : hint_range(0.0, 1.0) = 1.0;
+uniform float aspect = 1.7777;
+
+void fragment() {
+	vec2 diff = (SCREEN_UV - focus_uv) * vec2(aspect, 1.0);
+	float dist = length(diff);
+	float pulse = 1.0 + 0.025 * sin(TIME * 2.6);
+	float r = radius * pulse;
+	float alpha = smoothstep(r, r + softness, dist) * darkness;
+	// Subtle cold blue rim right at the edge of tunnel vision
+	float rim = smoothstep(r * 0.75, r + softness * 0.35, dist) * (1.0 - smoothstep(r + softness * 0.35, r + softness, dist));
+	vec3 col = mix(vec3(0.0, 0.0, 0.0), vec3(0.03, 0.14, 0.28), rim * 0.45);
+	COLOR = vec4(col, alpha);
+}
+"""
+	return _cached_tunnel_shader
+
 @export_group("💬 Lời thoại KCC Mở Đầu (R01 Intro)")
 @export var speaker: Area2D
 @export var chamber: Node2D
@@ -349,30 +399,8 @@ func _play_eyes_opening_splash() -> void:
 	var lid_rect := ColorRect.new()
 	lid_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	lid_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if _cached_lid_shader == null:
-		_cached_lid_shader = Shader.new()
-		_cached_lid_shader.code = """
-shader_type canvas_item;
-uniform float open_amount : hint_range(0.0, 1.0) = 0.0;
-uniform float overall_alpha : hint_range(0.0, 1.0) = 1.0;
-
-void fragment() {
-	vec2 uv = SCREEN_UV;
-	float cx = (uv.x - 0.5) * 2.0;
-	// Subtle eye-socket arch curve so the slit opens like real eyelids
-	float arch = (1.0 - clamp(cx * cx * 0.45, 0.0, 0.45));
-	float half_gap = open_amount * 0.62 * arch;
-	float dy = abs(uv.y - 0.52);
-	float blur = mix(0.03, 0.14, open_amount);
-	float lid_mask = smoothstep(max(0.0, half_gap - blur), half_gap + blur, dy);
-	// Slight dark vignette around the edges even when open
-	float edge_vig = smoothstep(0.55, 1.15, length((uv - vec2(0.5, 0.52)) * vec2(1.1, 1.35))) * 0.45;
-	float final_black = clamp(max(lid_mask, edge_vig), 0.0, 1.0);
-	COLOR = vec4(0.0, 0.01, 0.03, final_black * overall_alpha);
-}
-"""
 	var lid_mat := ShaderMaterial.new()
-	lid_mat.shader = _cached_lid_shader
+	lid_mat.shader = get_lid_shader()
 	lid_mat.set_shader_parameter("open_amount", 0.0)
 	lid_mat.set_shader_parameter("overall_alpha", 1.0)
 	lid_rect.material = lid_mat
@@ -503,30 +531,8 @@ func _setup_tunnel_vision(rad: float, soft: float, dark: float) -> void:
 	var rect := ColorRect.new()
 	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if _cached_tunnel_shader == null:
-		_cached_tunnel_shader = Shader.new()
-		_cached_tunnel_shader.code = """
-shader_type canvas_item;
-uniform vec2 focus_uv = vec2(0.5, 0.5);
-uniform float radius : hint_range(0.0, 2.0) = 0.115;
-uniform float softness : hint_range(0.01, 1.0) = 0.095;
-uniform float darkness : hint_range(0.0, 1.0) = 1.0;
-uniform float aspect = 1.7777;
-
-void fragment() {
-	vec2 diff = (SCREEN_UV - focus_uv) * vec2(aspect, 1.0);
-	float dist = length(diff);
-	float pulse = 1.0 + 0.025 * sin(TIME * 2.6);
-	float r = radius * pulse;
-	float alpha = smoothstep(r, r + softness, dist) * darkness;
-	// Subtle cold blue rim right at the edge of tunnel vision
-	float rim = smoothstep(r * 0.75, r + softness * 0.35, dist) * (1.0 - smoothstep(r + softness * 0.35, r + softness, dist));
-	vec3 col = mix(vec3(0.0, 0.0, 0.0), vec3(0.03, 0.14, 0.28), rim * 0.45);
-	COLOR = vec4(col, alpha);
-}
-"""
 	_tunnel_mat = ShaderMaterial.new()
-	_tunnel_mat.shader = _cached_tunnel_shader
+	_tunnel_mat.shader = get_tunnel_shader()
 	_set_tunnel_params(rad, soft, dark)
 	rect.material = _tunnel_mat
 	_tunnel_layer.add_child(rect)

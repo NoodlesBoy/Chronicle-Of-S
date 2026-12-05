@@ -22,7 +22,7 @@ const ACTION_FX := preload("res://scenes/vfx/sam/sam_action_feedback.gd")
 const PLATFORM_HINT := preload("res://scenes/vfx/sam/platform_hint.gd")
 
 @export_group("Nine Sols CatanaStat (World Units u)")
-@export var max_run_u := 150.0
+@export var max_run_u := 120.0
 @export var max_sprint_u := 240.0
 @export var run_accel_u := 1000.0
 @export var run_reduce_u := 1000.0

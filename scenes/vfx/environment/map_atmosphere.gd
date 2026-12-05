@@ -53,7 +53,9 @@ func _supported() -> bool:
 
 func _ensure_layer() -> void:
 	var bg := _bg()
-	if not is_instance_valid(bg): return
+	if not is_instance_valid(bg) or not bg.visible or not bg.use_new_concept_bg:
+		_dispose_layer()
+		return
 	var source: Node = bg.get_node_or_null("Near_Laboratory") if room_kind == "R01" else bg
 	var old_source = _source.get_ref() if _source != null else null
 	if is_instance_valid(layer) and old_source == source: return
@@ -97,8 +99,12 @@ func _apply_visibility() -> void:
 func _process(dt: float) -> void:
 	_ensure_layer()
 	if _running() and not get_tree().paused: clock += dt*style.atmosphere_speed
-	_update_surface();_apply_visibility()
-	if is_instance_valid(_back): _back.queue_redraw()
+	var sup := _supported()
+	if sup:
+		_update_surface()
+	_apply_visibility()
+	if sup and is_instance_valid(_back):
+		_back.queue_redraw()
 
 func _dispose_layer() -> void:
 	if is_instance_valid(layer):

@@ -146,11 +146,7 @@ func _play_pickup_sfx() -> void:
 
 static var _cached_vignette_shader: Shader = null
 
-func _build_ui(vp_size: Vector2) -> void:
-	# 1. Vignette Darkening Shader (tối dần từ xung quanh vào giữa, tâm sáng rực tại món đồ)
-	var vignette_rect := ColorRect.new()
-	vignette_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vignette_rect.mouse_filter = Control.MOUSE_FILTER_STOP
+static func get_vignette_shader() -> Shader:
 	if _cached_vignette_shader == null:
 		_cached_vignette_shader = Shader.new()
 		_cached_vignette_shader.code = """
@@ -169,8 +165,15 @@ void fragment() {
 	COLOR = vec4(col, alpha);
 }
 """
+	return _cached_vignette_shader
+
+func _build_ui(vp_size: Vector2) -> void:
+	# 1. Vignette Darkening Shader (tối dần từ xung quanh vào giữa, tâm sáng rực tại món đồ)
+	var vignette_rect := ColorRect.new()
+	vignette_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vignette_rect.mouse_filter = Control.MOUSE_FILTER_STOP
 	_vignette_mat = ShaderMaterial.new()
-	_vignette_mat.shader = _cached_vignette_shader
+	_vignette_mat.shader = get_vignette_shader()
 	_vignette_mat.set_shader_parameter("progress", 0.0)
 	_vignette_mat.set_shader_parameter("center_uv", Vector2(_target_screen_pos.x / vp_size.x, _target_screen_pos.y / vp_size.y))
 	_vignette_mat.set_shader_parameter("glow_color", accent_color)
@@ -255,7 +258,7 @@ void fragment() {
 
 		if not speaker_name.strip_edges().is_empty():
 			var spk_lbl := Label.new()
-			spk_lbl.text = speaker_name
+			spk_lbl.text = Loc.t(speaker_name)
 			spk_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			spk_lbl.add_theme_font_size_override("font_size", 24)
 			spk_lbl.add_theme_color_override("font_color", accent_color.lightened(0.25))

@@ -561,7 +561,7 @@ func set_pose(facing: float, dashing: bool) -> void:
 		if speed_x > 5.0:
 			target_state = run_state
 			target_tilt = run_tilt_degrees * facing
-			target_speed = clampf(speed_x / 460.0, 0.85, 1.45)
+			target_speed = clampf(speed_x / 360.0, 0.85, 1.45)
 		else:
 			target_state = idle_state
 
@@ -720,7 +720,7 @@ func _apply_attack_lower_body_split(grounded: bool, vel: Vector2, facing: float,
 		return
 
 	var run_len := maxf(_run_lower_anim.length, 0.05)
-	var run_speed := clampf(speed_x / 460.0, 0.85, 1.45)
+	var run_speed := clampf(speed_x / 360.0, 0.85, 1.45)
 	var dir_sign := 1.0 if (vel.x * facing) >= 0.0 else -1.0
 	_run_cycle_time = fposmod(_run_cycle_time + dt * run_speed * dir_sign, run_len)
 

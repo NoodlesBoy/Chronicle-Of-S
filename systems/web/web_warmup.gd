@@ -1,10 +1,18 @@
 extends RefCounted
-## Progressive WebGL2 warmup: spreads shader compilation, GPUParticles2D pipeline setup,
-## procedural surface texture baking, and initial scene loading across Main Menu idle frames
-## so entering any gameplay room on Web has minimal first-entry hitching.
+## Progressive WebGL2 warmup: spreads shader compilation (file + inline shaders),
+## all ParticleProcessMaterial permutations, GPU texture uploads, procedural surface baking,
+## BGM/ambience preloading, and R01/R02 PackedScene loading across Main Menu idle frames
+## so entering R01 and R02 on Web has minimal first-entry hitching.
 
 const MAP_MATERIAL_ART := preload("res://scenes/world/map_material_art.gd")
 const MAP1_VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
+const PARTICLE_FACTORY := preload("res://scenes/vfx/particles/particle_factory.gd")
+
+const INLINE_SHADER_PROVIDERS := [
+	{"path": "res://scenes/levels/hanoi_research/hanoi_room_controller.gd", "methods": ["get_bw_shader"]},
+	{"path": "res://scenes/levels/hanoi_research/r01_opening_intro.gd", "methods": ["get_tunnel_shader", "get_lid_shader"]},
+	{"path": "res://scenes/ui/hud/item_pickup_showcase.gd", "methods": ["get_vignette_shader", "_get_silhouette_shader"]},
+]
 
 const ALL_WEB_SHADERS := [
 	"res://scenes/actors/sam/sam_sprite.gdshader",
@@ -46,15 +54,103 @@ const ALL_WEB_SHADERS := [
 	"res://scenes/vfx/quiz/shaders/quiz_status_seal.gdshader",
 ]
 
+const OPENING_TEXTURE_PATHS := [
+	"res://assets/Background/R01/R01_Dark_Ruined_Lab_Backdrop.png",
+	"res://assets/Background/R01/R01_Awakening_Chamber.png",
+	"res://assets/ui/sam_eyes_splash.png",
+	"res://assets/Background/R02/R02_Dark_Analysis_Lab_Backdrop.png",
+]
+
+const OPENING_AUDIO_PATHS := [
+	"res://assets/audio/gameplay/music_lab.mp3",
+	"res://assets/audio/gameplay/ambient_lab.ogg",
+]
+
 static var _warmed_shaders: Dictionary = {}
+static var _inline_shaders_warmed := false
 static var _gpu_particles_warmed := false
 static var _cpu_textures_warmed := false
 static var _vfx_textures_warmed := false
+static var _opening_textures_warmed := false
+static var _opening_audio_warmed := false
 static var preloaded_scenes: Dictionary = {}
+static var preloaded_assets: Dictionary = {}
 
 
 static func is_complete() -> bool:
-	return _gpu_particles_warmed and _cpu_textures_warmed and _vfx_textures_warmed and _warmed_shaders.size() >= ALL_WEB_SHADERS.size()
+	return (
+		_gpu_particles_warmed
+		and _inline_shaders_warmed
+		and _cpu_textures_warmed
+		and _vfx_textures_warmed
+		and _opening_textures_warmed
+		and _warmed_shaders.size() >= ALL_WEB_SHADERS.size()
+	)
+
+
+static func _make_particle_variant(idx: int) -> ParticleProcessMaterial:
+	var pm := ParticleProcessMaterial.new()
+	pm.particle_flag_disable_z = true
+	match idx:
+		0:
+			# EnvironmentOverlay CeilingDust: Box + gravity + scale_3d + angle
+			pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+			pm.emission_box_extents = Vector3(16.0, 2.0, 0.0)
+			pm.gravity = Vector3(2.0, 58.0, 0.0)
+			pm.scale_3d_min = Vector3(1.0, 0.45, 1.0)
+			pm.scale_3d_max = Vector3(1.5, 0.7, 1.0)
+			pm.angle_min = -110.0
+			pm.angle_max = 110.0
+			pm.color_ramp = MAP1_VFX_ART.build_color_ramp(
+				PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.5), Color(1, 1, 1, 0)]),
+				PackedFloat32Array([0.0, 0.5, 1.0])
+			)
+		1:
+			# EnvironmentOverlay AirDraft / Sparks: Box + align_y + color_ramp + scale_curve + damping
+			pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+			pm.emission_box_extents = Vector3(12.0, 8.0, 0.0)
+			pm.particle_flag_align_y = true
+			pm.damping_min = 4.0
+			pm.damping_max = 10.0
+			pm.scale_curve = MAP1_VFX_ART.build_scale_curve([Vector2(0.0, 0.5), Vector2(1.0, 1.0)])
+			pm.color_ramp = MAP1_VFX_ART.build_color_ramp(
+				PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.6), Color(1, 1, 1, 0)]),
+				PackedFloat32Array([0.0, 0.4, 1.0])
+			)
+		2:
+			# Map1VfxArt create_mist_emitter: Box + damping + angular_velocity + scale_curve + color_ramp
+			pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+			pm.emission_box_extents = Vector3(10.0, 6.0, 0.0)
+			pm.gravity = Vector3(0.0, -6.0, 0.0)
+			pm.damping_min = 4.0
+			pm.damping_max = 10.0
+			pm.angular_velocity_min = -18.0
+			pm.angular_velocity_max = 18.0
+			pm.scale_curve = MAP1_VFX_ART.build_scale_curve([Vector2(0.0, 0.45), Vector2(1.0, 1.45)])
+			pm.color_ramp = MAP1_VFX_ART.build_color_ramp(
+				PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.5), Color(1, 1, 1, 0)]),
+				PackedFloat32Array([0.0, 0.3, 1.0])
+			)
+		3:
+			# S1 beacon motes & PhantomMoth spores: Sphere + color_ramp
+			pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+			pm.emission_sphere_radius = 16.0
+			pm.color_ramp = MAP1_VFX_ART.build_color_ramp(
+				PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.7), Color(1, 1, 1, 0)]),
+				PackedFloat32Array([0.0, 0.4, 1.0])
+			)
+		_:
+			# LabAtmosphere BeamDust & VentSteam (R02): Points + emission_point_texture + scale_3d + scale_curve
+			pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_POINTS
+			var img := Image.create(4, 1, false, Image.FORMAT_RGBAF)
+			for i in range(4):
+				img.set_pixel(i, 0, Color(float(i), 0.0, 0.0, 1.0))
+			pm.emission_point_texture = ImageTexture.create_from_image(img)
+			pm.emission_point_count = 4
+			pm.scale_3d_min = Vector3(0.65, 1.8, 1.0)
+			pm.scale_3d_max = Vector3(0.9, 2.4, 1.0)
+			pm.scale_curve = MAP1_VFX_ART.build_scale_curve([Vector2(0.0, 0.5), Vector2(1.0, 1.3)])
+	return pm
 
 
 static func run_progressive(host: Node, preload_opening := false) -> void:
@@ -72,9 +168,12 @@ static func run_progressive(host: Node, preload_opening := false) -> void:
 	if not is_instance_valid(host) or not host.is_inside_tree():
 		return
 
-	# 1. Pre-bake procedural MapMaterialArt textures (avoids 15k GDScript set_pixel stall on room 1)
+	# 1. Pre-bake procedural MapMaterialArt & ParticleFactory CPU textures
 	if not _cpu_textures_warmed:
 		MAP_MATERIAL_ART.warm_steel()
+		PARTICLE_FACTORY.soft_texture()
+		PARTICLE_FACTORY.glint_texture()
+		PARTICLE_FACTORY.wisp_texture()
 		await tree.process_frame
 		if not is_instance_valid(host) or not host.is_inside_tree():
 			return
@@ -88,7 +187,7 @@ static func run_progressive(host: Node, preload_opening := false) -> void:
 		if not is_instance_valid(host) or not host.is_inside_tree():
 			return
 
-	# 2. Pre-cache Map1 studio-baked VFX textures
+	# 2. Pre-cache Map1 studio-baked VFX textures & Kenney sprites
 	if not _vfx_textures_warmed:
 		MAP1_VFX_ART.noise_multi()
 		MAP1_VFX_ART.cryo_puff()
@@ -104,42 +203,151 @@ static func run_progressive(host: Node, preload_opening := false) -> void:
 		MAP1_VFX_ART.kenney_flare()
 		MAP1_VFX_ART.kenney_spark()
 		MAP1_VFX_ART.kenney_light_soft()
+		MAP1_VFX_ART.kenney_light_cone()
+		MAP1_VFX_ART.kenney_star()
+		MAP1_VFX_ART.kenney_trace()
+		MAP1_VFX_ART.kenney_magic()
 		MAP1_VFX_ART.tex(MAP1_VFX_ART.PATH_KENNEY_SMOKE)
 		_vfx_textures_warmed = true
 		await tree.process_frame
 		if not is_instance_valid(host) or not host.is_inside_tree():
 			return
 
-	# 3. Compile WebGL2 shaders progressively in tiny batches (3 per frame) so UI stays responsive
+	# 3. Compile WebGL2 shaders (all .gdshader + inline R01/S1 shaders + all GPUParticles2D variants)
 	var pending: Array[String] = []
 	for sp in ALL_WEB_SHADERS:
 		if not _warmed_shaders.has(sp) and ResourceLoader.exists(sp):
 			pending.append(sp)
 
-	if not pending.is_empty() or not _gpu_particles_warmed:
+	if not pending.is_empty() or not _gpu_particles_warmed or not _inline_shaders_warmed or not _opening_textures_warmed:
 		var layer := CanvasLayer.new()
 		layer.name = "WebShaderWarmupLayer"
 		layer.layer = -100
 		layer.process_mode = Node.PROCESS_MODE_ALWAYS
 		host.add_child(layer)
 
-		if not _gpu_particles_warmed:
-			var gpu_p := GPUParticles2D.new()
-			gpu_p.position = Vector2(4.0, 4.0)
-			gpu_p.amount = 1
-			gpu_p.lifetime = 0.08
-			gpu_p.one_shot = true
-			gpu_p.modulate = Color(1.0, 1.0, 1.0, 0.005)
-			gpu_p.process_material = ParticleProcessMaterial.new()
-			gpu_p.emitting = true
-			layer.add_child(gpu_p)
-			_gpu_particles_warmed = true
+		# 3a. Inline R01/S1 shaders FIRST (used immediately on frame 1 of R01!)
+		if not _inline_shaders_warmed:
+			var inline_shaders: Array[Shader] = []
+			for provider in INLINE_SHADER_PROVIDERS:
+				var p_path: String = str(provider["path"])
+				if not ResourceLoader.exists(p_path):
+					continue
+				var scr: Script = ResourceLoader.load(p_path) as Script
+				if scr == null:
+					continue
+				for m_name in provider["methods"]:
+					if scr.has_method(m_name):
+						var sh_res := scr.call(m_name) as Shader
+						if sh_res != null:
+							inline_shaders.append(sh_res)
+			var in_nodes: Array[Node] = []
+			for sh in inline_shaders:
+				if sh == null:
+					continue
+				var rect := ColorRect.new()
+				rect.position = Vector2(2.0, 2.0)
+				rect.size = Vector2(2.0, 2.0)
+				rect.modulate = Color(1.0, 1.0, 1.0, 0.005)
+				rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				var mat := ShaderMaterial.new()
+				mat.shader = sh
+				rect.material = mat
+				layer.add_child(rect)
+				in_nodes.append(rect)
+			_inline_shaders_warmed = true
 			await tree.process_frame
 			if not is_instance_valid(host) or not host.is_inside_tree():
 				if is_instance_valid(layer):
 					layer.queue_free()
 				return
+			await tree.process_frame
+			for n in in_nodes:
+				if is_instance_valid(n):
+					n.queue_free()
+			if not is_instance_valid(host) or not host.is_inside_tree():
+				if is_instance_valid(layer):
+					layer.queue_free()
+				return
 
+		# 3b. All 5 GPUParticles2D ParticleProcessMaterial shader permutations (1 per frame)
+		if not _gpu_particles_warmed:
+			for variant_idx in range(5):
+				var gpu_p := GPUParticles2D.new()
+				gpu_p.position = Vector2(4.0, 4.0)
+				gpu_p.amount = 1
+				gpu_p.lifetime = 0.08
+				gpu_p.one_shot = true
+				gpu_p.modulate = Color(1.0, 1.0, 1.0, 0.005)
+				gpu_p.texture = MAP1_VFX_ART.kenney_flare()
+				gpu_p.material = MAP1_VFX_ART.additive_material() if variant_idx % 2 == 0 else MAP1_VFX_ART.mix_material()
+				gpu_p.process_material = _make_particle_variant(variant_idx)
+				gpu_p.emitting = true
+				layer.add_child(gpu_p)
+				await tree.process_frame
+				if not is_instance_valid(host) or not host.is_inside_tree():
+					if is_instance_valid(layer):
+						layer.queue_free()
+					return
+				await tree.process_frame
+				if is_instance_valid(gpu_p):
+					gpu_p.queue_free()
+				if not is_instance_valid(host) or not host.is_inside_tree():
+					if is_instance_valid(layer):
+						layer.queue_free()
+					return
+			_gpu_particles_warmed = true
+
+		# 3c. Upload heavy R01/R02 backdrop & VFX atlas textures to WebGL2 GPU (2 per frame)
+		if not _opening_textures_warmed:
+			var gpu_textures: Array[Texture2D] = [
+				MAP1_VFX_ART.APPROVED_ATLAS,
+				MAP1_VFX_ART.MOTION_ATLAS,
+				MAP1_VFX_ART.CYBER_ARC_ATLAS,
+				MAP1_VFX_ART.USER_ARC_ATLAS,
+				MAP1_VFX_ART.noise_multi(),
+				MAP1_VFX_ART.cryo_puff(),
+			]
+			for tpath in OPENING_TEXTURE_PATHS:
+				if ResourceLoader.exists(tpath):
+					var t := ResourceLoader.load(tpath) as Texture2D
+					if t != null:
+						preloaded_assets[tpath] = t
+						gpu_textures.append(t)
+				await tree.process_frame
+				if not is_instance_valid(host) or not host.is_inside_tree():
+					if is_instance_valid(layer):
+						layer.queue_free()
+					return
+			var tidx := 0
+			while tidx < gpu_textures.size():
+				var tend := mini(tidx + 2, gpu_textures.size())
+				var tnodes: Array[Node] = []
+				for j in range(tidx, tend):
+					var tx := gpu_textures[j]
+					if tx == null:
+						continue
+					var tr := TextureRect.new()
+					tr.texture = tx
+					tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+					tr.position = Vector2(2.0, 2.0)
+					tr.size = Vector2(2.0, 2.0)
+					tr.modulate = Color(1.0, 1.0, 1.0, 0.005)
+					tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					layer.add_child(tr)
+					tnodes.append(tr)
+				await tree.process_frame
+				for tn in tnodes:
+					if is_instance_valid(tn):
+						tn.queue_free()
+				if not is_instance_valid(host) or not host.is_inside_tree():
+					if is_instance_valid(layer):
+						layer.queue_free()
+					return
+				tidx = tend
+			_opening_textures_warmed = true
+
+		# 3d. Compile remaining .gdshader files in 3-shader batches
 		var batch_size := 3
 		var idx := 0
 		while idx < pending.size():
@@ -179,11 +387,22 @@ static func run_progressive(host: Node, preload_opening := false) -> void:
 		if is_instance_valid(layer):
 			layer.queue_free()
 
-	# 4. On Main Menu idle time, preload main.tscn and Hanoi_R01 so clicking START is snappy
+	# 4. Preload Lab BGM & Ambience so frame 1 of R01 doesn't stall decoding 2 MB of audio
+	if preload_opening and not _opening_audio_warmed:
+		for apath in OPENING_AUDIO_PATHS:
+			if not is_instance_valid(host) or not host.is_inside_tree():
+				return
+			if ResourceLoader.exists(apath) and not preloaded_assets.has(apath):
+				preloaded_assets[apath] = ResourceLoader.load(apath)
+				await tree.process_frame
+		_opening_audio_warmed = true
+
+	# 5. On Main Menu idle time, preload main.tscn, R01, and R02 so entering both rooms is snappy
 	if preload_opening:
 		for scene_path in [
 			"res://scenes/main/main.tscn",
 			"res://scenes/levels/hanoi_research/r01_hidden_sample.tscn",
+			"res://scenes/levels/hanoi_research/r02_analysis_lab.tscn",
 		]:
 			if not is_instance_valid(host) or not host.is_inside_tree():
 				return

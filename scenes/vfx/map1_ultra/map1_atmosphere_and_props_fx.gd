@@ -22,6 +22,7 @@ var _room_id := ""
 var _actor: Node2D
 var _gm: Node
 var _clock := 0.0
+var _web_redraw_accum := 0.0
 var _ray := PhysicsRayQueryParameters2D.new()
 
 var _reflection_sprite: Sprite2D
@@ -420,7 +421,13 @@ func _process(dt: float) -> void:
 		var gstate := int(_data_gate.get("_anim_state")) if "_anim_state" in _data_gate else 0
 		_gate_steam.emitting = (gstate == 2 and style.checkpoint_gate_gain > 0.01)
 
-	queue_redraw()
+	if OS.has_feature("web"):
+		_web_redraw_accum += dt
+		if _web_redraw_accum >= 0.05 or not _bio_flares.is_empty():
+			_web_redraw_accum = 0.0
+			queue_redraw()
+	else:
+		queue_redraw()
 
 
 func _draw() -> void:

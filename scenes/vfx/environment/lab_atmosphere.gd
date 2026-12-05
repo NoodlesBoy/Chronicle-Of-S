@@ -24,9 +24,11 @@ const SPILL := preload("res://scenes/vfx/environment/lab_spill.gdshader")
 @export var puddle_position := Vector2(280,-2)
 var clock := 0.0
 var _poll := 0.0
+var _web_led_accum := 0.0
 var _signature := 0
 var _quad_materials: Dictionary = {}
 var _bound_clips: Array = []
+static var _point_tex_cache: Dictionary = {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -128,15 +130,20 @@ func _configure_particles() -> void:
 	pm.scale_min = style.dust_size*0.6
 	pm.scale_max = style.dust_size
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_POINTS
-	var points := Image.create(64,1,false,Image.FORMAT_RGBAF)
-	for i in 64:
-		var t := 0.15+float(i%32)/31.0*0.65
-		var a := shaft_a_start if i < 32 else shaft_b_start
-		var b := shaft_a_end if i < 32 else shaft_b_end
-		var offset := sin(float(i)*12.3)*lerpf(4.0,32.0,t)
-		var point := a.lerp(b,t)+(b-a).normalized().orthogonal()*offset
-		points.set_pixel(i,0,Color(point.x,point.y,0,1))
-	pm.emission_point_texture = ImageTexture.create_from_image(points)
+	var pt_key := "%s|%s|%s|%s" % [shaft_a_start, shaft_a_end, shaft_b_start, shaft_b_end]
+	var pt_tex: ImageTexture = _point_tex_cache.get(pt_key)
+	if pt_tex == null:
+		var points := Image.create(64,1,false,Image.FORMAT_RGBAF)
+		for i in 64:
+			var t := 0.15+float(i%32)/31.0*0.65
+			var a := shaft_a_start if i < 32 else shaft_b_start
+			var b := shaft_a_end if i < 32 else shaft_b_end
+			var offset := sin(float(i)*12.3)*lerpf(4.0,32.0,t)
+			var point := a.lerp(b,t)+(b-a).normalized().orthogonal()*offset
+			points.set_pixel(i,0,Color(point.x,point.y,0,1))
+		pt_tex = ImageTexture.create_from_image(points)
+		_point_tex_cache[pt_key] = pt_tex
+	pm.emission_point_texture = pt_tex
 	pm.emission_point_count = 64
 	dust.process_material = pm
 	dust.visibility_rect = haze_rect.grow(60)
@@ -188,7 +195,13 @@ func _update_flow_clips() -> void:
 		style.approved_mist_clip.update($FloorMist.material,clock*style.clip_speed,style.approved_mist_clip.duration,style.floor_opacity/0.44)
 	if style.approved_shafts_clip != null:
 		style.approved_shafts_clip.update($LightShafts.material,clock*style.clip_speed,style.approved_shafts_clip.duration,style.shaft_gain/0.24)
-	$LED.queue_redraw()
+	if OS.has_feature("web"):
+		_web_led_accum += 0.016
+		if _web_led_accum >= 0.066:
+			_web_led_accum = 0.0
+			$LED.queue_redraw()
+	else:
+		$LED.queue_redraw()
 
 func _draw_flow_led() -> void:
 	if not enabled or style == null or style.approved_led_clip == null: return

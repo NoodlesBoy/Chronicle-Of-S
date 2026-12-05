@@ -1,6 +1,7 @@
 @tool
 extends Area2D
 
+const LOC := preload("res://systems/localization/loc.gd")
 const PickupShowcase = preload("res://scenes/ui/hud/item_pickup_showcase.gd")
 const S1_EVOLVED_ANTENNA_TEX: Texture2D = preload("res://assets/items/s1_antenna_pixel.png")
 const VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
@@ -23,7 +24,7 @@ var _art_node: AntennaArtCanvas = null
 
 func _ready() -> void:
 	if has_node("Label"):
-		$Label.text = title_text
+		$Label.text = LOC.t(title_text)
 		$Label.add_theme_color_override("font_color", Color(1.0, 0.90, 0.28, 0.98))
 	if has_node("Visual/Glow"):
 		$Visual/Glow.visible = false

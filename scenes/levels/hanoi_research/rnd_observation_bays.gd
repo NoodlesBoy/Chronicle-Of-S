@@ -30,9 +30,10 @@ func _ready() -> void:
 	plate.region_rect = source
 	position_plate(bounds)
 	plate.show_behind_parent = true
-	var grade := ShaderMaterial.new()
-	grade.shader = GRADE
-	plate.material = grade
+	if not OS.has_feature("web"):
+		var grade := ShaderMaterial.new()
+		grade.shader = GRADE
+		plate.material = grade
 	add_child(plate)
 	set_process(not Engine.is_editor_hint())
 
@@ -58,7 +59,8 @@ func _process(delta: float) -> void:
 		position_plate(view)
 	elapsed += delta
 	_redraw_accum += delta
-	if _redraw_accum >= 0.066:
+	var step := 0.15 if OS.has_feature("web") else 0.066
+	if _redraw_accum >= step:
 		_redraw_accum = 0.0
 		queue_redraw()
 

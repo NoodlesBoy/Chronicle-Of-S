@@ -9,6 +9,8 @@ const UI_FONT_PATH := "res://assets/ui/fonts/ui_font.tres"
 static var current_lang: String = "en"
 static var _instance: Node = null
 static var _vi_from_en: Dictionary = {}
+static var _split_en: Dictionary = {}
+static var _split_ko: Dictionary = {}
 
 
 func _ready() -> void:
@@ -68,6 +70,29 @@ static func _ensure_reverse_map() -> void:
 		var en_val: String = DATA_EN.MAP[vi_key]
 		if not en_val.is_empty() and not _vi_from_en.has(en_val):
 			_vi_from_en[en_val] = vi_key
+		if "\n" in vi_key and "\n" in en_val:
+			var vk_parts := vi_key.split("\n")
+			var ev_parts := en_val.split("\n")
+			if vk_parts.size() == ev_parts.size():
+				for i in range(vk_parts.size()):
+					var a := vk_parts[i].strip_edges()
+					var b := ev_parts[i].strip_edges()
+					if not a.is_empty() and not b.is_empty():
+						if not _split_en.has(a):
+							_split_en[a] = b
+						if not _vi_from_en.has(b):
+							_vi_from_en[b] = a
+	for vi_key: String in DATA_KO.MAP:
+		var ko_val: String = DATA_KO.MAP[vi_key]
+		if "\n" in vi_key and "\n" in ko_val:
+			var vk_parts := vi_key.split("\n")
+			var kv_parts := ko_val.split("\n")
+			if vk_parts.size() == kv_parts.size():
+				for i in range(vk_parts.size()):
+					var a := vk_parts[i].strip_edges()
+					var b := kv_parts[i].strip_edges()
+					if not a.is_empty() and not b.is_empty() and not _split_ko.has(a):
+						_split_ko[a] = b
 
 
 static func t(src: String) -> String:
@@ -81,6 +106,8 @@ static func t(src: String) -> String:
 		"ko":
 			if DATA_KO.MAP.has(vi_key):
 				return DATA_KO.MAP[vi_key]
+			if _split_ko.has(vi_key):
+				return _split_ko[vi_key]
 			if "\n" in vi_key:
 				var parts := vi_key.split("\n")
 				var any_hit := false
@@ -88,20 +115,30 @@ static func t(src: String) -> String:
 					if DATA_KO.MAP.has(parts[i]):
 						parts[i] = DATA_KO.MAP[parts[i]]
 						any_hit = true
+					elif _split_ko.has(parts[i]):
+						parts[i] = _split_ko[parts[i]]
+						any_hit = true
 				if any_hit:
 					return "\n".join(parts)
 			if DATA_EN.MAP.has(vi_key):
 				return DATA_EN.MAP[vi_key]
+			if _split_en.has(vi_key):
+				return _split_en[vi_key]
 			return src
 		_:
 			if DATA_EN.MAP.has(vi_key):
 				return DATA_EN.MAP[vi_key]
+			if _split_en.has(vi_key):
+				return _split_en[vi_key]
 			if "\n" in vi_key:
 				var parts := vi_key.split("\n")
 				var any_hit := false
 				for i in range(parts.size()):
 					if DATA_EN.MAP.has(parts[i]):
 						parts[i] = DATA_EN.MAP[parts[i]]
+						any_hit = true
+					elif _split_en.has(parts[i]):
+						parts[i] = _split_en[parts[i]]
 						any_hit = true
 				if any_hit:
 					return "\n".join(parts)

@@ -76,7 +76,23 @@ func _ready() -> void:
 			custom_room_scenes[start_room] = packed
 	if not ROOM_PATHS.has(start_room) and not custom_room_scenes.has(start_room):
 		start_room = "Hanoi_R01"
+	if OS.has_feature("web"):
+		_ensure_fade_layer()
+		_fade_rect.color.a = 1.0
 	load_room(start_room)
+	if OS.has_feature("web"):
+		call_deferred("_web_initial_fade_in")
+
+func _web_initial_fade_in() -> void:
+	if not is_inside_tree():
+		return
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	await _fade_to(0.0, 0.22)
 
 func _warmup_web_shaders() -> void:
 	WEB_WARMUP.run_progressive(self, false)
@@ -150,7 +166,8 @@ func travel(id: String, entry := "default", portal: Node2D = null) -> void:
 	await _fade_to(1.0, FADE_OUT_TIME)
 	load_room(id, entry, info)
 	if OS.has_feature("web"):
-		# Let WebGL2 finish first-frame texture uploads while screen is still faded to black.
+		# Let WebGL2 finish first-frame texture uploads & VFX bind while screen is still faded to black.
+		await get_tree().process_frame
 		await get_tree().process_frame
 	player.set_physics_process(true)
 	if is_instance_valid(player.combat):
@@ -287,6 +304,11 @@ func load_room(id: String, entry := "default", travel_info := {}) -> void:
 		player.begin_room_entry(arrival["dir"], ENTRY_WALK_TIME if bool(arrival["walk"]) else 0.0)
 	camera.room = current_room.camera_bounds
 	camera.snap_to_target(player.global_position)
+	# Sync runtime room VFX immediately inside load_room (behind any black fade) rather than
+	# waiting for EnvironmentOverlayAdapter's 0.1s poll after fade-in opens.
+	var env_adapter := get_node_or_null("ParticlePrototype/EnvironmentOverlays")
+	if is_instance_valid(env_adapter) and env_adapter.has_method("sync_room"):
+		env_adapter.call("sync_room")
 	transition_cooldown = 0.7
 	hud.get_node("Margin/Rows/Title").text = Loc.t(current_room.room_title) + "  /  CHRONICLES OF S"
 	if hud.has_method("set_gameplay_hud_visible"):
