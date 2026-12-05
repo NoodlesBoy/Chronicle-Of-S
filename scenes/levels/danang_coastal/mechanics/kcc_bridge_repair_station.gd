@@ -92,9 +92,9 @@ func _update_prompt() -> void:
 	prompt_label.visible = true
 	var gm := get_node_or_null("/root/GameManager")
 	if _glove_installed or (gm and bool(gm.get_meta("r10_kcc_glove_installed", false))):
-		prompt_label.text = "[OK] KCC đã lắp Găng tay trái (Bám tường) — Leo cột 4 ô bên phải lấy Hộp Năng Lượng!"
+		prompt_label.text = Loc.t("[OK] KCC đã lắp Găng tay trái (Bám tường) — Leo cột 4 ô bên phải lấy Hộp Năng Lượng!")
 	else:
-		prompt_label.text = "[E / J] Trạm Sửa Chữa KCC — Làm bài test nhận Găng tay trái (Bám tường)!"
+		prompt_label.text = Loc.t("[E / J] Trạm Sửa Chữa KCC — Làm bài test nhận Găng tay trái (Bám tường)!")
 
 func _unhandled_input(event: InputEvent) -> void:
 	if Engine.is_editor_hint() or _busy or not is_instance_valid(_player_near):
@@ -313,7 +313,7 @@ func _draw() -> void:
 	draw_rect(Rect2(-56, -96, 54, 12), Color(0.06, 0.14, 0.24, 0.95), true)
 	draw_rect(Rect2(-56, -96, 54, 12), Color(1.0, 0.85, 0.25, 0.90 * pulse), false, 1.4)
 	if font:
-		draw_string(font, Vector2(-55, -87), "TRẢ LỜI CÂU HỎI", HORIZONTAL_ALIGNMENT_CENTER, 52, 6, Color(1.0, 0.92, 0.35, 0.95))
+		draw_string(font, Vector2(-55, -87), Loc.t("TRẢ LỜI CÂU HỎI"), HORIZONTAL_ALIGNMENT_CENTER, 52, 6, Color(1.0, 0.92, 0.35, 0.95))
 
 	# Scanline quét liên tục
 	var scan_y: float = lerpf(-80.0, -30.0, fmod(_time * 0.75, 1.0))
@@ -344,7 +344,7 @@ func _draw() -> void:
 			for fi in range(4):
 				draw_rect(Rect2(g_center.x - 7 + fi * 4, g_center.y - 12, 3, 7), Color(1.0, 0.85, 0.35, 0.95), true)
 		if font:
-			draw_string(font, Vector2(-54, -34), "GĂNG TAY 1", HORIZONTAL_ALIGNMENT_CENTER, 50, 7, Color(0.35, 1.0, 0.65, 0.95))
+			draw_string(font, Vector2(-54, -34), Loc.t("GĂNG TAY 1"), HORIZONTAL_ALIGNMENT_CENTER, 50, 7, Color(0.35, 1.0, 0.65, 0.95))
 
 	# Cửa cuốn bên phải
 	draw_rect(Rect2(6, -62, 46, 62), Color(0.07, 0.10, 0.14), true)
@@ -354,16 +354,16 @@ func _draw() -> void:
 	draw_rect(Rect2(-54, -118, 108, 22), Color(0.05, 0.11, 0.20), true)
 	draw_rect(Rect2(-54, -118, 108, 22), Color(0.35, 0.9, 1.0), false, 2.0)
 	if font:
-		draw_string(font, Vector2(-50, -102), "TRẠM SỬA CHỮA KCC", HORIZONTAL_ALIGNMENT_CENTER, 100, 9, Color(0.45, 0.96, 1.0))
+		draw_string(font, Vector2(-50, -102), Loc.t("TRẠM SỬA CHỮA KCC"), HORIZONTAL_ALIGNMENT_CENTER, 100, 9, Color(0.45, 0.96, 1.0))
 
 	# Nhãn KCC & mũi tên chỉ sang Cột trạm 4 ô bên phải
 	if _kcc_visible or Engine.is_editor_hint():
 		draw_circle(Vector2(42.0, -34.0), 28.0, Color(0.22, 0.92, 0.85, 0.16))
 		if font:
-			draw_string(font, Vector2(-12.0, -124.0), "Kiên Cún Con", HORIZONTAL_ALIGNMENT_CENTER, 108, 12, Color(0.42, 0.98, 0.92))
+			draw_string(font, Vector2(-12.0, -124.0), Loc.t("Kiên Cún Con"), HORIZONTAL_ALIGNMENT_CENTER, 108, 12, Color(0.42, 0.98, 0.92))
 		if is_done and font:
 			var px := 60.0 + sin(_time * 4.8) * 4.0
-			draw_string(font, Vector2(52.0, -52.0), "LEO CỘT 4 Ô ->", HORIZONTAL_ALIGNMENT_LEFT, 110, 10, Color(1.0, 0.92, 0.32, 0.95 * pulse))
+			draw_string(font, Vector2(52.0, -52.0), Loc.t("LEO CỘT 4 Ô ->"), HORIZONTAL_ALIGNMENT_LEFT, 110, 10, Color(1.0, 0.92, 0.32, 0.95 * pulse))
 			draw_line(Vector2(px, -44.0), Vector2(px + 20.0, -44.0), Color(0.35, 0.98, 1.0, 0.95 * pulse), 2.4)
 
 

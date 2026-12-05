@@ -236,8 +236,8 @@ func _draw_single_hanging_pipe(cx: float, y_top: float, y_bot: float, d: float, 
 			draw_line(Vector2(cx + span, dy), Vector2(cx, dy + 5.0), Color(0.35, 0.92, 1.0, 0.80 + pulse * 0.15), 2.0)
 
 		if font:
-			draw_string(font, Vector2(cx - 50.0, y_bot - 18.0), "ỐNG XẢ R10 ⬇", HORIZONTAL_ALIGNMENT_CENTER, 100, 10, Color(0.35, 0.95, 1.0, 0.95))
-			draw_string(font, Vector2(cx - 50.0, rim_y + 46.0), "[LỐI RƠI XUỐNG]", HORIZONTAL_ALIGNMENT_CENTER, 100, 8, Color(0.75, 0.92, 1.0, 0.80))
+			draw_string(font, Vector2(cx - 50.0, y_bot - 18.0), Loc.t("ỐNG XẢ R10 ⬇"), HORIZONTAL_ALIGNMENT_CENTER, 100, 10, Color(0.35, 0.95, 1.0, 0.95))
+			draw_string(font, Vector2(cx - 50.0, rim_y + 46.0), Loc.t("[LỐI RƠI XUỐNG]"), HORIZONTAL_ALIGNMENT_CENTER, 100, 8, Color(0.75, 0.92, 1.0, 0.80))
 	else:
 		# --- Ống Hút Lên R10 (Suction Lift Tube) ---
 		# Cánh tua-bin stator tròn hút khí ngược lên họng ống
@@ -249,5 +249,5 @@ func _draw_single_hanging_pipe(cx: float, y_top: float, y_bot: float, d: float, 
 			draw_line(vp1, vp2, Color(1.0, 0.85, 0.25, 0.80 + pulse * 0.15), 1.8)
 
 		if font:
-			draw_string(font, Vector2(cx - 55.0, y_bot - 18.0), "ỐNG HÚT R10 ⬆", HORIZONTAL_ALIGNMENT_CENTER, 110, 10, Color(1.0, 0.85, 0.25, 0.95))
-			draw_string(font, Vector2(cx - 70.0, rim_y + 46.0), "[ĐỨNG VÀO ĐỂ HÚT LÊN 2S]", HORIZONTAL_ALIGNMENT_CENTER, 140, 8, Color(1.0, 0.95, 0.60, 0.90 + pulse * 0.10))
+			draw_string(font, Vector2(cx - 55.0, y_bot - 18.0), Loc.t("ỐNG HÚT R10 ⬆"), HORIZONTAL_ALIGNMENT_CENTER, 110, 10, Color(1.0, 0.85, 0.25, 0.95))
+			draw_string(font, Vector2(cx - 70.0, rim_y + 46.0), Loc.t("[ĐỨNG VÀO ĐỂ HÚT LÊN 2S]"), HORIZONTAL_ALIGNMENT_CENTER, 140, 8, Color(1.0, 0.95, 0.60, 0.90 + pulse * 0.10))

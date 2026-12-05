@@ -407,13 +407,13 @@ func _on_body_entered(body: Node2D) -> void:
 	if prompt_label:
 		prompt_label.visible = true
 		if mode == PirateMode.R07_DECK_KEYGIVER and not _interacted:
-			prompt_label.text = "[E] Nói chuyện với Cướp Biển (Nhận chìa rỉ mở Rương S3)"
+			prompt_label.text = Loc.t("[E] Nói chuyện với Cướp Biển (Nhận chìa rỉ mở Rương S3)")
 			if auto_trigger_dialogue:
 				call_deferred("_open_r07_surrender_dialogue")
 		elif mode == PirateMode.R07_DECK_KEYGIVER:
-			prompt_label.text = "Cướp Biển: \"Chìa trao rồi — chém mở Rương Bí Mật đi!\""
+			prompt_label.text = Loc.t("Cướp Biển: \"Chìa trao rồi — chém mở Rương Bí Mật đi!\"")
 		else:
-			prompt_label.text = "Cướp Biển: \"Muốn lấy Rương này của ta ư? Đừng hòng!\""
+			prompt_label.text = Loc.t("Cướp Biển: \"Muốn lấy Rương này của ta ư? Đừng hòng!\"")
 
 func _on_body_exited(body: Node2D) -> void:
 	if body == _player_near:
@@ -452,7 +452,7 @@ func _give_key_to_sam() -> void:
 		gm.set_meta("r07_pirate_key_given", true)
 		gm.notice.emit("🗝️ CƯỚP BIỂN trao CHÌA KHÓA RỈ! Rương Bí Mật đã mở khóa — đánh/chạm để nhận Mảnh S3 + Gươm S-Beam!")
 	if prompt_label:
-		prompt_label.text = "Cướp Biển: \"Mở Rương ngay trước mặt đi!\""
+		prompt_label.text = Loc.t("Cướp Biển: \"Mở Rương ngay trước mặt đi!\"")
 	_spawn_rusty_key_toss_vfx()
 
 func _spawn_rusty_key_toss_vfx() -> void:

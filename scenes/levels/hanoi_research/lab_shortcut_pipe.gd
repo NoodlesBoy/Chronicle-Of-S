@@ -137,10 +137,10 @@ func _update_hatch_label() -> void:
 	if not is_instance_valid(_status_label):
 		return
 	if _hatch_open:
-		_status_label.text = "🟢 ĐƯỜNG ỐNG KHÍ ÁP VỀ R01 [ĐÃ MỞ VAN]\n▼ Nhảy Đôi (Double Jump) vào ống để hút về R01 ▼"
+		_status_label.text = Loc.t("🟢 ĐƯỜNG ỐNG KHÍ ÁP VỀ R01 [ĐÃ MỞ VAN]\n▼ Nhảy Đôi (Double Jump) vào ống để hút về R01 ▼")
 		_status_label.add_theme_color_override("font_color", Color(0.35, 1.0, 0.72, 1.0))
 	else:
-		_status_label.text = "🔒 ĐƯỜNG ỐNG KHÍ ÁP VỀ R01 [ĐANG KHÓA]\n(Cần học DOUBLE JUMP tại Trạm KCD R04)"
+		_status_label.text = Loc.t("🔒 ĐƯỜNG ỐNG KHÍ ÁP VỀ R01 [ĐANG KHÓA]\n(Cần học DOUBLE JUMP tại Trạm KCD R04)")
 		_status_label.add_theme_color_override("font_color", Color(1.0, 0.45, 0.42, 0.98))
 
 func _process(dt: float) -> void:
@@ -200,7 +200,7 @@ func _process(dt: float) -> void:
 			# Văng ra khỏi đáy ống xuống R01 -> phát tiếng UỲNH! + bùng tia áp suất
 			VFX_ART.spawn_spark_burst(self, Vector2(PIPE_CENTER_X, PIPE_BOTTOM_Y + 24.0), Vector2.DOWN, 14, Color(0.36, 0.98, 0.92, 1.0), 1.15)
 			if gm != null and gm.has_method("play_sfx"):
-				gm.call("play_sfx", "elevator_thud", 0.03)
+				gm.call("play_sfx", "land", 0.03)
 			var cam := get_tree().get_first_node_in_group("camera_rig")
 			if cam != null and cam.has_method("trigger_impulse"):
 				cam.call("trigger_impulse", 12.0, 0.24)

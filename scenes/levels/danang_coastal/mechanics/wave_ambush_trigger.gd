@@ -170,9 +170,9 @@ func _spawn_next_wave() -> void:
 			neo.set("rescue_burst_active", true)
 			if neo.has_method("say_short"):
 				if _current_wave == 0:
-					neo.say_short("Sam! Cẩn thận — để tôi bắn cứu!", 3.6)
+					neo.say_short(Loc.t("Sam! Cẩn thận — để tôi bắn cứu!"), 3.6)
 				elif _current_wave == 1:
-					neo.say_short("Đợt quái thứ 2 lại lao lên! Sam cẩn thận!", 3.2)
+					neo.say_short(Loc.t("Đợt quái thứ 2 lại lao lên! Sam cẩn thận!"), 3.2)
 
 func _schedule_r08_ambush_injury_and_rescue() -> void:
 	await get_tree().create_timer(0.25).timeout
@@ -228,7 +228,7 @@ func _trigger_r08_scripted_neo_moment() -> void:
 		neo.set("shoot_timer", 0.0)
 		neo.set("rescue_burst_active", true)
 		if neo.has_method("say_short"):
-			neo.say_short("Sam! Cẩn thận — để tôi bắn cứu!", 3.6)
+			neo.say_short(Loc.t("Sam! Cẩn thận — để tôi bắn cứu!"), 3.6)
 	if gm:
 		gm.set_meta("r08_scripted_neo_moment_done", true)
 		gm.notice.emit("⚠️ Quái hiện ra đánh Sam bị thương (−10% HP) — NEO đang bắn S Pen liên tục giải cứu!")

@@ -117,7 +117,7 @@ func _configure_particles() -> void:
 	var dust := $BeamDust as GPUParticles2D
 	dust.amount = clampi(style.dust_count,1,32)
 	dust.lifetime = 6.0
-	dust.preprocess = 5.0
+	dust.preprocess = 0.0 if OS.has_feature("web") else 5.0
 	dust.texture = FACTORY.soft_texture()
 	dust.material = FACTORY._canvas_material(true)
 	var pm := FACTORY._build_process_material(Color(style.light_tint,style.dust_gain))

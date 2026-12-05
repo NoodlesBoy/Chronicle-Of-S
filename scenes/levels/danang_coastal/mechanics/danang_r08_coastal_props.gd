@@ -588,5 +588,5 @@ func _draw_upper_deck_end_barrier(ox: float) -> void:
 	draw_rect(Rect2(bx - 28.0, by_top + 70.0, 56.0, 24.0), Color(0.24, 0.82, 1.0, 0.9), false, 1.5)
 	var font := ThemeDB.fallback_font
 	if font:
-		draw_string(font, Vector2(bx - 26.0, by_top + 86.0), "XUỐNG THANG ⬇", HORIZONTAL_ALIGNMENT_CENTER, 52, 6, Color(0.9, 0.96, 1.0))
+		draw_string(font, Vector2(bx - 26.0, by_top + 86.0), Loc.t("XUỐNG THANG ⬇"), HORIZONTAL_ALIGNMENT_CENTER, 52, 6, Color(0.9, 0.96, 1.0))
 

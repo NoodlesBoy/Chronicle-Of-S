@@ -140,7 +140,7 @@ func _on_intro_dialogue_closed() -> void:
 				_arena_vfx.lock_at(_blast_gate.global_position)
 		var gm := get_node_or_null("/root/GameManager")
 		if gm != null and gm.has_method("play_sfx"):
-			gm.call("play_sfx", "elevator_thud", 0.04)
+			gm.call("play_sfx", "door_break", 0.04)
 		if is_instance_valid(cam) and cam.has_method("trigger_impulse"):
 			cam.call("trigger_impulse", 11.0, 0.28)
 	)

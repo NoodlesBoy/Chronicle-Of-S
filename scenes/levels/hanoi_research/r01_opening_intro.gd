@@ -6,6 +6,9 @@ const INTRO_SHOWN := &"s1_intro_shown"
 const AWAKENING_DONE := &"r01_awakening_done"
 const EYES_SPLASH_PATH := "res://assets/ui/sam_eyes_splash.png"
 
+static var _cached_lid_shader: Shader = null
+static var _cached_tunnel_shader: Shader = null
+
 @export_group("💬 Lời thoại KCC Mở Đầu (R01 Intro)")
 @export var speaker: Area2D
 @export var chamber: Node2D
@@ -346,8 +349,9 @@ func _play_eyes_opening_splash() -> void:
 	var lid_rect := ColorRect.new()
 	lid_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	lid_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var lid_sh := Shader.new()
-	lid_sh.code = """
+	if _cached_lid_shader == null:
+		_cached_lid_shader = Shader.new()
+		_cached_lid_shader.code = """
 shader_type canvas_item;
 uniform float open_amount : hint_range(0.0, 1.0) = 0.0;
 uniform float overall_alpha : hint_range(0.0, 1.0) = 1.0;
@@ -368,7 +372,7 @@ void fragment() {
 }
 """
 	var lid_mat := ShaderMaterial.new()
-	lid_mat.shader = lid_sh
+	lid_mat.shader = _cached_lid_shader
 	lid_mat.set_shader_parameter("open_amount", 0.0)
 	lid_mat.set_shader_parameter("overall_alpha", 1.0)
 	lid_rect.material = lid_mat
@@ -499,8 +503,9 @@ func _setup_tunnel_vision(rad: float, soft: float, dark: float) -> void:
 	var rect := ColorRect.new()
 	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sh := Shader.new()
-	sh.code = """
+	if _cached_tunnel_shader == null:
+		_cached_tunnel_shader = Shader.new()
+		_cached_tunnel_shader.code = """
 shader_type canvas_item;
 uniform vec2 focus_uv = vec2(0.5, 0.5);
 uniform float radius : hint_range(0.0, 2.0) = 0.115;
@@ -521,7 +526,7 @@ void fragment() {
 }
 """
 	_tunnel_mat = ShaderMaterial.new()
-	_tunnel_mat.shader = sh
+	_tunnel_mat.shader = _cached_tunnel_shader
 	_set_tunnel_params(rad, soft, dark)
 	rect.material = _tunnel_mat
 	_tunnel_layer.add_child(rect)

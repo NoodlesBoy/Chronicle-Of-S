@@ -110,7 +110,7 @@ func _add_godray_canopy(pos: Vector2, sz: Vector2, slant_val: float, tint: Color
 	motes.position = pos + Vector2(slant_val * sz.y * 0.25, sz.y * 0.45)
 	motes.amount = 16
 	motes.lifetime = 4.6
-	motes.preprocess = 2.5
+	motes.preprocess = 0.0 if OS.has_feature("web") else 2.5
 	motes.texture = ART.kenney_flare()
 	motes.material = ART.additive_material()
 	var pm := ParticleProcessMaterial.new()
@@ -219,7 +219,7 @@ func _setup_room_purposeful_vfx(room: Node2D, id: String) -> void:
 				embers.z_index = 2
 				embers.amount = 42
 				embers.lifetime = 3.2
-				embers.preprocess = 1.8
+				embers.preprocess = 0.0 if OS.has_feature("web") else 1.8
 				embers.texture = ART.kenney_flare()
 				embers.material = ART.additive_material()
 				var epm := ParticleProcessMaterial.new()

@@ -144,13 +144,16 @@ func _play_pickup_sfx() -> void:
 	if gm != null: gm.play_sfx("pickup_item",0.02)
 
 
+static var _cached_vignette_shader: Shader = null
+
 func _build_ui(vp_size: Vector2) -> void:
 	# 1. Vignette Darkening Shader (tối dần từ xung quanh vào giữa, tâm sáng rực tại món đồ)
 	var vignette_rect := ColorRect.new()
 	vignette_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	vignette_rect.mouse_filter = Control.MOUSE_FILTER_STOP
-	var sh := Shader.new()
-	sh.code = """
+	if _cached_vignette_shader == null:
+		_cached_vignette_shader = Shader.new()
+		_cached_vignette_shader.code = """
 shader_type canvas_item;
 uniform float progress : hint_range(0.0, 1.0) = 0.0;
 uniform vec2 center_uv = vec2(0.5, 0.36);
@@ -167,7 +170,7 @@ void fragment() {
 }
 """
 	_vignette_mat = ShaderMaterial.new()
-	_vignette_mat.shader = sh
+	_vignette_mat.shader = _cached_vignette_shader
 	_vignette_mat.set_shader_parameter("progress", 0.0)
 	_vignette_mat.set_shader_parameter("center_uv", Vector2(_target_screen_pos.x / vp_size.x, _target_screen_pos.y / vp_size.y))
 	_vignette_mat.set_shader_parameter("glow_color", accent_color)
@@ -296,7 +299,7 @@ void fragment() {
 	vbox.add_child(footer)
 
 	_next_button = Button.new()
-	_next_button.text = "TIẾP TỤC [J / SPACE / E]"
+	_next_button.text = Loc.t("TIẾP TỤC [J / SPACE / E]")
 	_next_button.custom_minimum_size = Vector2(480, 60)
 	_next_button.add_theme_font_size_override("font_size", 21)
 	_next_button.pressed.connect(advance)

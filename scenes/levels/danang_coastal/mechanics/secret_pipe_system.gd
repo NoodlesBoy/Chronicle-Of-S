@@ -268,8 +268,8 @@ func _draw_single_deep_pipe(cx: float, y0: float, y1: float, water_y: float, pw:
 
 		# Chữ stencil công nghiệp: ỐNG HÚT (INTAKE)
 		if font:
-			draw_string(font, Vector2(cx - 36.0, y0 - 18.0), "ỐNG HÚT ⬇", HORIZONTAL_ALIGNMENT_CENTER, 72, 10, Color(0.35, 0.95, 1.0, 0.95 + pulse * 0.05))
-			draw_string(font, Vector2(cx - 36.0, y0 - 7.0), "[NHẢY VÀO]", HORIZONTAL_ALIGNMENT_CENTER, 72, 8, Color(0.85, 0.98, 1.0, 0.75))
+			draw_string(font, Vector2(cx - 36.0, y0 - 18.0), Loc.t("ỐNG HÚT ⬇"), HORIZONTAL_ALIGNMENT_CENTER, 72, 10, Color(0.35, 0.95, 1.0, 0.95 + pulse * 0.05))
+			draw_string(font, Vector2(cx - 36.0, y0 - 7.0), Loc.t("[NHẢY VÀO]"), HORIZONTAL_ALIGNMENT_CENTER, 72, 8, Color(0.85, 0.98, 1.0, 0.75))
 
 		# Cánh tua-bin khí xoáy chìm bên trong ống
 		var swirl_ang := _anim_t * 6.0
@@ -298,8 +298,8 @@ func _draw_single_deep_pipe(cx: float, y0: float, y1: float, water_y: float, pw:
 
 		# Chữ stencil công nghiệp: ỐNG THỔI (EXHAUST)
 		if font:
-			draw_string(font, Vector2(cx - 36.0, y0 - 18.0), "ỐNG THỔI ⬆", HORIZONTAL_ALIGNMENT_CENTER, 72, 10, Color(1.0, 0.86, 0.28, 0.95 + pulse * 0.05))
-			draw_string(font, Vector2(cx - 36.0, y0 - 7.0), "[LỐI LÊN]", HORIZONTAL_ALIGNMENT_CENTER, 72, 8, Color(1.0, 0.6, 0.35, 0.85))
+			draw_string(font, Vector2(cx - 36.0, y0 - 18.0), Loc.t("ỐNG THỔI ⬆"), HORIZONTAL_ALIGNMENT_CENTER, 72, 10, Color(1.0, 0.86, 0.28, 0.95 + pulse * 0.05))
+			draw_string(font, Vector2(cx - 36.0, y0 - 7.0), Loc.t("[LỐI LÊN]"), HORIZONTAL_ALIGNMENT_CENTER, 72, 8, Color(1.0, 0.6, 0.35, 0.85))
 
 		# Đồng hồ đo áp suất cơ học gắn bên hông ống (Analog Pressure Gauge)
 		var gauge_c := Vector2(x0 + pw + 6.0, y0 + 24.0)

@@ -36,7 +36,6 @@ const CABIN_HEIGHT: float = 14.0
 var _cabins: Array[Dictionary] = []
 var _spawn_timer: float = 0.0
 var _time: float = 0.0
-var _motor_sfx_timer: float = 0.0
 var _climber: CharacterBody2D = null
 var _player_ref: Node2D = null
 
@@ -143,7 +142,6 @@ func _physics_process(dt: float) -> void:
 		_spawn_new_cabin_at_bottom(top_limit if move_down else bot_limit)
 
 	# 2. Cập nhật chuyển động của tất cả các bậc thang đang active
-	var any_moving := false
 	var dir_sign: float = 1.0 if move_down else -1.0
 	for c in _cabins:
 		if not c["active"]:
@@ -168,7 +166,6 @@ func _physics_process(dt: float) -> void:
 				body.constant_linear_velocity = Vector2.ZERO
 		else:
 			# Đang di chuyển dọc trục thang
-			any_moving = true
 			cur_y += dir_sign * elevator_speed * dt
 			c["y"] = cur_y
 			c["alpha"] = minf(1.0, float(c["alpha"]) + dt * 4.0)
@@ -183,12 +180,8 @@ func _physics_process(dt: float) -> void:
 				c["top_stay"] = 1.0
 				body.position = Vector2(0.0, end_y + 6.0)
 				body.constant_linear_velocity = Vector2.ZERO
-				_play_elevator_thud()
 				if _is_sam_nearby() and get_parent() != null:
 					VFX_ART.spawn_spark_burst(get_parent(), global_position + Vector2(0.0, end_y), Vector2.DOWN if move_down else Vector2.UP, 6, Color(0.32, 0.96, 0.88, 1.0), 0.72)
-
-	if any_moving:
-		_play_motor_sound(dt)
 
 func _spawn_new_cabin_at_bottom(spawn_y: float) -> void:
 	# Tìm một cabin không active
@@ -216,23 +209,6 @@ func _is_sam_nearby() -> bool:
 		var dy := absf(_player_ref.global_position.y - global_position.y)
 		return d <= 200.0 and dy <= (height * 0.5 + 80.0)
 	return false
-
-func _play_motor_sound(dt: float) -> void:
-	_motor_sfx_timer -= dt
-	if _motor_sfx_timer <= 0.0:
-		_motor_sfx_timer = 0.65
-		if not _is_sam_nearby():
-			return
-		var gm := get_node_or_null("/root/GameManager")
-		if gm != null and gm.has_method("play_sfx"):
-			gm.call("play_sfx", "elevator_motor", 0.01)
-
-func _play_elevator_thud() -> void:
-	if not _is_sam_nearby():
-		return
-	var gm := get_node_or_null("/root/GameManager")
-	if gm != null and gm.has_method("play_sfx"):
-		gm.call("play_sfx", "elevator_thud", 0.01)
 
 func _draw() -> void:
 	var half_h := height * 0.5

@@ -72,7 +72,7 @@ func _draw() -> void:
 
 	var font := ThemeDB.fallback_font
 	if font:
-		draw_string(font, Vector2(-55, -104), "[E] BẢNG DẠY GƯƠM", HORIZONTAL_ALIGNMENT_CENTER, 110, 10, Color(0.35, 0.98, 0.78))
+		draw_string(font, Vector2(-55, -104), Loc.t("[E] BẢNG DẠY GƯƠM"), HORIZONTAL_ALIGNMENT_CENTER, 110, 10, Color(0.35, 0.98, 0.78))
 
 class _TutorialModal extends CanvasLayer:
 	signal closed
@@ -122,7 +122,7 @@ class _TutorialModal extends CanvasLayer:
 		panel.add_child(vbox)
 
 		var title := Label.new()
-		title.text = "⚔️ DẠY GƯƠM TẠI CHỖ: GƯƠM S-BEAM"
+		title.text = Loc.t("⚔️ DẠY GƯƠM TẠI CHỖ: GƯƠM S-BEAM")
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		title.add_theme_font_size_override("font_size", 21)
 		title.modulate = Color(0.28, 0.98, 0.76)
@@ -131,7 +131,7 @@ class _TutorialModal extends CanvasLayer:
 		var body := Label.new()
 		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		body.add_theme_font_size_override("font_size", 16)
-		body.text = (
+		body.text = Loc.t(
 			"1. COMBO CHÉM 3 ĐÒN (Nhấn J / C liên tiếp 3 lần):\n" +
 			"   • Đòn 1 & 2: 0,22 giây  —  Sát thương: 10\n" +
 			"   • Đòn 3 (Chém Mạnh): 0,32 giây  —  Sát thương: 16 (Phá khiên Cua Máy!)\n\n" +
@@ -141,7 +141,7 @@ class _TutorialModal extends CanvasLayer:
 		vbox.add_child(body)
 
 		var btn := Button.new()
-		btn.text = "ĐÃ HIỂU · THỰC HÀNH CHÉM LƯỚI THÉP & CUA KHIÊN (Space / J)"
+		btn.text = Loc.t("ĐÃ HIỂU · THỰC HÀNH CHÉM LƯỚI THÉP & CUA KHIÊN (Space / J)")
 		btn.custom_minimum_size = Vector2(0, 42)
 		btn.pressed.connect(close)
 		vbox.add_child(btn)

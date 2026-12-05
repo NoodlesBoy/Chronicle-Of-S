@@ -99,14 +99,17 @@ func _init() -> void:
 	layer = 100
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
+static var _cached_vortex_shader: Shader = null
+
 func _ready() -> void:
 	shader_rect = ColorRect.new()
 	shader_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	shader_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var shader := Shader.new()
-	shader.code = VORTEX_SHADER_CODE
+	if _cached_vortex_shader == null:
+		_cached_vortex_shader = Shader.new()
+		_cached_vortex_shader.code = VORTEX_SHADER_CODE
 	shader_mat = ShaderMaterial.new()
-	shader_mat.shader = shader
+	shader_mat.shader = _cached_vortex_shader
 	shader_rect.material = shader_mat
 	add_child(shader_rect)
 

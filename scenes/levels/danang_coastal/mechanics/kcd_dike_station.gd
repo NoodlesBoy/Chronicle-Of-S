@@ -72,11 +72,11 @@ func _update_prompt() -> void:
 	prompt_label.visible = true
 	var gm := get_node_or_null("/root/GameManager")
 	if _armor_installed or (gm and bool(gm.get_meta("has_chest_armor", false))):
-		prompt_label.text = "[OK] KCD đã lắp Giáp Ngực S4 (-20% sát thương quái thường)"
+		prompt_label.text = Loc.t("[OK] KCD đã lắp Giáp Ngực S4 (-20% sát thương quái thường)")
 	elif gm and not bool(gm.get_meta("has_chest_armor_item", false)):
-		prompt_label.text = "[!] Cần nhặt Mảnh Giáp Ngực dưới vực nước IP67 trước!"
+		prompt_label.text = Loc.t("[!] Cần nhặt Mảnh Giáp Ngực dưới vực nước IP67 trước!")
 	else:
-		prompt_label.text = "[E / J] Trạm Đê KCD (Tầng 2) — Làm bài test & trả 50$ để KCD lắp Giáp S4!"
+		prompt_label.text = Loc.t("[E / J] Trạm Đê KCD (Tầng 2) — Làm bài test & trả 50$ để KCD lắp Giáp S4!")
 
 func _unhandled_input(event: InputEvent) -> void:
 	if Engine.is_editor_hint() or _busy or not is_instance_valid(_player_near):
@@ -149,7 +149,7 @@ func _play_kcd_neo_dialogue(gm: Node) -> void:
 		return
 	var lines := PackedStringArray([
 		"Kiên Cún Con: \"Chào Sam! Trả lời rất chuẩn, IP67 đúng là chuẩn kháng nước ở độ sâu 1m trong 30 phút!\"",
-		"Kiên Cún Con: \"Phải mất %d$ vàng để mình sửa chữa và lắp ráp bộ Giáp Ngực S4 này nhé!\"" % cost_gold,
+		Loc.t("Kiên Cún Con: \"Phải mất %d$ vàng để mình sửa chữa và lắp ráp bộ Giáp Ngực S4 này nhé!\"") % cost_gold,
 		"Sam: \"Được thôi, cứ làm sao dùng được là ok.\"",
 		"Kiên Cún Con: \"Xong rồi! Bộ giáp này sẽ giúp cô chịu đòn tốt hơn. Nhưng tránh được thì cứ tránh.\"",
 		"Neo: \"Nhất là đạn của tôi. Đừng chạy ngang lúc tôi đang ngắm.\"",
@@ -210,11 +210,11 @@ func _play_kcd_chat_dialogue() -> void:
 	box.open_dialogue("Kiên Cún Con — TRẠM ĐÊ S4", lines, TEX_KCD_PORTRAIT, _player_near)
 
 func _play_kcd_need_gold_dialogue(gm: Node) -> void:
-	gm.notice.emit("💰 Đã qua bài test nhưng chưa đủ %d$ vàng (Hiện có: %d$)." % [cost_gold, gm.gold])
+	gm.notice.emit(Loc.t("💰 Đã qua bài test nhưng chưa đủ %d$ vàng (Hiện có: %d$).") % [cost_gold, gm.gold])
 	if not is_inside_tree():
 		return
 	var lines := PackedStringArray([
-		"Kiên Cún Con: \"Phải mất %d$ vàng để mình lắp giúp bộ Giáp Ngực S4! Hiện cô mới có %d$, kiếm đủ rồi quay lại nhé.\"" % [cost_gold, gm.gold],
+		Loc.t("Kiên Cún Con: \"Phải mất %d$ vàng để mình lắp giúp bộ Giáp Ngực S4! Hiện cô mới có %d$, kiếm đủ rồi quay lại nhé.\"") % [cost_gold, gm.gold],
 	])
 	var box := DIALOGUE_BOX_SCRIPT.new()
 	box.custom_final_button_text = "ĐÃ HIỂU (J / Space) [OK]"
@@ -250,7 +250,7 @@ func _draw() -> void:
 	draw_rect(Rect2(-56, -96, 54, 12), Color(0.06, 0.14, 0.24, 0.95), true)
 	draw_rect(Rect2(-56, -96, 54, 12), Color(1.0, 0.85, 0.25, 0.90 * pulse), false, 1.4)
 	if font:
-		draw_string(font, Vector2(-55, -87), "TRẢ LỜI CÂU HỎI", HORIZONTAL_ALIGNMENT_CENTER, 52, 6, Color(1.0, 0.92, 0.35, 0.95))
+		draw_string(font, Vector2(-55, -87), Loc.t("TRẢ LỜI CÂU HỎI"), HORIZONTAL_ALIGNMENT_CENTER, 52, 6, Color(1.0, 0.92, 0.35, 0.95))
 
 	# Scanline quét liên tục
 	var scan_y: float = lerpf(-80.0, -30.0, fmod(_time * 0.75, 1.0))
@@ -278,7 +278,7 @@ func _draw() -> void:
 		], Color(0.28, 0.95, 1.0, 0.92))
 		draw_circle(Vector2(-29, -54), 4.5, Color(1.0, 0.90, 0.35, 0.95))
 		if font:
-			draw_string(font, Vector2(-54, -36), "ĐÃ HOÀN TẤT", HORIZONTAL_ALIGNMENT_CENTER, 50, 7, Color(0.35, 1.0, 0.65, 0.95))
+			draw_string(font, Vector2(-54, -36), Loc.t("ĐÃ HOÀN TẤT"), HORIZONTAL_ALIGNMENT_CENTER, 50, 7, Color(0.35, 1.0, 0.65, 0.95))
 
 	# Cửa cuốn & bảng hiệu TRẠM ĐÊ KCD
 	draw_rect(Rect2(6, -62, 46, 62), Color(0.07, 0.10, 0.14), true)
@@ -286,9 +286,9 @@ func _draw() -> void:
 	draw_rect(Rect2(-48, -118, 96, 22), Color(0.05, 0.11, 0.20), true)
 	draw_rect(Rect2(-48, -118, 96, 22), Color(0.35, 0.9, 1.0), false, 2.0)
 	if font:
-		draw_string(font, Vector2(-36, -102), "TRẠM ĐÊ KCD", HORIZONTAL_ALIGNMENT_CENTER, 76, 11, Color(0.45, 0.96, 1.0))
+		draw_string(font, Vector2(-36, -102), Loc.t("TRẠM ĐÊ KCD"), HORIZONTAL_ALIGNMENT_CENTER, 76, 11, Color(0.45, 0.96, 1.0))
 	# Nhãn KCD phía trên sprite Kiên Cún Con từ Map 1 khi xuất hiện
 	if _kcd_visible or Engine.is_editor_hint():
 		draw_circle(Vector2(42.0, -34.0), 28.0, Color(0.22, 0.92, 0.85, 0.16))
 		if font:
-			draw_string(font, Vector2(-12.0, -124.0), "Kiên Cún Con", HORIZONTAL_ALIGNMENT_CENTER, 108, 12, Color(0.42, 0.98, 0.92))
+			draw_string(font, Vector2(-12.0, -124.0), Loc.t("Kiên Cún Con"), HORIZONTAL_ALIGNMENT_CENTER, 108, 12, Color(0.42, 0.98, 0.92))

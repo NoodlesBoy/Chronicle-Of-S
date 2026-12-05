@@ -37,6 +37,7 @@ var progression: Node:
 			_progression_ref = get_node_or_null("/root/GameManager")
 		return _progression_ref
 const REGION_TITLE_BANNER_SCRIPT = preload("res://scenes/ui/hud/region_title_banner.gd")
+const WEB_WARMUP = preload("res://systems/web/web_warmup.gd")
 
 @onready var sam: CharacterBody2D = $Actors/Sam
 @onready var player: CharacterBody2D = $Actors/Sam
@@ -53,7 +54,8 @@ func _ready() -> void:
 	add_to_group("world_controller")
 	if OS.has_feature("web"):
 		Engine.max_physics_steps_per_frame = 4
-		call_deferred("_warmup_web_shaders")
+		if not WEB_WARMUP.is_complete():
+			call_deferred("_warmup_web_shaders")
 	var mb1_uid := ResourceUID.text_to_id("uid://c7m8b1x2r9q4k")
 	if mb1_uid != ResourceUID.INVALID_ID and not ResourceUID.has_id(mb1_uid):
 		ResourceUID.add_id(mb1_uid, "res://scenes/levels/mini_boss_1/mini_boss_1.tscn")
@@ -77,60 +79,7 @@ func _ready() -> void:
 	load_room(start_room)
 
 func _warmup_web_shaders() -> void:
-	# Pre-render tiny 2x2 in-viewport quads inside a hidden-alpha CanvasLayer so WebGL2 actually
-	# compiles every gameplay/VFX shader at boot (offscreen positions like -99999 get frustum-culled
-	# and never trigger compilation).
-	var shader_paths := [
-		"res://scenes/combat/nail/clean_crescent.gdshader",
-		"res://scenes/combat/nail/flow_impact.gdshader",
-		"res://scenes/combat/nail/horizontal_slash.gdshader",
-		"res://scenes/vfx/dash_ghost.gdshader",
-		"res://scenes/vfx/hit_flash.gdshader",
-		"res://scenes/vfx/environment/map_surface_activity.gdshader",
-		"res://scenes/vfx/environment/lab_mist.gdshader",
-		"res://scenes/vfx/environment/lab_shafts.gdshader",
-		"res://scenes/vfx/environment/lab_spill.gdshader",
-		"res://scenes/vfx/environment/ground_wisp.gdshader",
-		"res://scenes/vfx/environment/flow_vfx_flipbook.gdshader",
-		"res://scenes/vfx/particles/soft_wisp.gdshader",
-		"res://scenes/vfx/particles/dash_dust_palette.gdshader",
-		"res://scenes/vfx/particles/thruster_palette.gdshader",
-		"res://scenes/levels/hanoi_research/r01_parallax.gdshader",
-		"res://scenes/levels/hanoi_research/r03_parallax.gdshader",
-		"res://scenes/levels/htc_boss/scrap_tint.gdshader",
-		"res://scenes/actors/sam/sam_sprite.gdshader",
-	]
-	var layer := CanvasLayer.new()
-	layer.name = "WebShaderWarmupLayer"
-	layer.layer = -100
-	layer.process_mode = Node.PROCESS_MODE_ALWAYS
-	add_child(layer)
-	for path in shader_paths:
-		if not ResourceLoader.exists(path):
-			continue
-		var rect := ColorRect.new()
-		rect.position = Vector2(2.0, 2.0)
-		rect.size = Vector2(2.0, 2.0)
-		rect.modulate = Color(1.0, 1.0, 1.0, 0.005)
-		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var mat := ShaderMaterial.new()
-		mat.shader = load(path) as Shader
-		rect.material = mat
-		layer.add_child(rect)
-	# Also warm up WebGL2 GPUParticles2D transform-feedback pipeline once at boot
-	var gpu_p := GPUParticles2D.new()
-	gpu_p.position = Vector2(4.0, 4.0)
-	gpu_p.amount = 1
-	gpu_p.lifetime = 0.08
-	gpu_p.one_shot = true
-	gpu_p.modulate = Color(1.0, 1.0, 1.0, 0.005)
-	gpu_p.process_material = ParticleProcessMaterial.new()
-	gpu_p.emitting = true
-	layer.add_child(gpu_p)
-	for _i in range(3):
-		await get_tree().process_frame
-	if is_instance_valid(layer):
-		layer.queue_free()
+	WEB_WARMUP.run_progressive(self, false)
 
 func _physics_process(dt: float) -> void:
 	if transition_cooldown > 0.0:
@@ -200,6 +149,9 @@ func travel(id: String, entry := "default", portal: Node2D = null) -> void:
 		player.combat.set_physics_process(false)
 	await _fade_to(1.0, FADE_OUT_TIME)
 	load_room(id, entry, info)
+	if OS.has_feature("web"):
+		# Let WebGL2 finish first-frame texture uploads while screen is still faded to black.
+		await get_tree().process_frame
 	player.set_physics_process(true)
 	if is_instance_valid(player.combat):
 		player.combat.set_physics_process(true)
@@ -252,7 +204,7 @@ func return_from_skill_trial(room_id: String, return_pos: Vector2) -> void:
 func _cache_room_scene(id: String, packed: PackedScene) -> void:
 	_room_scene_cache.erase(id)
 	_room_scene_cache[id] = packed
-	var cap := 1 if OS.has_feature("web") else ROOM_CACHE_LIMIT
+	var cap := 3 if OS.has_feature("web") else ROOM_CACHE_LIMIT
 	while _room_scene_cache.size() > cap:
 		_room_scene_cache.erase(_room_scene_cache.keys()[0])
 
@@ -264,7 +216,10 @@ func _resolve_room_scene(id: String) -> PackedScene:
 		_cache_room_scene(id, cached)
 		return cached
 	if ROOM_PATHS.has(id):
-		var packed := load(ROOM_PATHS[id]) as PackedScene
+		var rpath: String = ROOM_PATHS[id]
+		var packed := WEB_WARMUP.preloaded_scenes.get(rpath) as PackedScene
+		if packed == null:
+			packed = load(rpath) as PackedScene
 		if packed != null:
 			_cache_room_scene(id, packed)
 			return packed
@@ -320,7 +275,7 @@ func load_room(id: String, entry := "default", travel_info := {}) -> void:
 		if entry == "default" and progression.has_checkpoint and progression.checkpoint_room == id:
 			player.respawn_position = progression.checkpoint_position
 	if not progression.has_checkpoint or progression.checkpoint_room != id:
-		progression.set_checkpoint(current_room.room_title + " · Cửa vào", player.respawn_position)
+		progression.set_checkpoint(Loc.t(current_room.room_title) + Loc.t(" · Cửa vào"), player.respawn_position)
 	player.fall_reset_y = current_room.camera_bounds.end.y + 400.0
 	if arrival.is_empty():
 		player.respawn()
@@ -333,7 +288,7 @@ func load_room(id: String, entry := "default", travel_info := {}) -> void:
 	camera.room = current_room.camera_bounds
 	camera.snap_to_target(player.global_position)
 	transition_cooldown = 0.7
-	hud.get_node("Margin/Rows/Title").text = current_room.room_title + "  /  NINE SOLS SAM"
+	hud.get_node("Margin/Rows/Title").text = Loc.t(current_room.room_title) + "  /  CHRONICLES OF S"
 	if hud.has_method("set_gameplay_hud_visible"):
 		var hud_unlocked := id != "Hanoi_R01" or bool(progression.get_meta("hud_unlocked", false)) or bool(progression.get_meta("s1_intro_shown", false)) or bool(progression.get_meta("s1_color_unlocked", false))
 		hud.call("set_gameplay_hud_visible", hud_unlocked)

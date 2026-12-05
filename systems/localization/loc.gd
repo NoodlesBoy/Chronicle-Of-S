@@ -81,12 +81,30 @@ static func t(src: String) -> String:
 		"ko":
 			if DATA_KO.MAP.has(vi_key):
 				return DATA_KO.MAP[vi_key]
+			if "\n" in vi_key:
+				var parts := vi_key.split("\n")
+				var any_hit := false
+				for i in range(parts.size()):
+					if DATA_KO.MAP.has(parts[i]):
+						parts[i] = DATA_KO.MAP[parts[i]]
+						any_hit = true
+				if any_hit:
+					return "\n".join(parts)
 			if DATA_EN.MAP.has(vi_key):
 				return DATA_EN.MAP[vi_key]
 			return src
 		_:
 			if DATA_EN.MAP.has(vi_key):
 				return DATA_EN.MAP[vi_key]
+			if "\n" in vi_key:
+				var parts := vi_key.split("\n")
+				var any_hit := false
+				for i in range(parts.size()):
+					if DATA_EN.MAP.has(parts[i]):
+						parts[i] = DATA_EN.MAP[parts[i]]
+						any_hit = true
+				if any_hit:
+					return "\n".join(parts)
 			return src
 
 

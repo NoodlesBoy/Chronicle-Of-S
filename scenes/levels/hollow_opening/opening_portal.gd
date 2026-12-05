@@ -118,4 +118,4 @@ func _draw() -> void:
 		draw_circle(Vector2(0, -12), 16.0, Color(0.1, 0.05, 0.05, 0.85))
 		draw_circle(Vector2(0, -12), 16.0, Color(1.0, 0.25, 0.25, 0.95), false, 2.0)
 		draw_string(font, Vector2(-16, -6), "🔒", HORIZONTAL_ALIGNMENT_CENTER, 32, 14, Color(1.0, 0.9, 0.4))
-		draw_string(font, Vector2(-40, 16), "KHÓA", HORIZONTAL_ALIGNMENT_CENTER, 80, 10, Color(1.0, 0.4, 0.4, 0.95 * pulse))
+		draw_string(font, Vector2(-40, 16), Loc.t("KHÓA"), HORIZONTAL_ALIGNMENT_CENTER, 80, 10, Color(1.0, 0.4, 0.4, 0.95 * pulse))

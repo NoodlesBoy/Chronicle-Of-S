@@ -249,7 +249,7 @@ func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	if font != null:
 		var foot_y := size.y - 7.0
-		var short_title := _room_title if not _room_title.is_empty() else "MINIMAP"
+		var short_title := Loc.t(_room_title) if not _room_title.is_empty() else "MINIMAP"
 		draw_string(font, Vector2(PAD + 2.0, foot_y), short_title, HORIZONTAL_ALIGNMENT_LEFT, size.x - 84.0, 11, Color(0.82, 0.94, 1.0, 0.95))
 		var hint_col := Color(0.55, 0.96, 1.0, 1.0) if _hovered else Color(0.54, 0.74, 0.88, 0.85)
 		draw_string(font, Vector2(size.x - 74.0, foot_y), "[CLICK / M]", HORIZONTAL_ALIGNMENT_RIGHT, 66.0, 10, hint_col)

@@ -237,31 +237,31 @@ func _update_prompt_text() -> void:
 		ItemType.S_BEAM_CHEST:
 			var gm := get_node_or_null("/root/GameManager")
 			if require_pirate_key and (gm == null or not bool(gm.get_meta("r07_pirate_key_given", false))):
-				label_prompt.text = "🔒 Đang khóa — nói chuyện với Cướp Biển!"
+				label_prompt.text = Loc.t("🔒 Đang khóa — nói chuyện với Cướp Biển!")
 			else:
-				label_prompt.text = "[E / J] Mở Rương Gươm S-Beam"
+				label_prompt.text = Loc.t("[E / J] Mở Rương Gươm S-Beam")
 		ItemType.CHEST_ARMOR_ITEM:
-			label_prompt.text = "[E] Nhặt Mảnh Giáp Ngực dưới dòng nước xiết IP67"
+			label_prompt.text = Loc.t("[E] Nhặt Mảnh Giáp Ngực dưới dòng nước xiết IP67")
 		ItemType.FAST_CHARGER_CHEST:
-			label_prompt.text = "[E] Mở Rương: Bộ Sạc Nhanh"
+			label_prompt.text = Loc.t("[E] Mở Rương: Bộ Sạc Nhanh")
 		ItemType.S7_LOCKED_CHEST:
-			label_prompt.text = "Rương S-Beam (Khóa chặt bằng xích sắt)"
+			label_prompt.text = Loc.t("Rương S-Beam (Khóa chặt bằng xích sắt)")
 		ItemType.MEMORY_SHARD_2:
-			label_prompt.text = "[E] Nhặt Mảnh Ghép Ký Ức S3"
+			label_prompt.text = Loc.t("[E] Nhặt Mảnh Ghép Ký Ức S3")
 		ItemType.MEMORY_SHARD_S4:
-			label_prompt.text = "[E] Nhặt Mảnh Ghép Ký Ức S4"
+			label_prompt.text = Loc.t("[E] Nhặt Mảnh Ghép Ký Ức S4")
 		ItemType.WARDEN_CHEST:
-			label_prompt.text = "[E] Kiểm Tra Rương Báu Của Kẻ Canh Giữ"
+			label_prompt.text = Loc.t("[E] Kiểm Tra Rương Báu Của Kẻ Canh Giữ")
 		ItemType.BOSS_MEMORY_IPHONE:
-			label_prompt.text = "[E] Thu Nhận Ký Ức Boss Chính 1/6 — iPhone 6"
+			label_prompt.text = Loc.t("[E] Thu Nhận Ký Ức Boss Chính 1/6 — iPhone 6")
 		ItemType.SECRET_CRYSTAL:
-			label_prompt.text = "[E] Chạm vào Tinh Thể Ký Ức"
+			label_prompt.text = Loc.t("[E] Chạm vào Tinh Thể Ký Ức")
 		ItemType.SECRET_ENERGY_CORE:
-			label_prompt.text = "[E] Mở Rương: Lõi Năng Lượng Khí Qi"
+			label_prompt.text = Loc.t("[E] Mở Rương: Lõi Năng Lượng Khí Qi")
 		ItemType.ENERGY_BOX:
-			label_prompt.text = "[E] Mở Hộp Năng Lượng (Bám Tường)"
+			label_prompt.text = Loc.t("[E] Mở Hộp Năng Lượng (Bám Tường)")
 		ItemType.MAINTENANCE_HEAL_STATION:
-			label_prompt.text = "[E] Thu nhận Mảnh Ký Ức S5 (Galaxy S5 · Hồi đầy HP)"
+			label_prompt.text = Loc.t("[E] Thu nhận Mảnh Ký Ức S5 (Galaxy S5 · Hồi đầy HP)")
 
 func collect() -> void:
 	if is_collected and item_type != ItemType.S7_LOCKED_CHEST:
@@ -580,7 +580,7 @@ func _draw() -> void:
 				draw_texture_rect(s4tex, Rect2(Vector2(-15, -54 + bob_y), Vector2(30, 52)), false)
 			var font := ThemeDB.fallback_font
 			if font:
-				draw_string(font, Vector2(-42, -60 + bob_y), "MẢNH S4", HORIZONTAL_ALIGNMENT_CENTER, 84, 9, Color(0.55, 0.95, 1.0, 0.95 * pulse))
+				draw_string(font, Vector2(-42, -60 + bob_y), Loc.t("MẢNH S4"), HORIZONTAL_ALIGNMENT_CENTER, 84, 9, Color(0.55, 0.95, 1.0, 0.95 * pulse))
 
 		ItemType.WARDEN_CHEST:
 			_draw_warden_chest()
@@ -599,7 +599,7 @@ func _draw() -> void:
 				draw_rect(Rect2(-14, -50 + bob_y, 28, 48), Color(0.35, 0.95, 1.0), false, 2.0)
 			var font := ThemeDB.fallback_font
 			if font:
-				draw_string(font, Vector2(-48, -62 + bob_y), "MẢNH S5 (IP67)", HORIZONTAL_ALIGNMENT_CENTER, 96, 9, Color(0.45, 0.98, 1.0, 0.95 * pulse))
+				draw_string(font, Vector2(-48, -62 + bob_y), Loc.t("MẢNH S5 (IP67)"), HORIZONTAL_ALIGNMENT_CENTER, 96, 9, Color(0.45, 0.98, 1.0, 0.95 * pulse))
 		ItemType.CHEST_ARMOR_ITEM:
 			# 1. Ụ đá ven biển vững chãi nâng Giáp Ngực nổi hẳn lên trên mặt nước
 			var rock_pts := PackedVector2Array([
@@ -670,7 +670,7 @@ func _draw() -> void:
 
 			var font := ThemeDB.fallback_font
 			if font:
-				draw_string(font, Vector2(-48, -62 + bob_y), "GIÁP NGỰC", HORIZONTAL_ALIGNMENT_CENTER, 96, 9, Color(0.45, 0.96, 1.0, 0.95 * base_pulse))
+				draw_string(font, Vector2(-48, -62 + bob_y), Loc.t("GIÁP NGỰC"), HORIZONTAL_ALIGNMENT_CENTER, 96, 9, Color(0.45, 0.96, 1.0, 0.95 * base_pulse))
 		ItemType.SECRET_CRYSTAL:
 			draw_circle(Vector2(0, -22), 22.0, Color(0.3, 0.8, 1.0, 0.4))
 			draw_colored_polygon([Vector2(0, -40), Vector2(14, -22), Vector2(0, -4), Vector2(-14, -22)], Color(0.5, 0.95, 1.0))
@@ -775,7 +775,7 @@ func _draw_warden_chest() -> void:
 
 	var font := ThemeDB.fallback_font
 	if font:
-		draw_string(font, Vector2(-50, -58), "🔒 RƯƠNG KẺ CANH GIỮ", HORIZONTAL_ALIGNMENT_CENTER, 100, 9, Color(1.0, 0.88, 0.35, 0.98 * pulse))
+		draw_string(font, Vector2(-50, -58), Loc.t("🔒 RƯƠNG KẺ CANH GIỮ"), HORIZONTAL_ALIGNMENT_CENTER, 100, 9, Color(1.0, 0.88, 0.35, 0.98 * pulse))
 
 func _draw_secret_memory_crystal() -> void:
 	# Tạo hình Tinh Thể Ký Ức giống hệt Map 1 (Cryo-Glass Containment Display Case & Multi-Faceted Singularity Prism)
@@ -893,7 +893,7 @@ func _draw_secret_memory_crystal() -> void:
 	draw_rect(Rect2(-50.0, tube_top - 14.0, 100.0, 14.0), Color(0.45, 0.90, 1.0, 0.85 * dim), false, 2.0)
 	var font := ThemeDB.fallback_font
 	if font != null:
-		draw_string(font, Vector2(-50.0, tube_top - 3.0), "TINH THỂ KÝ ỨC", HORIZONTAL_ALIGNMENT_CENTER, 100.0, 9, Color(0.65, 0.96, 1.0, 0.95 * dim))
+		draw_string(font, Vector2(-50.0, tube_top - 3.0), Loc.t("TINH THỂ KÝ ỨC"), HORIZONTAL_ALIGNMENT_CENTER, 100.0, 9, Color(0.65, 0.96, 1.0, 0.95 * dim))
 
 func _draw_secret_energy_core_case() -> void:
 	# Tạo hình Lõi Năng Lượng Mở Rộng giống hệt Map 1 (Tủ Kính Trưng Bày Bảo Vật + Quả Cầu Lõi Năng Lượng Vàng-Lam Xoay)
@@ -945,7 +945,7 @@ func _draw_secret_energy_core_case() -> void:
 	draw_rect(Rect2(-40.0, case_top - 10.0, 80.0, 10.0), accent, false, 2.0)
 	var font := ThemeDB.fallback_font
 	if font != null and not is_collected:
-		draw_string(font, Vector2(-60.0, case_top - 14.0), "⚡ LÕI NĂNG LƯỢNG", HORIZONTAL_ALIGNMENT_CENTER, 120.0, 9, Color(1.0, 0.90, 0.30, 0.98 * pulse))
+		draw_string(font, Vector2(-60.0, case_top - 14.0), Loc.t("⚡ LÕI NĂNG LƯỢNG"), HORIZONTAL_ALIGNMENT_CENTER, 120.0, 9, Color(1.0, 0.90, 0.30, 0.98 * pulse))
 
 class ChestArmorRevealVFX extends Node2D:
 	var target_player: Node2D = null
@@ -996,8 +996,8 @@ class ChestArmorRevealVFX extends Node2D:
 			draw_texture_rect(armor_texture, Rect2(-sz * 0.5, sz), false, Color(0.92, 0.90, 0.86, alpha))
 		var font := ThemeDB.fallback_font
 		if font:
-			draw_string(font, Vector2(-110, -52), "Mảnh Giáp Ngực", HORIZONTAL_ALIGNMENT_CENTER, 220, 15, Color(1.0, 0.95, 0.65, alpha))
-			draw_string(font, Vector2(-120, -35), "(Cũ nát — chưa mặc được)", HORIZONTAL_ALIGNMENT_CENTER, 240, 11, Color(0.75, 0.92, 1.0, alpha))
+			draw_string(font, Vector2(-110, -52), Loc.t("Mảnh Giáp Ngực"), HORIZONTAL_ALIGNMENT_CENTER, 220, 15, Color(1.0, 0.95, 0.65, alpha))
+			draw_string(font, Vector2(-120, -35), Loc.t("(Cũ nát — chưa mặc được)"), HORIZONTAL_ALIGNMENT_CENTER, 240, 11, Color(0.75, 0.92, 1.0, alpha))
 
 class SBeamSwordRevealVFX extends Node2D:
 	signal reveal_completed
@@ -1042,7 +1042,7 @@ class SBeamSwordRevealVFX extends Node2D:
 			draw_texture_rect(sword_tex, Rect2(Vector2(-16, -64), Vector2(36, 72)), false, Color(1, 1, 1, alpha))
 		var font := ThemeDB.fallback_font
 		if font:
-			draw_string(font, Vector2(-130, -78), "ĐỔI VŨ KHÍ: GẬY ➔ GƯƠM S-BEAM (+ SẠC KHÍ QI)", HORIZONTAL_ALIGNMENT_CENTER, 260, 12, Color(0.32, 1.0, 0.80, alpha))
+			draw_string(font, Vector2(-130, -78), Loc.t("ĐỔI VŨ KHÍ: GẬY ➔ GƯƠM S-BEAM (+ SẠC KHÍ QI)"), HORIZONTAL_ALIGNMENT_CENTER, 260, 12, Color(0.32, 1.0, 0.80, alpha))
 
 class NightRainSilhouetteVision extends Node2D:
 	var _t := 0.0
@@ -1108,7 +1108,7 @@ class NightRainSilhouetteVision extends Node2D:
 
 		var font := ThemeDB.fallback_font
 		if font:
-			draw_string(font, Vector2(0, gy + 56.0), "⚡ KÝ ỨC CHỚP HIỆN: BÓNG NGƯỜI CẦM BÚT S-PEN TRONG MƯA ĐÊM TRÊN CẦU (+ HỒI ĐẦY 100% HP) ⚡", HORIZONTAL_ALIGNMENT_CENTER, vp.x, 18, Color(0.65, 0.98, 1.0, 0.96 * alpha))
+			draw_string(font, Vector2(0, gy + 56.0), Loc.t("⚡ KÝ ỨC CHỚP HIỆN: BÓNG NGƯỜI CẦM BÚT S-PEN TRONG MƯA ĐÊM TRÊN CẦU (+ HỒI ĐẦY 100% HP) ⚡"), HORIZONTAL_ALIGNMENT_CENTER, vp.x, 18, Color(0.65, 0.98, 1.0, 0.96 * alpha))
 
 
 class ItemLandingFlashVFX extends Node2D:

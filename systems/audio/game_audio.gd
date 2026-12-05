@@ -17,8 +17,6 @@ const CUES := {
 	"laser_gate":"gameplay/laser_gate.ogg",
 	"laser_zap":"gameplay/laser_gate.ogg",
 	"map_reveal_lab":"gameplay/map_reveal_lab.mp3",
-	"elevator_motor":"gameplay/elevator.ogg",
-	"elevator_thud":"gameplay/elevator.ogg",
 	"monster_step":"gameplay/monster_step.ogg",
 	"monster_laser":"gameplay/monster_laser.ogg",
 	"monster_small_laser":"gameplay/monster_small_laser.ogg",

@@ -43,6 +43,10 @@ static func rail_texture() -> Texture2D:
 		_rail = _bake_rail()
 	return _rail
 
+static func warm_steel() -> void:
+	if _box == null:
+		_box = _make_box(_bake_steel())
+
 @warning_ignore("integer_division")
 static func _bake_steel() -> ImageTexture:
 	var raster := Image.create(PANEL_SIZE, PANEL_SIZE, false, Image.FORMAT_RGBA8)

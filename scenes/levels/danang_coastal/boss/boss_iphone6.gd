@@ -442,7 +442,7 @@ func _neo_snipe_core() -> void:
 		if neo.has_method("shoot_spen_at"):
 			neo.call("shoot_spen_at", core_global_pos)
 		if neo.has_method("say_short"):
-			neo.call("say_short", "S PEN TỐI THƯỢNG — PHÁ NÁT LÕI KHÓA!", 2.5)
+			neo.call("say_short", Loc.t("S PEN TỐI THƯỢNG — PHÁ NÁT LÕI KHÓA!"), 2.5)
 	else:
 		_spen_strike_origin = Vector2(-facing * 320.0, -140.0)
 
@@ -955,7 +955,7 @@ func _draw_stun_sparks(pulse: float) -> void:
 
 	var font := ThemeDB.fallback_font
 	if font:
-		draw_string(font, head_pos + Vector2(-65, -35), "⚡ CHOÁNG 6s! ÁP SÁT CHÉM! ⚡", HORIZONTAL_ALIGNMENT_CENTER, 130, 9, Color(1.0, 0.95, 0.3, 0.98 * pulse))
+		draw_string(font, head_pos + Vector2(-65, -35), Loc.t("⚡ CHOÁNG 6s! ÁP SÁT CHÉM! ⚡"), HORIZONTAL_ALIGNMENT_CENTER, 130, 9, Color(1.0, 0.95, 0.3, 0.98 * pulse))
 
 # --- Boss Bullet Inner Class ---
 class BossBullet extends Area2D:

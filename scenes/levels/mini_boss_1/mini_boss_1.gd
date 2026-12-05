@@ -337,7 +337,7 @@ func _draw() -> void:
 	if won and _door_progress <= 0.25:
 		var pulse := 0.65 + 0.35 * sin(_clock * 4.5)
 		var font := ThemeDB.fallback_font
-		draw_string(font, Vector2(18.0, 336.0), "← LỐI SANG R02", HORIZONTAL_ALIGNMENT_LEFT, 180.0, 16, Color(0.42, 0.98, 0.88, pulse))
+		draw_string(font, Vector2(18.0, 336.0), Loc.t("← LỐI SANG R02"), HORIZONTAL_ALIGNMENT_LEFT, 180.0, 16, Color(0.42, 0.98, 0.88, pulse))
 		draw_string(font, Vector2(1082.0, 336.0), "R01 →", HORIZONTAL_ALIGNMENT_RIGHT, 180.0, 16, Color(0.65, 0.88, 1.0, pulse * 0.85))
 
 func _draw_security_lighting() -> void:

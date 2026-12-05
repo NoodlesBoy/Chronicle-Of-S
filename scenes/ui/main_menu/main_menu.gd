@@ -1,6 +1,7 @@
 extends Control
 
 const MAIN_GAME_SCENE := "res://scenes/main/main.tscn"
+const WEB_WARMUP := preload("res://systems/web/web_warmup.gd")
 const KEYART_TEX: Texture2D = preload("res://assets/ui/main_menu_keyart_pixel.png")
 const LOGO_TEX: Texture2D = preload("res://assets/ui/chronicles_of_s_logo.png")
 const FLAG_UK: Texture2D = preload("res://assets/ui/flags/uk.png")
@@ -22,6 +23,11 @@ func _ready() -> void:
 	if is_instance_valid(_start_btn):
 		_start_btn.grab_focus()
 		call_deferred("_update_btn_pivot")
+	if OS.has_feature("web"):
+		call_deferred("_start_web_warmup")
+
+func _start_web_warmup() -> void:
+	WEB_WARMUP.run_progressive(self, true)
 
 func _build_ui() -> void:
 	# 1. Fullscreen crisp pixel-art key art background
@@ -179,7 +185,11 @@ func _on_start_pressed() -> void:
 	, 0.0, 1.0, 0.36).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_fade_overlay, "color:a", 1.0, 0.34).set_delay(0.10)
 	await tw.finished
-	get_tree().change_scene_to_file(MAIN_GAME_SCENE)
+	var preloaded := WEB_WARMUP.preloaded_scenes.get(MAIN_GAME_SCENE) as PackedScene
+	if preloaded != null:
+		get_tree().change_scene_to_packed(preloaded)
+	else:
+		get_tree().change_scene_to_file(MAIN_GAME_SCENE)
 
 func _draw_fx() -> void:
 	if not _ring_active:

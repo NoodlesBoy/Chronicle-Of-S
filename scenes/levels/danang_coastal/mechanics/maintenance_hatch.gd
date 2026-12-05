@@ -52,11 +52,11 @@ func _update_prompt() -> void:
 	var gm := get_node_or_null("/root/GameManager")
 	var unlocked: bool = not require_wall_jump or (gm != null and (bool(gm.call("has_skill", "wall_jump")) or bool(gm.get("god_mode_enabled"))))
 	if is_open:
-		prompt_label.text = "▼ LỐI XUỐNG KHOANG BẢO TRÌ (Bấm E để đóng)"
+		prompt_label.text = Loc.t("▼ LỐI XUỐNG KHOANG BẢO TRÌ (Bấm E để đóng)")
 	elif unlocked:
-		prompt_label.text = "[E] Mở Cửa Sập Bảo Trì (Đã có Bám Tường)"
+		prompt_label.text = Loc.t("[E] Mở Cửa Sập Bảo Trì (Đã có Bám Tường)")
 	else:
-		prompt_label.text = "🔒 Cửa Sập Bảo Trì — Cần Tay 1 (Bám Tường) sau Boss R05"
+		prompt_label.text = Loc.t("🔒 Cửa Sập Bảo Trì — Cần Tay 1 (Bám Tường) sau Boss R05")
 
 func _unhandled_input(event: InputEvent) -> void:
 	if Engine.is_editor_hint() or not is_instance_valid(_player_nearby):

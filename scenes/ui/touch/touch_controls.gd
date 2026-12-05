@@ -201,7 +201,8 @@ func press_finger(index: int, point: Vector2) -> bool:
 
 func _apply_axis_action(action: StringName, strength: float) -> void:
 	if strength > 0.22:
-		Input.action_press(action, strength)
+		var pressed_strength := 1.0 if (action == &"left" or action == &"right") else strength
+		Input.action_press(action, pressed_strength)
 		axis_actions[action] = true
 	elif axis_actions.has(action):
 		Input.action_release(action)

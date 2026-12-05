@@ -176,8 +176,8 @@ func receive_hit(_damage: int, _direction: Vector2, _point: Vector2) -> bool:
 				VFX_ART.spawn_spark_burst(get_parent(), deflect_pos, deflect_dir, 8, Color(0.55, 0.90, 1.0, 1.0), 0.85)
 			var gm := get_node_or_null("/root/GameManager")
 			if gm != null and gm.has_signal("notice"):
-				var side_msg := "phía ĐÔNG (bên phải)" if required_hit_dir_x < 0.0 else "phía TÂY (bên trái)"
-				gm.emit_signal("notice", "CỬA KHÓA 1 CHIỀU! Hãy đi vòng qua %s để phá chốt mở Shortcut!" % side_msg)
+				var side_msg := Loc.t("phía ĐÔNG (bên phải)") if required_hit_dir_x < 0.0 else Loc.t("phía TÂY (bên trái)")
+				gm.emit_signal("notice", Loc.t("CỬA KHÓA 1 CHIỀU! Hãy đi vòng qua %s để phá chốt mở Shortcut!") % side_msg)
 			return false
 	hits_left = maxi(0, hits_left - 1)
 	flash_timer = 0.12
@@ -204,8 +204,8 @@ func receive_hit(_damage: int, _direction: Vector2, _point: Vector2) -> bool:
 			if gm.has_method("award_gold"):
 				gm.award_gold(reward_gold, global_position)
 			if gm.has_signal("notice"):
-				var msg_title := gate_title if not gate_title.is_empty() else "KHO BÁU"
-				gm.emit_signal("notice", "ĐÃ PHÁ %s · +%d VÀNG!" % [msg_title, reward_gold])
+				var msg_title := Loc.t(gate_title) if not gate_title.is_empty() else Loc.t("KHO BÁU")
+				gm.emit_signal("notice", Loc.t("ĐÃ PHÁ %s · +%d VÀNG!") % [msg_title, reward_gold])
 	hide()
 	for shape in find_children("*", "CollisionShape2D", true, false):
 		shape.set_deferred("disabled", true)

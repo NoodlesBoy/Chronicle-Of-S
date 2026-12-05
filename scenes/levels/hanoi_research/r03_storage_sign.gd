@@ -44,8 +44,8 @@ func _draw() -> void:
 		VFX_ART.draw_optical_flare(self, Vector2(led_x + led_w * 0.5, led_mid_y - 12.0), Vector2(led_w * 0.92, 16.0), 0.0, Color(1.0, 0.88, 0.38, 1.0), 0.36 * pulse)
 		var font := ThemeDB.fallback_font
 		if font != null:
-			draw_string(font, Vector2(led_x, led_mid_y - 2.0), "KHO LƯU TRỮ", HORIZONTAL_ALIGNMENT_CENTER, led_w, 15, Color(1.0, 0.86, 0.32, 0.96 * pulse))
-			draw_string(font, Vector2(led_x, led_mid_y + 16.0), "LỐI VÀO →", HORIZONTAL_ALIGNMENT_CENTER, led_w, 11, Color(0.45, 0.92, 1.0, 0.92))
+			draw_string(font, Vector2(led_x, led_mid_y - 2.0), Loc.t("KHO LƯU TRỮ"), HORIZONTAL_ALIGNMENT_CENTER, led_w, 15, Color(1.0, 0.86, 0.32, 0.96 * pulse))
+			draw_string(font, Vector2(led_x, led_mid_y + 16.0), Loc.t("LỐI VÀO →"), HORIZONTAL_ALIGNMENT_CENTER, led_w, 11, Color(0.45, 0.92, 1.0, 0.92))
 
 
 func _draw_hazard_strip(x_left: float, y_top: float, w: float) -> void:

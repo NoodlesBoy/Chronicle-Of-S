@@ -156,7 +156,7 @@ func _draw() -> void:
 	if font != null:
 		draw_string(font, Vector2(bar_x + 22.0, gy + 13.0), str(gold_total), HORIZONTAL_ALIGNMENT_LEFT, 90.0, 13, Color(1.0, 0.93, 0.58, 0.98))
 		if full_mana:
-			draw_string(font, Vector2(bar_x + 92.0, gy + 13.0), "[F] HỒI MÁU", HORIZONTAL_ALIGNMENT_LEFT, 120.0, 11, Color(0.50, 0.96, 1.0, 0.95 * pulse))
+			draw_string(font, Vector2(bar_x + 92.0, gy + 13.0), Loc.t("[F] HỒI MÁU"), HORIZONTAL_ALIGNMENT_LEFT, 120.0, 11, Color(0.50, 0.96, 1.0, 0.95 * pulse))
 
 func _draw_angled_bar_bg(rect: Rect2, fill: Color, border: Color) -> void:
 	draw_rect(rect, fill, true)

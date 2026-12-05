@@ -44,7 +44,7 @@ func _setup_group_menu(node_path: String, entries: Array) -> void:
 	var popup := menu_btn.get_popup()
 	popup.clear()
 	for i in range(entries.size()):
-		popup.add_item(str(entries[i]["label"]), i)
+		popup.add_item(Loc.t(str(entries[i]["label"])), i)
 	popup.id_pressed.connect(func(id: int) -> void:
 		if id >= 0 and id < entries.size():
 			var target_id: String = str(entries[id]["id"])

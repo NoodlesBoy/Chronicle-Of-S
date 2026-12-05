@@ -532,7 +532,7 @@ func _draw_r05_deployment_arena(x0: float, y0: float, x1: float, y1: float, w: f
 	var font := ThemeDB.fallback_font
 	if font != null:
 		draw_string(font, Vector2(scr_x, scr_y + 215.0), "S", HORIZONTAL_ALIGNMENT_CENTER, scr_w, 160, Color(0.65, 0.98, 1.0, 0.96))
-		draw_string(font, Vector2(scr_x, scr_y + 295.0), "CHRONICLES OF S — DEPLOYMENT HALL (SÀN TRIỂN KHAI)", HORIZONTAL_ALIGNMENT_CENTER, scr_w, 16, Color(0.55, 0.92, 1.0, 0.88))
+		draw_string(font, Vector2(scr_x, scr_y + 295.0), Loc.t("CHRONICLES OF S — DEPLOYMENT HALL (SÀN TRIỂN KHAI)"), HORIZONTAL_ALIGNMENT_CENTER, scr_w, 16, Color(0.55, 0.92, 1.0, 0.88))
 
 	# Overhead Arena Spotlights
 	for i in range(5):

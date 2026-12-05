@@ -415,6 +415,8 @@ func _process(dt: float) -> void:
 		_last_zone_bgm = zone_id
 		gm.call("set_zone_bgm", zone_id)
 
+static var _cached_bw_shader: Shader = null
+
 func _setup_monochrome_overlay() -> void:
 	_bw_layer = CanvasLayer.new()
 	_bw_layer.layer = 15
@@ -422,8 +424,9 @@ func _setup_monochrome_overlay() -> void:
 	_bw_rect = ColorRect.new()
 	_bw_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_bw_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sh := Shader.new()
-	sh.code = """
+	if _cached_bw_shader == null:
+		_cached_bw_shader = Shader.new()
+		_cached_bw_shader.code = """
 shader_type canvas_item;
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
 uniform float wave_progress : hint_range(0.0, 2.0) = 0.0;
@@ -464,7 +467,7 @@ void fragment() {
 }
 """
 	_bw_mat = ShaderMaterial.new()
-	_bw_mat.shader = sh
+	_bw_mat.shader = _cached_bw_shader
 	_bw_mat.set_shader_parameter("wave_progress", 0.0)
 	_bw_rect.material = _bw_mat
 	_bw_layer.add_child(_bw_rect)

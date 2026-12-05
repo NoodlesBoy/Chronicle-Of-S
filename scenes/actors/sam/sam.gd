@@ -38,7 +38,7 @@ const PLATFORM_HINT := preload("res://scenes/vfx/sam/platform_hint.gd")
 @export var air_jump_speed_u := 165.0
 @export var double_jump_enabled := false
 @export var air_jump_var_time := 0.10
-@export var jump_grace_time := 0.10
+@export var jump_grace_time := 0.15
 @export var jump_buffer_time := 0.13
 @export var roll_speed_u := 400.0
 @export var roll_duration := 0.26
@@ -147,6 +147,8 @@ func begin_room_entry(dir: float, duration: float = 0.2) -> void:
 @onready var debug_overlay: Node2D = $DebugOverlay
 
 func _ready() -> void:
+	floor_constant_speed = true
+	platform_on_leave = CharacterBody2D.PLATFORM_ON_LEAVE_DO_NOTHING
 	if has_node("/root/GameManager"):
 		max_hp += int(progression.get("bonus_max_hp"))
 	max_hp_points = float(max_hp) * hp_per_heart
@@ -543,9 +545,6 @@ func begin_jump(is_air_jump: bool = false) -> void:
 	jump_buffer = 0.0
 	ledge_time_left = 0.0
 	velocity.y = -var_jump_speed_current
-	var axis := Input.get_axis(&"left", &"right")
-	if not is_air_jump and axis != 0.0 and signf(axis) == signf(velocity.x):
-		velocity.x += signf(axis) * (jump_h_boost_u * WORLD_U) * 0.35
 	if is_instance_valid(visuals) and visuals.has_method("trigger_jump_launch"):
 		visuals.trigger_jump_launch()
 	jump_started.emit(is_air_jump)
@@ -688,7 +687,7 @@ func _physics_process(dt: float) -> void:
 	else:
 		dash_buffer = maxf(0.0, dash_buffer - dt)
 
-	# Nine Sols JumpGraceTime (coyote time) = 0.10s
+	# Coyote Jump window (jump_grace_time = 0.15s after walking off a ledge)
 	if is_on_floor():
 		_jump_ascent = false
 		ledge_time_left = jump_grace_time
@@ -712,8 +711,6 @@ func _physics_process(dt: float) -> void:
 	if in_roll_cancel_window and (jump_buffer > 0.0 or Input.is_action_just_pressed(&"attack") or Input.is_action_just_pressed(&"parry") or (axis != 0.0 and signf(axis) != facing)):
 		dash_left = 0.0
 		dash_elapsed = 0.0
-		if is_on_floor() and Input.is_action_pressed(&"dash"):
-			is_sprinting = true
 
 	var can_ground_dash: bool = is_on_floor() and (bool(progression.has_skill("dash")) or is_god_mode())
 	var can_air_dash: bool = not is_on_floor() and not air_dashed and (bool(progression.has_skill("air_dash")) or is_god_mode())
@@ -731,6 +728,7 @@ func _physics_process(dt: float) -> void:
 		dash_elapsed = 0.0
 		cooldown = roll_cooldown
 		air_dashed = not is_on_floor()
+		ledge_time_left = 0.0
 		var_jump_timer = 0.0
 
 	if is_god_mode() and hp_points < max_hp_points:
@@ -752,11 +750,11 @@ func _physics_process(dt: float) -> void:
 			dash_left = 0.0
 			dash_elapsed = 0.0
 	else:
-		# 3. Single constant run speed (no acceleration/deceleration or sprint outside opening intro)
+		# 3. Single strictly constant run speed (no acceleration, sprint, or analog speed spikes)
 		is_sprinting = false
-		velocity.x = axis * run_speed
+		velocity.x = (signf(axis) * run_speed) if absf(axis) > 0.01 else 0.0
 
-		# 4. Jump / Double Jump
+		# 4. Jump / Coyote Jump / Double Jump
 		if jump_buffer > 0.0:
 			if is_on_floor() or ledge_time_left > 0.0:
 				begin_jump(false)
@@ -764,18 +762,14 @@ func _physics_process(dt: float) -> void:
 				doubled = true
 				begin_jump(true)
 
-		# 5. Celeste-style Variable Jump Hold (VarJumpTime = 0.14s / AirJumpVarTime = 0.10s)
-		# + HalfGravityThreshold = 40.0 u/s (0.5x Gravity near apex while holding Jump)
+		# 5. Fixed single jump height (identical height whether Jump is tapped or held)
 		if var_jump_timer > 0.0:
-			if Input.is_action_pressed(&"jump"):
-				velocity.y = minf(velocity.y, -var_jump_speed_current)
-				var_jump_timer = maxf(0.0, var_jump_timer - dt)
-			else:
-				var_jump_timer = 0.0
+			velocity.y = minf(velocity.y, -var_jump_speed_current)
+			var_jump_timer = maxf(0.0, var_jump_timer - dt)
 		else:
 			if velocity.y >= 0.0:
 				_jump_ascent = false
-			var active_grav := _jump_gravity(velocity.y, Input.is_action_pressed(&"jump"))
+			var active_grav := _jump_gravity(velocity.y, _jump_ascent)
 			velocity.y = minf(velocity.y + active_grav * dt, max_fall_u * WORLD_U)
 
 	if dash_left <= 0.00001 and combat_lunge_left <= 0.00001:

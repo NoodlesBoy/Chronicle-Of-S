@@ -81,7 +81,7 @@ func unlock_skill(skill: String) -> void:
 	if skill not in ["dash", "double_jump", "air_dash"] or unlocked_skills.get(skill, false): return
 	unlocked_skills[skill] = true
 	skills_changed.emit()
-	notice.emit("ĐÃ MỞ: " + skill.to_upper())
+	notice.emit(Loc.t("ĐÃ MỞ: ") + skill.to_upper())
 
 func unlock_all_skills() -> void:
 	for s in ["dash", "double_jump", "air_dash"]:
@@ -157,7 +157,7 @@ func activate_f_heal(player: Node) -> bool:
 	if is_instance_valid(parent_node):
 		parent_node.add_child(vfx)
 		vfx.call("start_heal_vfx", player, healed)
-	notice.emit("HỒI PHỤC BẰNG KHÍ QI (+%d TIM)!" % healed)
+	notice.emit(Loc.t("HỒI PHỤC BẰNG KHÍ QI (+%d TIM)!") % healed)
 	return true
 
 func isolate_menu_input(player: Node) -> void:
@@ -238,7 +238,7 @@ func complete_skill_trial() -> void:
 		unlocked_skills[trial_skill] = true
 	skills_changed.emit()
 	checkpoint_changed.emit()
-	notice.emit("HOÀN THÀNH THỬ THÁCH " + trial_skill.to_upper().replace("_", " ") + "! Đang quay lại màn chơi...")
+	notice.emit(Loc.t("HOÀN THÀNH THỬ THÁCH %s! Đang quay lại màn chơi...") % trial_skill.to_upper().replace("_", " "))
 	var target_room := trial_return_room_id if not trial_return_room_id.is_empty() else "Hanoi_R01"
 	var return_pos := trial_return_position
 	play_vortex_transition(func():

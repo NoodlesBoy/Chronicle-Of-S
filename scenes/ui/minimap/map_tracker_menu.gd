@@ -413,7 +413,7 @@ func _draw_world_rooms() -> void:
 		_map_canvas.draw_rect(rect, fill, true)
 		_map_canvas.draw_rect(rect, border, false, 2.5 if is_cur else 1.5)
 		if font != null:
-			var lines := str(info["label"]).split("\n")
+			var lines := Loc.t(str(info["label"])).split("\n")
 			var base_y := rect.position.y + rect.size.y * 0.5 - float(lines.size() - 1) * 6.5 + 4.0
 			for li in range(lines.size()):
 				_map_canvas.draw_string(font, Vector2(rect.position.x, base_y + float(li) * 13.0), lines[li], HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 11, Color(1.0, 0.96, 0.78, 1.0) if is_cur else Color(0.86, 0.95, 1.0, 0.95))

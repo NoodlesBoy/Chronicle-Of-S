@@ -56,7 +56,7 @@ func refresh() -> void:
 	dust.position = dust_source
 	dust.amount = clampi(style.dust_count,1,24)
 	dust.lifetime = 6.0
-	dust.preprocess = 4.5
+	dust.preprocess = 0.0 if OS.has_feature("web") else 4.5
 	dust.texture = FACTORY.glint_texture()
 	dust.material = FACTORY._canvas_material(false)
 	var grit := FACTORY._build_process_material(Color(0.85,0.93,0.94,style.dust_gain))
@@ -79,7 +79,7 @@ func refresh() -> void:
 	draft.position = Vector2(area.get_center().x,-150)
 	draft.amount = clampi(style.draft_count,1,24)
 	draft.lifetime = 2.7
-	draft.preprocess = 2.0
+	draft.preprocess = 0.0 if OS.has_feature("web") else 2.0
 	draft.texture = FACTORY.glint_texture()
 	draft.material = FACTORY._canvas_material(false)
 	var air := FACTORY._build_process_material(Color(0.82,0.94,1.0,style.draft_gain))

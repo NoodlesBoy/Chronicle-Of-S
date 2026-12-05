@@ -87,13 +87,13 @@ func _refresh_caption() -> void:
 	elif is_instance_valid(_nearby_player) and not _opening:
 		$Caption.visible = true
 		if _is_precious_relic():
-			$Caption.text = "[E / J] Mở Rương Bảo Vật"
+			$Caption.text = Loc.t("[E / J] Mở Rương Bảo Vật")
 			$Caption.modulate = Color(1.0, 0.94, 0.35, 1.0)
 		elif is_secret_bonus_chest or reward_type == "gold_chest":
-			$Caption.text = "[E / J] Mở Rương Bí Mật"
+			$Caption.text = Loc.t("[E / J] Mở Rương Bí Mật")
 			$Caption.modulate = Color(0.45, 0.98, 1.0, 1.0)
 		else:
-			$Caption.text = "[E / J] Mở Hộp Dữ Liệu"
+			$Caption.text = Loc.t("[E / J] Mở Hộp Dữ Liệu")
 			$Caption.modulate = Color(0.45, 0.98, 1.0, 1.0)
 	else:
 		if Engine.is_editor_hint():
@@ -308,7 +308,7 @@ func _on_chip_absorbed_into_sam(player_node: Node2D) -> void:
 			_show_dossier_popup(0)
 		elif is_secret_bonus_chest or reward_type == "gold_chest":
 			if gm.has_signal("notice"):
-				gm.emit_signal("notice", "ĐÃ MỞ RƯƠNG BÍ MẬT (+%d VÀNG)!" % gold_reward)
+				gm.emit_signal("notice", Loc.t("ĐÃ MỞ RƯƠNG BÍ MẬT (+%d VÀNG)!") % gold_reward)
 			_show_dossier_popup(0)
 		else:
 			var count: int = 1
@@ -318,7 +318,7 @@ func _on_chip_absorbed_into_sam(player_node: Node2D) -> void:
 				count = clampi(int(gm.get_meta("hanoi_data_count", 0)) + 1, 1, 2)
 				gm.set_meta("hanoi_data_count", count)
 			if gm.has_signal("notice"):
-				gm.emit_signal("notice", "Đã thu dữ liệu nghiên cứu (+%d Vàng)" % gold_reward)
+				gm.emit_signal("notice", Loc.t("Đã thu dữ liệu nghiên cứu (+%d Vàng)") % gold_reward)
 			_show_dossier_popup(count)
 
 func _play_collect_sound() -> void:
@@ -343,7 +343,7 @@ func _show_dossier_popup(_current_count: int = 0) -> void:
 		accent = Color(1.0, 0.82, 0.25, 1.0)
 		type_id = "gold_chest"
 		lines = PackedStringArray([
-			"Sam đã mở Rương Tiếp Tế Bí Mật và nhận được +%d Vàng!" % gold_reward
+			Loc.t("Sam đã mở Rương Tiếp Tế Bí Mật và nhận được +%d Vàng!") % gold_reward
 		])
 	PickupShowcase.show_pickup(
 		get_tree(),
@@ -416,7 +416,7 @@ class DossierFlashTicker extends Node:
 				gm.call("play_sfx", "data_tick", 0.07)
 
 		if is_instance_valid(_hint_lbl):
-			_hint_lbl.text = "%s  ·  [ Tự tắt sau %.1fs ]" % [_base_hint, left]
+			_hint_lbl.text = Loc.t("%s  ·  [ Tự tắt sau %.1fs ]") % [Loc.t(_base_hint), left]
 
 		if _elapsed >= _duration:
 			_close_popup()

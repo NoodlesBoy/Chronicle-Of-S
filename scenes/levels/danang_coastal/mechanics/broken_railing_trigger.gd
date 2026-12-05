@@ -80,7 +80,7 @@ func _on_climb_success_reached() -> void:
 		if is_instance_valid(neo_node):
 			neo_node.set("bridge_cover_locked", false)
 			if neo_node.has_method("say_short"):
-				neo_node.say_short("Đi thôi Sam! Đích đến đang ở rất gần!", 3.0)
+				neo_node.say_short(Loc.t("Đi thôi Sam! Đích đến đang ở rất gần!"), 3.0)
 	)
 
 func _on_body_entered(body: Node2D) -> void:
@@ -191,7 +191,7 @@ func _start_collapse_cutscene() -> void:
 	if gm:
 		gm.notice.emit("Sam (vọng lên): \"CẬU NGẮM TIẾP ĐI!\"")
 	if is_instance_valid(neo) and neo.has_method("say_short"):
-		neo.say_short("Sam! Bám vào các vách trụ công nghệ để nhảy lên! Dùng Găng Ma Sát bám tường!", 6.0)
+		neo.say_short(Loc.t("Sam! Bám vào các vách trụ công nghệ để nhảy lên! Dùng Găng Ma Sát bám tường!"), 6.0)
 
 	var lines := PackedStringArray([
 		"Sam (vọng từ dưới lên): \"CẬU NGẮM TIẾP ĐI!\"",
