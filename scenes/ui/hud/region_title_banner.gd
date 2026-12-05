@@ -31,14 +31,15 @@ func _ready() -> void:
 func show_region_title(title: String, play_secret_chime: bool = false) -> void:
 	if title.strip_edges().is_empty():
 		return
-	_title_text = title.strip_edges()
+	var raw_title := title.strip_edges()
+	_title_text = Loc.t(raw_title)
 	_elapsed = 0.0
 	_active = true
 	visible = true
 	set_process(true)
 	if play_secret_chime:
 		_play_secret_discovery_chime()
-	elif "Viện" in _title_text or "HÀ NỘI" in _title_text.to_upper():
+	elif "Viện" in raw_title or "HÀ NỘI" in raw_title.to_upper():
 		var gm := get_node_or_null("/root/GameManager")
 		if gm != null and gm.has_method("play_sfx"):
 			gm.call("play_sfx", "map_reveal_lab", 0.0)

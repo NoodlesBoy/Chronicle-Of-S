@@ -559,16 +559,6 @@ func _draw_old_samsung_phone(center: Vector2, angle: float, scl: float, body_col
 
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-func _draw_ip67_puddle_marker(px: float, py: float) -> void:
-	draw_rect(Rect2(px - 2.0, py - 42.0, 4.0, 42.0), Color(0.28, 0.34, 0.42), true)
-	draw_rect(Rect2(px - 18.0, py - 62.0, 36.0, 22.0), Color(0.06, 0.14, 0.24, 0.95), true)
-	draw_rect(Rect2(px - 18.0, py - 62.0, 36.0, 22.0), Color(0.28, 0.88, 1.0, 0.90), false, 1.6)
-	var font := ThemeDB.fallback_font
-	if font:
-		draw_string(font, Vector2(px - 13.0, py - 47.0), "IP67", HORIZONTAL_ALIGNMENT_CENTER, 28, 10, Color(0.45, 0.96, 1.0))
-
 func _draw_upper_deck_end_barrier(ox: float) -> void:
 	# Rào chắn thép + biển cảnh báo ở cuối tầng trên (x = ox + 1676, y = 230..424)
 	var bx: float = ox + 1676.0

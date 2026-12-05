@@ -143,14 +143,6 @@ func _platform(parent: Node2D, pos: Vector2, sz: Vector2) -> void:
 	n.set("fill_color", Color(0.14, 0.2, 0.34, 1.0))
 	parent.add_child(n)
 
-func _enemy(scene: PackedScene, pos: Vector2, props: Dictionary = {}) -> Node2D:
-	var e := scene.instantiate() as Node2D
-	e.position = pos
-	for k in props.keys():
-		e.set(str(k), props[k])
-	_chamber.add_child(e)
-	return e
-
 func _build_passage() -> void:
 	var fill := Color(0.05, 0.1, 0.18, 1.0)
 	var border := Color(0.3, 0.85, 1.0, 1.0)

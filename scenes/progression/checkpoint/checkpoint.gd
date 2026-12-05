@@ -136,7 +136,7 @@ func _notify_cooldown() -> void:
 	if _notice_cooldown <= 0.0001 and progression != null:
 		_notice_cooldown = 0.6
 		var sec := maxi(1, int(ceil(cooldown_left)))
-		progression.notice.emit("Checkpoint đang hồi, chờ %d giây nữa để tái kích hoạt!" % sec)
+		progression.notice.emit(Loc.t("Checkpoint đang hồi, chờ %d giây nữa để tái kích hoạt!") % sec)
 
 func _on_body_entered(body: Node2D) -> void:
 	if body.is_in_group("player"):
@@ -231,11 +231,11 @@ func update_visual() -> void:
 	if has_node("Caption"):
 		if is_on_cooldown():
 			var sec := maxi(1, int(ceil(cooldown_left)))
-			$Caption.text = "✓ ĐÃ LƯU · HỒI SAU %ds" % sec
+			$Caption.text = Loc.t("✓ ĐÃ LƯU · HỒI SAU %ds") % sec
 		elif is_active:
-			$Caption.text = "✓ ĐÃ LƯU · CHÉM: KÍCH HOẠT LẠI"
+			$Caption.text = Loc.t("✓ ĐÃ LƯU · CHÉM: KÍCH HOẠT LẠI")
 		else:
-			$Caption.text = "CHECKPOINT · CHÉM: LƯU"
+			$Caption.text = Loc.t("CHECKPOINT · CHÉM: LƯU")
 
 
 func _has_r02_save() -> bool:

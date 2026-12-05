@@ -18,7 +18,7 @@ const CONTACT_COOLDOWN := 0.65
 @onready var contact_area: Area2D = $ContactArea
 @onready var illusions: Array[AnimatedSprite2D] = [$IllusionLeft, $IllusionRight]
 
-var health := 3
+var health := 1
 var _contact_cooldown_left := 0.0
 var _origin: Vector2
 var _clock := 0.0

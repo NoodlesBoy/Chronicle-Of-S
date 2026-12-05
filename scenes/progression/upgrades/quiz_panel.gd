@@ -39,8 +39,8 @@ func open_checkpoint(question_data: UpgradeQuestion, quiz_player: Node, on_corre
 	is_checkpoint_quiz = true
 	checkpoint_on_correct = on_correct
 	open(question_data, quiz_player)
-	title_label.text = "TRẢ LỜI CÂU HỎI ĐỂ LƯU CHECKPOINT"
-	feedback.text = "Chọn đáp án đúng để lưu điểm hồi sinh."
+	title_label.text = Loc.t("TRẢ LỜI CÂU HỎI ĐỂ LƯU CHECKPOINT")
+	feedback.text = Loc.t("Chọn đáp án đúng để lưu điểm hồi sinh.")
 
 func open_review(questions: Array[UpgradeQuestion], quiz_player: Node) -> void:
 	review_questions = questions.slice(0, 3)
@@ -52,8 +52,8 @@ func open_review(questions: Array[UpgradeQuestion], quiz_player: Node) -> void:
 	_update_review_title()
 
 func _update_review_title() -> void:
-	title_label.text = "ÔN TẬP · CÂU %d/%d" % [review_index + 1, review_questions.size()]
-	feedback.text = "Chọn đáp án đúng."
+	title_label.text = Loc.t("ÔN TẬP · CÂU %d/%d") % [review_index + 1, review_questions.size()]
+	feedback.text = Loc.t("Chọn đáp án đúng.")
 
 func open(question_data: UpgradeQuestion, quiz_player: Node) -> void:
 	data = question_data
@@ -62,18 +62,18 @@ func open(question_data: UpgradeQuestion, quiz_player: Node) -> void:
 	progression.isolate_menu_input(player)
 	previous_pause = get_tree().paused
 	get_tree().paused = true
-	title_label.text = "Trả lời câu hỏi trắc nghiệm để mở khoá kĩ năng " + data.skill_title
+	title_label.text = Loc.t("Trả lời câu hỏi trắc nghiệm để mở khoá kĩ năng ") + Loc.t(data.skill_title)
 	title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	question_label.text = data.question
+	question_label.text = Loc.t(data.question)
 	question_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	close_button.pressed.connect(close)
 	close_button.disabled = true
-	close_button.text = "ĐÓNG SAU 3 GIÂY"
+	close_button.text = Loc.t("ĐÓNG SAU 3 GIÂY")
 	countdown_label.visible = true
 	_enable_close_after_delay()
 	if not data.is_valid():
-		feedback.text = data.validation_message()
+		feedback.text = Loc.t(data.validation_message())
 		feedback.modulate = Color("ff9b86")
 		return
 	_build_answers()
@@ -86,7 +86,7 @@ func _build_answers() -> void:
 	selected_answer_index = 0
 	for index in range(data.answers.size()):
 		var button := Button.new()
-		button.text = "%s. %s" % [String.chr(65 + index), data.answers[index]]
+		button.text = "%s. %s" % [String.chr(65 + index), Loc.t(data.answers[index])]
 		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		button.custom_minimum_size = Vector2(0, 54)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -112,7 +112,7 @@ func submit(index: int) -> void:
 		return
 	_vfx.result(answers_box.get_child(index),index+1 == data.correct_answer)
 	if index + 1 != data.correct_answer:
-		feedback.text = "Chưa đúng! Hãy thử đáp án khác."
+		feedback.text = Loc.t("Chưa đúng! Hãy thử đáp án khác.")
 		feedback.modulate = Color("ff9b86")
 		return
 	finished = true
@@ -125,7 +125,7 @@ func submit(index: int) -> void:
 		var msg := data.success_message.strip_edges()
 		if msg.is_empty():
 			msg = "Chính xác! Đã lưu Checkpoint."
-		feedback.text = msg + "\nNhận thưởng: +5 vàng."
+		feedback.text = Loc.t(msg) + Loc.t("\nNhận thưởng: +5 vàng.")
 	elif review_questions.is_empty():
 		var was_unlocked: bool = progression.unlocked_skills.get(data.skill, false)
 		progression.unlock_skill(data.skill)
@@ -133,15 +133,15 @@ func submit(index: int) -> void:
 			skill_reward_accepted.emit(data.skill)
 		if is_instance_valid(player) and player is Node2D:
 			progression.award_gold(10, player.global_position, self, reward_position)
-		feedback.text = data.success_message + "\nNhận thưởng: +10 vàng."
+		feedback.text = Loc.t(data.success_message) + Loc.t("\nNhận thưởng: +10 vàng.")
 	else:
 		if is_instance_valid(player) and player is Node2D:
 			progression.award_gold(5, player.global_position, self, reward_position)
-		feedback.text = "Chính xác!\nNhận thưởng: +5 vàng."
+		feedback.text = Loc.t("Chính xác!\nNhận thưởng: +5 vàng.")
 	feedback.modulate = Color("8cf5c3")
 	for button in answers_box.get_children():
 		button.disabled = true
-	close_button.text = "TIẾP TỤC"
+	close_button.text = Loc.t("TIẾP TỤC")
 	close_button.grab_focus()
 
 func _input(event: InputEvent) -> void:
@@ -212,14 +212,14 @@ func navigate_touch(direction: Vector2) -> void:
 
 func _enable_close_after_delay() -> void:
 	for seconds_left in range(3, 0, -1):
-		countdown_label.text = "Có thể đóng menu sau %d giây" % seconds_left
-		close_button.text = "ĐÓNG SAU %d GIÂY" % seconds_left
+		countdown_label.text = Loc.t("Có thể đóng menu sau %d giây") % seconds_left
+		close_button.text = Loc.t("ĐÓNG SAU %d GIÂY") % seconds_left
 		await get_tree().create_timer(1.0, true).timeout
 		if not is_inside_tree():
 			return
 	can_close = true
 	close_button.disabled = false
-	close_button.text = "TIẾP TỤC" if finished else "ĐÓNG"
+	close_button.text = Loc.t("TIẾP TỤC" if finished else "ĐÓNG")
 	countdown_label.hide()
 	close_button.grab_focus()
 
@@ -230,10 +230,10 @@ func close() -> void:
 		review_index += 1
 		data = review_questions[review_index]
 		finished = false
-		question_label.text = data.question
+		question_label.text = Loc.t(data.question)
 		_update_review_title()
 		_build_answers()
-		close_button.text = "ĐÓNG"
+		close_button.text = Loc.t("ĐÓNG")
 		return
 	remove_from_group("gameplay_modal")
 	progression.isolate_menu_input(player)

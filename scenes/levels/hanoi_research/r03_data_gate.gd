@@ -121,16 +121,6 @@ func _all_terminals_active() -> bool:
 			return false
 	return true
 
-func _count_active_terminals() -> int:
-	var gm := get_node_or_null("/root/GameManager")
-	if gm == null:
-		return 0
-	var count := 0
-	for i in range(1, 4):
-		if bool(gm.get_meta("r03_term_%d" % i, false)):
-			count += 1
-	return count
-
 func _open_instant() -> void:
 	opened = true
 	_anim_state = 3

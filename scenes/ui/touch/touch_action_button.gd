@@ -70,7 +70,7 @@ func _draw() -> void:
 		_draw_icon(center + icon_offset, tint)
 	if not display_text.is_empty():
 		var font := ThemeDB.fallback_font
-		var title := "KHÓA" if locked else display_text
+		var title := Loc.t("KHÓA") if locked else Loc.t(display_text)
 		var width := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, label_font_size).x
 		draw_string(font, Vector2(center.x - width * 0.5, center.y + label_offset.y), title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, label_font_size, tint)
 

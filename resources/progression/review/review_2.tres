@@ -1,8 +1,0 @@
-[gd_resource type="Resource" script_class="UpgradeQuestion" load_steps=2 format=3]
-[ext_resource type="Script" path="res://resources/progression/upgrade_question.gd" id="script"]
-[resource]
-script = ExtResource("script")
-question = "Hạ bao nhiêu quái để nạp đầy năng lượng F từ thanh rỗng?"
-answers = PackedStringArray("2 quái", "3 quái", "5 quái", "10 quái")
-correct_answer = 3
-success_message = "Chính xác! Hạ 5 quái để nạp đầy năng lượng."

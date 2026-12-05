@@ -100,8 +100,8 @@ func _ratio() -> float:
 
 func _title() -> String:
 	if is_instance_valid(_boss) and _boss.has_method("get_boss_title"):
-		return str(_boss.call("get_boss_title"))
-	return str(_boss.name) if is_instance_valid(_boss) else ""
+		return Loc.t(str(_boss.call("get_boss_title")))
+	return Loc.t(str(_boss.name)) if is_instance_valid(_boss) else ""
 
 func _draw() -> void:
 	if not is_instance_valid(_boss):

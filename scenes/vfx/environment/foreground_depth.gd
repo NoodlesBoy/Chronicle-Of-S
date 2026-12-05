@@ -90,11 +90,6 @@ func _physics_process(dt: float) -> void:
 	if not flakes.is_empty():
 		queue_redraw()
 
-func _view_rect() -> Rect2:
-	var inv := get_viewport().get_canvas_transform().affine_inverse()
-	var rect := get_viewport_rect()
-	return Rect2(inv*rect.position,rect.size*inv.get_scale().abs())
-
 func _clear_screen(p: Vector2) -> bool:
 	if is_instance_valid(_actor) and p.distance_squared_to(_actor.global_position+Vector2(0,-25)) < 110.0*110.0: return false
 	var xform := _cached_xform if _xform_cached else get_viewport().get_canvas_transform()

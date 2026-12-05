@@ -274,14 +274,14 @@ class _ShowcaseCanvas extends Control:
 			draw_rect(box_rect, Color(0.03, 0.07, 0.13, 0.97 * text_alpha), true)
 			draw_rect(box_rect, Color(0.28, 0.86, 0.96, 1.0 * text_alpha), false, 2.0)
 
-			draw_string(font, Vector2(box_x + 16.0, title_y), owner_modal.item_title, HORIZONTAL_ALIGNMENT_CENTER, box_w - 32.0, 20, Color(0.45, 0.95, 1.0, text_alpha))
+			draw_string(font, Vector2(box_x + 16.0, title_y), Loc.t(owner_modal.item_title), HORIZONTAL_ALIGNMENT_CENTER, box_w - 32.0, 20, Color(0.45, 0.95, 1.0, text_alpha))
 			draw_line(Vector2(box_x + 48.0, title_y + 12.0), Vector2(box_x + box_w - 48.0, title_y + 12.0), Color(0.28, 0.86, 0.96, 0.45 * text_alpha), 1.5)
 
-			var info_lines := _wrap_lines(font, owner_modal.item_info, 16, box_w - 48.0)
+			var info_lines := _wrap_lines(font, Loc.t(owner_modal.item_info), 16, box_w - 48.0)
 			for li in range(mini(3, info_lines.size())):
 				draw_string(font, Vector2(box_x + 24.0, title_y + 40.0 + float(li) * 23.0), info_lines[li], HORIZONTAL_ALIGNMENT_CENTER, box_w - 48.0, 16, Color(0.95, 0.98, 1.0, text_alpha))
 
-			draw_string(font, Vector2(box_x + 16.0, box_rect.end.y - 12.0), "[Space / J / Click] Tiếp tục", HORIZONTAL_ALIGNMENT_CENTER, box_w - 32.0, 13, Color(0.62, 0.84, 0.96, 0.85 * text_alpha))
+			draw_string(font, Vector2(box_x + 16.0, box_rect.end.y - 12.0), Loc.t("[Space / J / Click] Tiếp tục"), HORIZONTAL_ALIGNMENT_CENTER, box_w - 32.0, 13, Color(0.62, 0.84, 0.96, 0.85 * text_alpha))
 
 		if flash_alpha > 0.005:
 			var fc := Color.WHITE.lerp(accent.lightened(0.45), 0.25)

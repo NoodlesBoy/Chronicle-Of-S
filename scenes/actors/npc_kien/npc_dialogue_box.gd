@@ -59,8 +59,11 @@ func apply_style_config(cfg: Dictionary) -> void:
 		_center_text = bool(cfg["center_text"])
 
 func open_dialogue(speaker: String, dialogue_lines: PackedStringArray, portrait: Texture2D, target_player: Node, center_text: bool = false, style_config: Dictionary = {}) -> void:
-	speaker_name = speaker if not speaker.strip_edges().is_empty() else "Kiên Cún Con"
-	lines = dialogue_lines
+	speaker_name = Loc.t(speaker if not speaker.strip_edges().is_empty() else "Kiên Cún Con")
+	var translated_lines := PackedStringArray()
+	for ln in dialogue_lines:
+		translated_lines.append(Loc.t(ln))
+	lines = translated_lines
 	portrait_tex = portrait
 	player = target_player
 	_center_text = center_text
@@ -214,7 +217,7 @@ func _refresh_line() -> void:
 	body_label.visible_ratio = 0.0
 	if is_instance_valid(next_button):
 		var final_txt := custom_final_button_text if not custom_final_button_text.is_empty() else close_button_text
-		next_button.text = next_button_text if (current_index + 1 < lines.size()) else final_txt
+		next_button.text = Loc.t(next_button_text if (current_index + 1 < lines.size()) else final_txt)
 	if _reveal != null and _reveal.is_running():
 		_reveal.kill()
 	_reveal = create_tween()

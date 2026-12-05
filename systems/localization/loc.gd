@@ -1,0 +1,106 @@
+extends Node
+
+signal language_changed(lang: String)
+
+const DATA_EN := preload("res://systems/localization/loc_data_en.gd")
+const DATA_KO := preload("res://systems/localization/loc_data_ko.gd")
+const UI_FONT_PATH := "res://assets/ui/fonts/ui_font.tres"
+
+static var current_lang: String = "en"
+static var _instance: Node = null
+static var _vi_from_en: Dictionary = {}
+
+
+func _ready() -> void:
+	_instance = self
+	_setup_multilingual_font()
+
+
+func _setup_multilingual_font() -> void:
+	if not ResourceLoader.exists(UI_FONT_PATH):
+		return
+	var base_res := ResourceLoader.load(UI_FONT_PATH) as Font
+	if base_res == null:
+		return
+	var active_font: Font = base_res
+	if base_res is FontVariation:
+		var font_var := base_res.duplicate() as FontVariation
+		if font_var != null:
+			if not OS.has_feature("web"):
+				var sf := SystemFont.new()
+				sf.font_names = PackedStringArray(["Segoe UI Emoji", "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", "sans-serif"])
+				var fb: Array[Font] = font_var.fallbacks.duplicate()
+				fb.append(sf)
+				font_var.fallbacks = fb
+			active_font = font_var
+	ThemeDB.fallback_font = active_font
+	var theme := ThemeDB.get_default_theme()
+	if theme != null:
+		theme.default_font = active_font
+
+
+static func get_language() -> String:
+	return current_lang
+
+
+static func set_language(lang: String) -> void:
+	var norm := lang.to_lower()
+	if not (norm in ["en", "vi", "ko"]):
+		norm = "en"
+	if current_lang == norm:
+		return
+	current_lang = norm
+	if is_instance_valid(_instance):
+		var tree := _instance.get_tree()
+		if tree != null:
+			var gm := tree.get_root().get_node_or_null("GameManager")
+			if gm != null and "language" in gm:
+				gm.set("language", norm)
+			if tree.current_scene != null:
+				translate_tree(tree.current_scene)
+		_instance.emit_signal("language_changed", norm)
+
+
+static func _ensure_reverse_map() -> void:
+	if not _vi_from_en.is_empty():
+		return
+	for vi_key: String in DATA_EN.MAP:
+		var en_val: String = DATA_EN.MAP[vi_key]
+		if not en_val.is_empty() and not _vi_from_en.has(en_val):
+			_vi_from_en[en_val] = vi_key
+
+
+static func t(src: String) -> String:
+	if src.is_empty():
+		return src
+	_ensure_reverse_map()
+	var vi_key: String = _vi_from_en.get(src, src)
+	match current_lang:
+		"vi":
+			return vi_key
+		"ko":
+			if DATA_KO.MAP.has(vi_key):
+				return DATA_KO.MAP[vi_key]
+			if DATA_EN.MAP.has(vi_key):
+				return DATA_EN.MAP[vi_key]
+			return src
+		_:
+			if DATA_EN.MAP.has(vi_key):
+				return DATA_EN.MAP[vi_key]
+			return src
+
+
+static func translate_tree(node: Node) -> void:
+	if not is_instance_valid(node):
+		return
+	if node is Label or node is Button or node is RichTextLabel:
+		var cur_txt: String = str(node.get("text"))
+		var src_txt: String = str(node.get_meta("_loc_src")) if node.has_meta("_loc_src") else cur_txt
+		if not src_txt.is_empty():
+			if not node.has_meta("_loc_src"):
+				node.set_meta("_loc_src", src_txt)
+			var translated := t(src_txt)
+			if translated != cur_txt:
+				node.set("text", translated)
+	for child in node.get_children():
+		translate_tree(child)

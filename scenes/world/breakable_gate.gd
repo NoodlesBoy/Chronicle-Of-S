@@ -155,12 +155,12 @@ func _update_gate_label() -> void:
 		$GateLabel.visible = false
 		return
 	$GateLabel.visible = not broken
-	var prefix := gate_title if not gate_title.is_empty() else "CỔNG CHẮN"
+	var prefix := Loc.t(gate_title) if not gate_title.is_empty() else Loc.t("CỔNG CHẮN")
 	if not is_zero_approx(required_hit_dir_x):
-		var side_hint := "Mở từ bên PHẢI" if required_hit_dir_x < 0.0 else "Mở từ bên TRÁI"
+		var side_hint := Loc.t("Mở từ bên PHẢI") if required_hit_dir_x < 0.0 else Loc.t("Mở từ bên TRÁI")
 		$GateLabel.text = "%s (%s) · %d/%d" % [prefix, side_hint, hits_left, hits_required]
 	else:
-		$GateLabel.text = "%s · Chém %d/%d" % [prefix, hits_left, hits_required]
+		$GateLabel.text = Loc.t("%s · Chém %d/%d") % [prefix, hits_left, hits_required]
 
 func receive_hit(_damage: int, _direction: Vector2, _point: Vector2) -> bool:
 	if broken:

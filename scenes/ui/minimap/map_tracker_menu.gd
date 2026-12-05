@@ -147,14 +147,14 @@ func _build_ui() -> void:
 	root_vbox.add_child(header)
 
 	var title := Label.new()
-	title.text = "CHRONICLES OF S  ·  BẢN ĐỒ & KHO VẬT PHẨM"
+	title.text = Loc.t("CHRONICLES OF S  ·  BẢN ĐỒ & KHO VẬT PHẨM")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_size_override("font_size", 22)
 	title.add_theme_color_override("font_color", Color(0.92, 0.98, 1.0, 1.0))
 	header.add_child(title)
 
 	_close_btn = Button.new()
-	_close_btn.text = "ĐÓNG [ESC / M]"
+	_close_btn.text = Loc.t("ĐÓNG [ESC / M]")
 	_close_btn.custom_minimum_size = Vector2(150, 36)
 	_close_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var btn_sb := StyleBoxFlat.new()
@@ -193,7 +193,7 @@ func _build_ui() -> void:
 	var left_head := HBoxContainer.new()
 	left_vbox.add_child(left_head)
 	var item_title := Label.new()
-	item_title.text = "VẬT PHẨM ĐÃ NHẶT"
+	item_title.text = Loc.t("VẬT PHẨM ĐÃ NHẶT")
 	item_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	item_title.add_theme_font_size_override("font_size", 16)
 	item_title.add_theme_color_override("font_color", Color(0.48, 0.88, 1.0, 1.0))
@@ -218,7 +218,7 @@ func _build_ui() -> void:
 		_item_slots.append(slot)
 
 	_skills_label = Label.new()
-	_skills_label.text = "Kỹ năng: Chưa mở khóa"
+	_skills_label.text = Loc.t("Kỹ năng: Chưa mở khóa")
 	_skills_label.add_theme_font_size_override("font_size", 13)
 	_skills_label.add_theme_color_override("font_color", Color(0.55, 0.94, 0.78, 0.95))
 	left_vbox.add_child(_skills_label)
@@ -237,7 +237,7 @@ func _build_ui() -> void:
 	var right_head := HBoxContainer.new()
 	right_vbox.add_child(right_head)
 	var map_title := Label.new()
-	map_title.text = "CẤU TRÚC CÁC PHÒNG ĐÃ ĐI QUA"
+	map_title.text = Loc.t("CẤU TRÚC CÁC PHÒNG ĐÃ ĐI QUA")
 	map_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	map_title.add_theme_font_size_override("font_size", 16)
 	map_title.add_theme_color_override("font_color", Color(0.48, 0.88, 1.0, 1.0))
@@ -256,7 +256,7 @@ func _build_ui() -> void:
 	right_vbox.add_child(_map_canvas)
 
 	var legend := Label.new()
-	legend.text = "● Vàng/Cyan: Phòng hiện tại   ■ Xanh: Phòng đã đi qua   — Hành lang kết nối"
+	legend.text = Loc.t("● Vàng/Cyan: Phòng hiện tại   ■ Xanh: Phòng đã đi qua   — Hành lang kết nối")
 	legend.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	legend.add_theme_font_size_override("font_size", 12)
 	legend.add_theme_color_override("font_color", Color(0.68, 0.82, 0.92, 0.88))
@@ -303,7 +303,7 @@ func _create_item_slot(item_def: Dictionary) -> Dictionary:
 	vb.add_child(icon)
 
 	var lbl := Label.new()
-	lbl.text = str(item_def["name"])
+	lbl.text = Loc.t(str(item_def["name"]))
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.add_theme_font_size_override("font_size", 11)
 	vb.add_child(lbl)
@@ -345,7 +345,7 @@ func _refresh_tracker() -> void:
 		var lbl: Label = slot["label"]
 		if collected:
 			icon.modulate = Color(1.0, 1.0, 1.0, 1.0)
-			lbl.text = str(def["name"])
+			lbl.text = Loc.t(str(def["name"]))
 			lbl.add_theme_color_override("font_color", Color(0.95, 0.99, 1.0, 1.0))
 			card.add_theme_stylebox_override("panel", _slot_sb_collected)
 		else:
@@ -361,10 +361,10 @@ func _refresh_tracker() -> void:
 		for s in ["dash", "double_jump", "air_dash"]:
 			if gm.has_method("has_skill") and bool(gm.call("has_skill", s)):
 				sk.append(s.to_upper().replace("_", " "))
-		_skills_label.text = "Kỹ năng đã mở: " + (" · ".join(sk) if not sk.is_empty() else "Chưa mở khóa")
+		_skills_label.text = Loc.t("Kỹ năng đã mở: ") + (" · ".join(sk) if not sk.is_empty() else Loc.t("Chưa mở khóa"))
 		var cur_id := str(gm.get("current_room_id"))
 		var visited: Dictionary = gm.get("visited_rooms") if "visited_rooms" in gm else {}
-		_room_status_label.text = "Đã khám phá: %d phòng  |  Hiện tại: %s" % [maxi(1, visited.size()), cur_id]
+		_room_status_label.text = Loc.t("Đã khám phá: %d phòng  |  Hiện tại: %s") % [maxi(1, visited.size()), cur_id]
 	if is_instance_valid(_map_canvas):
 		_map_canvas.queue_redraw()
 

@@ -1,0 +1,8 @@
+[gd_resource type="FontVariation" load_steps=3 format=3]
+
+[ext_resource type="FontFile" path="res://assets/ui/fonts/ui_latin_vi.ttf" id="1_latin"]
+[ext_resource type="FontFile" path="res://assets/ui/fonts/ui_korean.ttf" id="2_korean"]
+
+[resource]
+base_font = ExtResource("1_latin")
+fallbacks = Array[Font]([ExtResource("2_korean")])

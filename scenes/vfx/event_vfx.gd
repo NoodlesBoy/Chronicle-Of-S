@@ -84,10 +84,6 @@ func _process(dt: float) -> void:
 		return
 	queue_redraw()
 
-func _line(a: Vector2, b: Vector2, alpha: float, width := 0.8) -> void:
-	draw_line(a,b,Color(tint,alpha*gain*0.07),width+3.5,true)
-	draw_line(a,b,Color(tint,alpha*gain),width,true)
-
 func _draw() -> void:
 	var t := clampf(age/lifetime,0.0,1.0)
 	var fade := 1.0-smoothstep(0.12,1.0,t)

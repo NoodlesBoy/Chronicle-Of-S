@@ -77,7 +77,7 @@ func setup_player() -> void:
 func _on_qi_changed(qi_val: float, max_qi: int) -> void:
 	energy_bar.max_value = float(max_qi)
 	energy_bar.value = qi_val
-	energy_bar.tooltip_text = "Khí Qi: %.1f/%d" % [qi_val, max_qi]
+	energy_bar.tooltip_text = Loc.t("Khí Qi: %.1f/%d") % [qi_val, max_qi]
 	if is_instance_valid(sam_status_panel) and sam_status_panel.has_method("set_mana_data"):
 		sam_status_panel.call("set_mana_data", qi_val, float(max_qi))
 	update_progression()
@@ -108,7 +108,7 @@ func update_energy(current: int, maximum: int) -> void:
 	energy_bar.max_value = float(maximum)
 	var qi_val: float = float(progression.get("qi_points")) if "qi_points" in progression else float(current)
 	energy_bar.value = qi_val
-	energy_bar.tooltip_text = "Khí Qi: %.1f/%d" % [qi_val, maximum]
+	energy_bar.tooltip_text = Loc.t("Khí Qi: %.1f/%d") % [qi_val, maximum]
 	if is_instance_valid(sam_status_panel) and sam_status_panel.has_method("set_mana_data"):
 		sam_status_panel.call("set_mana_data", qi_val, float(maximum))
 
@@ -124,12 +124,12 @@ func update_gold(total: int) -> void:
 func update_progression() -> void:
 	var states: Array[String] = []
 	for skill in ["dash", "double_jump", "air_dash"]:
-		states.append(skill.to_upper().replace("_", " ") + (": MỞ" if progression.has_skill(skill) else ": KHÓA"))
+		states.append(skill.to_upper().replace("_", " ") + Loc.t(": MỞ" if progression.has_skill(skill) else ": KHÓA"))
 	var qi_val: float = float(progression.get("qi_points")) if "qi_points" in progression else float(progression.energy)
 	$Margin/Rows/Progression.text = " · ".join(states) + "  |  Qi: %.1f/5" % qi_val
 
 func show_notice(message: String) -> void:
-	$Margin/Rows/Notice.text = message
+	$Margin/Rows/Notice.text = Loc.t(message)
 	notice_left = 3.0
 	set_process(true)
 

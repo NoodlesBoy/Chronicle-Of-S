@@ -1,101 +1,29 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/progression/checkpoint/checkpoint.gd" id="1_ncdyt"]
-[ext_resource type="Texture2D" path="res://assets/environment/checkpoint/Checkpoint (Flag Idle)(64x64).png" id="2_npayf"]
-
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_pvsjj"]
-atlas = ExtResource("2_npayf")
-region = Rect2(0, 0, 64, 64)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_vfc7g"]
-atlas = ExtResource("2_npayf")
-region = Rect2(64, 0, 64, 64)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_rj6so"]
-atlas = ExtResource("2_npayf")
-region = Rect2(128, 0, 64, 64)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_l4gcy"]
-atlas = ExtResource("2_npayf")
-region = Rect2(192, 0, 64, 64)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_lklrh"]
-atlas = ExtResource("2_npayf")
-region = Rect2(256, 0, 64, 64)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_uio2n"]
-atlas = ExtResource("2_npayf")
-region = Rect2(320, 0, 64, 64)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_hpiyf"]
-atlas = ExtResource("2_npayf")
-region = Rect2(384, 0, 64, 64)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_v2kki"]
-atlas = ExtResource("2_npayf")
-region = Rect2(448, 0, 64, 64)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_0vu0n"]
-atlas = ExtResource("2_npayf")
-region = Rect2(512, 0, 64, 64)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_mvrum"]
-atlas = ExtResource("2_npayf")
-region = Rect2(576, 0, 64, 64)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_332y2"]
-atlas = ExtResource("2_npayf")
-region = Rect2(0, 0, 64, 64)
+[ext_resource type="Texture2D" path="res://assets/environment/checkpoint/save_terminal.png" id="2_term"]
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_2jm4c"]
 animations = [{
 "frames": [{
 "duration": 1.0,
-"texture": SubResource("AtlasTexture_pvsjj")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_vfc7g")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_rj6so")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_l4gcy")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_lklrh")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_uio2n")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_hpiyf")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_v2kki")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_0vu0n")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_mvrum")
+"texture": ExtResource("2_term")
 }],
-"loop": 1,
+"loop": true,
 "name": &"Active",
-"speed": 20.0
+"speed": 5.0
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": SubResource("AtlasTexture_332y2")
+"texture": ExtResource("2_term")
 }],
-"loop": 1,
+"loop": true,
 "name": &"Idle",
 "speed": 5.0
 }]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_332y2"]
-size = Vector2(44, 64)
+size = Vector2(56, 104)
 
 [node name="Checkpoint" type="Area2D" unique_id=671487394]
 collision_layer = 0
@@ -104,24 +32,24 @@ script = ExtResource("1_ncdyt")
 metadata/_edit_group_ = true
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1559676074]
-texture_filter = 1
-position = Vector2(0, -44.8)
-scale = Vector2(1.4, 1.4)
+texture_filter = 2
+position = Vector2(0, -52.8)
+scale = Vector2(0.55, 0.55)
 sprite_frames = SubResource("SpriteFrames_2jm4c")
 animation = &"Idle"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=858768650]
-position = Vector2(2, -32)
+position = Vector2(0, -52)
 shape = SubResource("RectangleShape2D_332y2")
 
 [node name="SpawnPoint" type="Marker2D" parent="." unique_id=1903450690]
 position = Vector2(0, -55.625)
 
 [node name="Caption" type="Label" parent="."]
-offset_left = -120.0
-offset_top = -96.0
-offset_right = 120.0
-offset_bottom = -68.0
+offset_left = -140.0
+offset_top = -126.0
+offset_right = 140.0
+offset_bottom = -98.0
 horizontal_alignment = 1
 theme_override_font_sizes/font_size = 15
-text = "CHECKPOINT · TRẢ LỜI ĐỂ LƯU"
+text = "CHECKPOINT · ANSWER TO SAVE"

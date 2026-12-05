@@ -38,7 +38,6 @@ var _bgm_poll_timer := 0.0
 var _last_zone_bgm := ""
 
 const LAB_SHORTCUT_PIPE_SCRIPT = preload("res://scenes/levels/hanoi_research/lab_shortcut_pipe.gd")
-const R04_LEFT_BOOT_FLOW_SCRIPT = preload("res://scenes/levels/hanoi_research/r04_left_boot_flow.gd")
 const R03_HIDDEN_ZONE_SCRIPT = preload("res://scenes/levels/hanoi_research/r03_hidden_zone.gd")
 const SECRET_REVEAL_SCRIPT = preload("res://scenes/levels/hanoi_research/secret_zone_reveal.gd")
 const R02_CHECKPOINT_INTRO_SCRIPT = preload("res://scenes/levels/hanoi_research/r02_checkpoint_intro.gd")
@@ -288,15 +287,6 @@ func _spawn_r03_hidden_zone() -> void:
 	hz.name = "R03_HiddenZone"
 	hz.set_script(R03_HIDDEN_ZONE_SCRIPT)
 	r03.add_child(hz)
-
-func _spawn_r04_left_boot_flow() -> void:
-	var r04 := get_node_or_null("Khu_R04_KhuThuNghiem")
-	if r04 == null or r04.has_node("R04_LeftBootFlow"):
-		return
-	var boot_flow := Node2D.new()
-	boot_flow.name = "R04_LeftBootFlow"
-	boot_flow.set_script(R04_LEFT_BOOT_FLOW_SCRIPT)
-	r04.add_child(boot_flow)
 
 func _apply_background_set_mode() -> void:
 	var backdrop_paths: Array[String] = [

@@ -186,10 +186,12 @@ func _update_caption() -> void:
 	$Caption.visible = show_overhead_caption
 	$Caption.add_theme_font_size_override("font_size", overhead_font_size)
 	$Caption.add_theme_color_override("font_color", overhead_font_color)
-	if is_instance_valid(nearby) and not interact_prompt.strip_edges().is_empty():
-		$Caption.text = npc_name + "\n" + interact_prompt
+	var disp_name := Loc.t(npc_name)
+	var disp_prompt := Loc.t(interact_prompt)
+	if is_instance_valid(nearby) and not disp_prompt.strip_edges().is_empty():
+		$Caption.text = disp_name + "\n" + disp_prompt
 	else:
-		$Caption.text = npc_name
+		$Caption.text = disp_name
 
 func _on_body_entered(body: Node2D) -> void:
 	if not body.is_in_group("player"):

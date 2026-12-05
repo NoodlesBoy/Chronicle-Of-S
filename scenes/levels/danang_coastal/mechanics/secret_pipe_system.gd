@@ -164,31 +164,6 @@ func _draw_stone_descent_slab(x0: float, x1: float, y0: float, h: float) -> void
 		bx += block_w
 		idx += 1
 
-## Vẽ Platform 3 địa hình cống nước chuẩn công nghiệp
-func _draw_sewer_platform3(px: float, py: float, pw: float, ph: float, pulse: float) -> void:
-	# Khung dầm chữ I chịu tải nặng
-	draw_rect(Rect2(px, py, pw, ph), Color(0.12, 0.15, 0.22, 0.98), true)
-	# Giá đỡ chữ V đôi chống vào trụ bên dưới
-	draw_line(Vector2(px + 12.0, py + ph), Vector2(px - 14.0, py + ph + 24.0), Color(0.14, 0.16, 0.24, 0.95), 3.2)
-	draw_line(Vector2(px + pw - 12.0, py + ph), Vector2(px + pw + 14.0, py + ph + 24.0), Color(0.14, 0.16, 0.24, 0.95), 3.2)
-
-	# Gờ an toàn trên mép sàn (toe-board) viền sơn vàng đen phản quang
-	draw_rect(Rect2(px, py, pw, 4.0), Color(1.0, 0.85, 0.25, 0.98), true)
-	var num_s := int(pw / 16.0)
-	for si in range(num_s):
-		var sx := px + float(si) * 16.0
-		draw_line(Vector2(sx, py), Vector2(sx + 7.0, py + 4.0), Color(0.12, 0.10, 0.08, 0.95), 2.2)
-
-	# Các nan thép grating đan chéo
-	for gi in range(int(pw / 12.0)):
-		var gx := px + 6.0 + float(gi) * 12.0
-		draw_line(Vector2(gx, py + 5.0), Vector2(gx + 5.0, py + ph - 2.0), Color(0.42, 0.62, 0.85, 0.70), 1.5)
-
-	# Đèn tín hiệu cống nhấp nháy ở 2 góc bệ
-	var light_col := Color(0.35, 0.95, 1.0, 0.85 + pulse * 0.15)
-	draw_circle(Vector2(px + 5.0, py + ph * 0.5), 3.0, light_col)
-	draw_circle(Vector2(px + pw - 5.0, py + ph * 0.5), 3.0, light_col)
-
 ## Vẽ hệ thống 2 đường ống siêu dài đâm sâu qua đáy sông xuống khoang bảo trì
 func _draw_long_pipe_network(drop_x: float, updraft_x: float, y_top: float, y_bottom: float, pulse: float) -> void:
 	var pipe_w := 38.0

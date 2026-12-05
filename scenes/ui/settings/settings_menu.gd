@@ -67,13 +67,14 @@ func close_settings() -> void:
 	get_tree().paused = previous_pause
 
 func update_labels() -> void:
-	unlock_all_button.tooltip_text = "God Mode: vô hạn máu, đủ kỹ năng và bám/nhảy tường; tốc độ di chuyển giữ nguyên."
+	Loc.translate_tree(panel)
+	unlock_all_button.tooltip_text = Loc.t("God Mode: vô hạn máu, đủ kỹ năng và bám/nhảy tường; tốc độ di chuyển giữ nguyên.")
 	settings_button.disabled = progression.upgrade_dialog_open and not panel.visible
-	hud_toggle.text = "Thông tin màn hình (F4): " + ("BẬT" if progression.hud_text_enabled else "TẮT")
-	audio_toggle.text = "Âm thanh: BẬT" if progression.audio_enabled else "Âm thanh: TẮT"
-	touch_toggle.text = "Điều khiển cảm ứng (F3): BẬT" if progression.touch_controls_enabled else "Điều khiển cảm ứng (F3): TẮT"
+	hud_toggle.text = Loc.t("Thông tin màn hình (F4): ") + Loc.t("BẬT" if progression.hud_text_enabled else "TẮT")
+	audio_toggle.text = Loc.t("Âm thanh: BẬT" if progression.audio_enabled else "Âm thanh: TẮT")
+	touch_toggle.text = Loc.t("Điều khiển cảm ứng (F3): BẬT" if progression.touch_controls_enabled else "Điều khiển cảm ứng (F3): TẮT")
 	if is_instance_valid(unlock_all_button):
-		unlock_all_button.text = "God Mode: BẬT" if progression.god_mode_enabled else "God Mode: TẮT"
+		unlock_all_button.text = Loc.t("God Mode: BẬT" if progression.god_mode_enabled else "God Mode: TẮT")
 
 func navigate_touch(direction: Vector2) -> void:
 	var step := int(signf(direction.y)) if absf(direction.y) >= absf(direction.x) else int(signf(direction.x))

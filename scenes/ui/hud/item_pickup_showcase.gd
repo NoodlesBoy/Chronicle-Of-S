@@ -267,7 +267,8 @@ void fragment() {
 	hbox.add_child(vbox)
 
 	_title_label = Label.new()
-	_title_label.text = item_title
+	if _title_label != null:
+		_title_label.text = Loc.t(item_title)
 	_title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title_label.add_theme_font_size_override("font_size", 29)
@@ -411,7 +412,7 @@ func _reveal_textbox() -> void:
 	_show_current_line()
 
 func _show_current_line() -> void:
-	var line_str: String = item_lines[_current_line_idx]
+	var line_str: String = Loc.t(item_lines[_current_line_idx])
 	_body_label.text = line_str
 	_body_label.visible_ratio = 0.0
 	if _reveal_tween != null and _reveal_tween.is_running():
@@ -420,9 +421,9 @@ func _show_current_line() -> void:
 	var dur := clampf(float(line_str.length()) / 42.0, 0.25, 1.8)
 	_reveal_tween.tween_property(_body_label, "visible_ratio", 1.0, dur)
 	if _current_line_idx + 1 < item_lines.size():
-		_next_button.text = "TIẾP TỤC (%d/%d) [J / SPACE]" % [_current_line_idx + 1, item_lines.size()]
+		_next_button.text = Loc.t("TIẾP TỤC (%d/%d) [J / SPACE]") % [_current_line_idx + 1, item_lines.size()]
 	else:
-		_next_button.text = "ĐÓNG [J / SPACE / E]"
+		_next_button.text = Loc.t("ĐÓNG [J / SPACE / E]")
 
 func _process(dt: float) -> void:
 	_time += dt

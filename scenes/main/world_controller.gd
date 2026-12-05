@@ -298,6 +298,7 @@ func load_room(id: String, entry := "default", travel_info := {}) -> void:
 	if not id.begins_with("Trial_") and progression.has_method("clear_trial_temp_skills"):
 		progression.clear_trial_temp_skills()
 	$RoomContainer.add_child(current_room)
+	Loc.translate_tree(current_room)
 	var spawns_holder := current_room.get_node_or_null("Spawns")
 	if spawns_holder == null:
 		spawns_holder = current_room.get_node_or_null("DiemXuatPhat")

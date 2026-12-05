@@ -2,12 +2,11 @@ extends Node
 
 const SAM_HEAL_VFX = preload("res://systems/progression/sam_heal_vfx.gd")
 const VORTEX_TRANSITION = preload("res://systems/progression/vortex_transition.gd")
-const HANOI_R01_R06_BGM_PATH := "res://assets/audio/gameplay/music_lab.mp3"
 
 signal settings_changed
 var hud_text_enabled := false
 var audio_enabled := true
-var touch_controls_enabled := false
+var touch_controls_enabled := true
 var god_mode_enabled := false
 
 var _bgm_player: AudioStreamPlayer
@@ -306,24 +305,6 @@ func _ensure_bgm_player() -> void:
 			_bgm_player.play()
 	)
 	add_child(_bgm_player)
-
-func _get_hanoi_r01_r06_stream() -> AudioStream:
-	if _hanoi_bgm_stream != null:
-		return _hanoi_bgm_stream
-	if ResourceLoader.exists(HANOI_R01_R06_BGM_PATH):
-		_hanoi_bgm_stream = ResourceLoader.load(HANOI_R01_R06_BGM_PATH) as AudioStream
-	if _hanoi_bgm_stream == null:
-		var abs_path := ProjectSettings.globalize_path(HANOI_R01_R06_BGM_PATH)
-		if FileAccess.file_exists(abs_path):
-			_hanoi_bgm_stream = AudioStreamWAV.load_from_file(abs_path)
-	if _hanoi_bgm_stream is AudioStreamWAV:
-		var wav := _hanoi_bgm_stream as AudioStreamWAV
-		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		wav.loop_begin = 0
-		var total_frames := int(round(wav.get_length() * float(wav.mix_rate)))
-		if total_frames > 0:
-			wav.loop_end = total_frames
-	return _hanoi_bgm_stream
 
 func is_hanoi_r01_r06_room(room_id: String, scene_path: String = "") -> bool:
 	if (
