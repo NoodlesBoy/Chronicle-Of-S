@@ -34,6 +34,7 @@ var _charge_age := 0.0
 var _ready_before := false
 var _grips: Array[Node2D] = []
 var _idle_torso: Node2D
+var _had_draw := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -69,6 +70,7 @@ func _on_impact(kind: StringName, origin: Vector2, source: Vector2, airborne: bo
 	_ready_ping = 1.0
 	if kind in [&"trap", &"retry"] and not fatal:
 		_recover_age = 0.0
+	_had_draw = true
 	queue_redraw()
 
 func _on_respawn() -> void:
@@ -88,6 +90,7 @@ func clear_visuals() -> void:
 	_charge_age = 0.0
 	_ready_before = false
 	_ready_ping = 1.0
+	_had_draw = false
 	queue_redraw()
 
 func _physics_process(dt: float) -> void:
@@ -116,7 +119,10 @@ func _physics_process(dt: float) -> void:
 		_release_from = Vector2(start_x, bounds.get_center().y)
 		_release_to = Vector2(end_x, bounds.get_center().y)
 		_released_age = 0.0
-	queue_redraw()
+	var wants_draw: bool = _charge > 0.18 or _released_age < RELEASE_TIME or _age < HIT_TIME or _recover_age < 0.99 or bool(_sam.get("is_invincible"))
+	if wants_draw or _had_draw:
+		_had_draw = wants_draw
+		queue_redraw()
 
 func _draw() -> void:
 	if _charge > 0.18:

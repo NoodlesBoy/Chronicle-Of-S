@@ -56,6 +56,13 @@ func _ready() -> void:
 		add_child(voice); voices.append(voice)
 	_rng.randomize()
 
+func preload_cue(key: String) -> void:
+	if CUES.has(key):
+		_stream(BASE + str(CUES[key]), false)
+
+func preload_track(rel_path: String, looped: bool = true) -> void:
+	_stream(BASE + rel_path, looped)
+
 func _stream(path: String, looped: bool = false) -> AudioStream:
 	if _cache.has(path): return _cache[path]
 	var stream: AudioStream = load(path) if ResourceLoader.exists(path) else null

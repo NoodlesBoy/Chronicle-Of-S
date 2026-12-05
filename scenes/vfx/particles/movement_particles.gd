@@ -223,7 +223,8 @@ func _physics_process(dt: float) -> void:
 	if room_changed or teleported:
 		_last_mote_pos = Vector2(INF, INF)
 	_mote_clock += dt
-	if ambient != null and _mote_clock >= 0.5:
+	var mote_step := 1.2 if OS.has_feature("web") else 0.5
+	if ambient != null and _mote_clock >= mote_step:
 		_mote_clock = 0.0
 		_update_open_space_motes()
 	if discontinuity:
@@ -408,18 +409,24 @@ func _update_open_space_motes() -> void:
 		ambient_far.emitting = false
 		return
 	var count := points.size()
-	if _mote_image == null or _mote_last_count != count:
-		_mote_image = Image.create(count, 1, false, Image.FORMAT_RGBAF)
-		for i in count: _mote_image.set_pixel(i, 0, points[i])
+	if _mote_image == null:
+		_mote_image = Image.create(48, 1, false, Image.FORMAT_RGBAF)
+		for i in range(48):
+			_mote_image.set_pixel(i, 0, points[i % count])
 		_mote_texture = ImageTexture.create_from_image(_mote_image)
-		_mote_last_count = count
 		for layer in [ambient, ambient_far]:
 			var pm := layer.process_material as ParticleProcessMaterial
 			pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_POINTS
 			pm.emission_point_texture = _mote_texture
 			pm.emission_point_count = count
 	else:
-		for i in count: _mote_image.set_pixel(i, 0, points[i])
+		for i in range(count):
+			_mote_image.set_pixel(i, 0, points[i])
 		_mote_texture.update(_mote_image)
+		if _mote_last_count != count:
+			for layer in [ambient, ambient_far]:
+				var pm := layer.process_material as ParticleProcessMaterial
+				pm.emission_point_count = count
+	_mote_last_count = count
 	ambient.emitting = style.near_motes > 0
 	ambient_far.emitting = style.far_motes > 0

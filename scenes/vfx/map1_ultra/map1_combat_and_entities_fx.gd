@@ -77,6 +77,15 @@ func bind(room: Node2D, room_id: String, actor: Node2D, ultra_style: Resource, p
 			if combat.has_signal("parry_succeeded") and not combat.is_connected("parry_succeeded", _on_parry_succeeded):
 				combat.connect("parry_succeeded", _on_parry_succeeded)
 
+	# Pre-decorate enemies already in the room during bind() (behind black fade) so
+	# GPUParticles2D spore/smoke nodes aren't spawned on the first unpaused frame after NPC dialogue.
+	if is_inside_tree() and style != null and style.enabled and style.monster_vfx_gain > 0.01:
+		for node in get_tree().get_nodes_in_group(&"enemies"):
+			if node is Node2D and (room == null or room.is_ancestor_of(node)):
+				var en := node as Node2D
+				var sc := str(en.get_script().resource_path) if en.get_script() != null else ""
+				_decorate_monster_if_needed(en, sc)
+
 
 func _on_jump_started(is_air_jump: bool) -> void:
 	if not is_air_jump or style == null or not style.enabled or not is_instance_valid(_actor):

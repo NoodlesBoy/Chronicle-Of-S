@@ -21,7 +21,10 @@ var _portals: Array[Rect2] = []
 var _hovered := false
 var _pulse := 0.0
 var _redraw_accum := 0.0
-const REDRAW_INTERVAL := 0.066 # ~15 Hz smooth minimap update
+var _last_drawn_ppos := Vector2(INF, INF)
+var _last_drawn_hovered := false
+const REDRAW_INTERVAL := 0.066 # ~15 Hz desktop
+const WEB_REDRAW_INTERVAL := 0.15 # ~6.6 Hz web
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -53,8 +56,17 @@ func _process(dt: float) -> void:
 	if not is_visible_in_tree():
 		return
 	_redraw_accum += dt
-	if dirty or _redraw_accum >= REDRAW_INTERVAL:
+	var interval := WEB_REDRAW_INTERVAL if OS.has_feature("web") else REDRAW_INTERVAL
+	if dirty or _redraw_accum >= interval:
 		_redraw_accum = 0.0
+		if OS.has_feature("web") and not dirty:
+			if not is_instance_valid(_player_ref):
+				_player_ref = get_tree().get_first_node_in_group("player") as Node2D
+			var cur_ppos := _player_ref.global_position if is_instance_valid(_player_ref) else _room_bounds.get_center()
+			if _moving_plats.is_empty() and _hovered == _last_drawn_hovered and cur_ppos.distance_squared_to(_last_drawn_ppos) < 36.0:
+				return
+			_last_drawn_ppos = cur_ppos
+			_last_drawn_hovered = _hovered
 		queue_redraw()
 
 func _rebuild_room_geometry(room: Node2D) -> void:

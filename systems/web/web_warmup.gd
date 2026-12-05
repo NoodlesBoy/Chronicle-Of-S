@@ -1,8 +1,8 @@
 extends RefCounted
-## Progressive WebGL2 warmup: spreads shader compilation (file + inline shaders),
-## all ParticleProcessMaterial permutations, GPU texture uploads, procedural surface baking,
-## BGM/ambience preloading, and R01/R02 PackedScene loading across Main Menu idle frames
-## so entering R01 and R02 on Web has minimal first-entry hitching.
+## Progressive WebGL2 warmup: spreads shader compilation (file + inline + Skeleton2D),
+## all ParticleProcessMaterial & dust pool permutations, GPU texture uploads (R01/R02 + Sam rig),
+## HUD font glyph sizes, BGM/ambience/SFX preloading, and R01/R02 PackedScene loading
+## across Main Menu idle frames so entering R01/R02 and finishing NPC dialogues never hitches.
 
 const MAP_MATERIAL_ART := preload("res://scenes/world/map_material_art.gd")
 const MAP1_VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
@@ -59,6 +59,19 @@ const OPENING_TEXTURE_PATHS := [
 	"res://assets/Background/R01/R01_Awakening_Chamber.png",
 	"res://assets/ui/sam_eyes_splash.png",
 	"res://assets/Background/R02/R02_Dark_Analysis_Lab_Backdrop.png",
+	"res://scenes/actors/sam/rigs/sam_v1_2026120/assets/sprites/run_v3_parts/sam_idle_unarmed_v2.png",
+	"res://scenes/actors/sam/rigs/sam_v1_2026120/assets/sprites/run_v3_parts/sam_idle_sword_v3.png",
+	"res://scenes/actors/sam/rigs/sam_v1_2026120/assets/sprites/run_v3_parts/head.png",
+	"res://scenes/actors/sam/rigs/sam_v1_2026120/assets/sprites/run_v3_parts/torso.png",
+	"res://scenes/actors/sam/rigs/sam_v1_2026120/assets/sprites/run_v3_parts/arm_r.png",
+	"res://scenes/actors/sam/rigs/sam_v1_2026120/assets/sprites/run_v3_parts/sword_hand.png",
+	"res://scenes/actors/sam/rigs/sam_v1_2026120/assets/sprites/run_v3_parts/crowbar_hand.png",
+	"res://scenes/actors/sam/rigs/sam_v1_2026120/assets/sprites/run_v3_parts/thigh_l.png",
+	"res://scenes/actors/sam/rigs/sam_v1_2026120/assets/sprites/run_v3_parts/thigh_r.png",
+	"res://scenes/actors/sam/rigs/sam_v1_2026120/assets/sprites/run_v3_parts/shin_l.png",
+	"res://scenes/actors/sam/rigs/sam_v1_2026120/assets/sprites/run_v3_parts/foot_l.png",
+	"res://scenes/actors/sam/rigs/sam_v1_2026120/assets/sprites/run_v3_parts/foot_r.png",
+	"res://scenes/actors/sam/rigs/sam_v1_2026120/team_rigs/guard/assets/sam_guard_matched.png",
 ]
 
 const OPENING_AUDIO_PATHS := [
@@ -66,8 +79,18 @@ const OPENING_AUDIO_PATHS := [
 	"res://assets/audio/gameplay/ambient_lab.ogg",
 ]
 
+const CORE_SFX_CUES := [
+	"step_1", "step_2", "step_3",
+	"jump", "double_jump", "land", "dash",
+	"slash_1", "slash_2", "slash_3",
+	"pickup_item", "heal", "door_break",
+]
+
+const HUD_FONT_SIZES := [10, 11, 12, 13, 16, 18]
+
 static var _warmed_shaders: Dictionary = {}
 static var _inline_shaders_warmed := false
+static var _skeleton_and_hud_warmed := false
 static var _gpu_particles_warmed := false
 static var _cpu_textures_warmed := false
 static var _vfx_textures_warmed := false
@@ -81,9 +104,11 @@ static func is_complete() -> bool:
 	return (
 		_gpu_particles_warmed
 		and _inline_shaders_warmed
+		and _skeleton_and_hud_warmed
 		and _cpu_textures_warmed
 		and _vfx_textures_warmed
 		and _opening_textures_warmed
+		and _opening_audio_warmed
 		and _warmed_shaders.size() >= ALL_WEB_SHADERS.size()
 	)
 
@@ -153,6 +178,29 @@ static func _make_particle_variant(idx: int) -> ParticleProcessMaterial:
 	return pm
 
 
+static func _build_skeleton_warmup_node() -> Node2D:
+	var holder := Node2D.new()
+	holder.position = Vector2(4.0, 4.0)
+	holder.modulate = Color(1.0, 1.0, 1.0, 0.005)
+	var skel := Skeleton2D.new()
+	skel.name = "WarmupSkeleton"
+	var bone := Bone2D.new()
+	bone.name = "RootBone"
+	bone.set_autocalculate_length_and_angle(false)
+	bone.set_length(2.0)
+	bone.rest = Transform2D.IDENTITY
+	skel.add_child(bone)
+	holder.add_child(skel)
+	var poly := Polygon2D.new()
+	poly.polygon = PackedVector2Array([Vector2(0, 0), Vector2(2, 0), Vector2(2, 2), Vector2(0, 2)])
+	poly.uv = PackedVector2Array([Vector2(0, 0), Vector2(2, 0), Vector2(2, 2), Vector2(0, 2)])
+	poly.texture = PARTICLE_FACTORY.soft_texture()
+	poly.skeleton = NodePath("../WarmupSkeleton")
+	poly.add_bone(NodePath("RootBone"), PackedFloat32Array([1.0, 1.0, 1.0, 1.0]))
+	holder.add_child(poly)
+	return holder
+
+
 static func run_progressive(host: Node, preload_opening := false) -> void:
 	if not OS.has_feature("web") or not is_instance_valid(host):
 		return
@@ -213,13 +261,13 @@ static func run_progressive(host: Node, preload_opening := false) -> void:
 		if not is_instance_valid(host) or not host.is_inside_tree():
 			return
 
-	# 3. Compile WebGL2 shaders (all .gdshader + inline R01/S1 shaders + all GPUParticles2D variants)
+	# 3. Compile WebGL2 shaders (inline + Skeleton2D + HUD fonts + GPUParticles2D + textures + .gdshader)
 	var pending: Array[String] = []
 	for sp in ALL_WEB_SHADERS:
 		if not _warmed_shaders.has(sp) and ResourceLoader.exists(sp):
 			pending.append(sp)
 
-	if not pending.is_empty() or not _gpu_particles_warmed or not _inline_shaders_warmed or not _opening_textures_warmed:
+	if not pending.is_empty() or not _gpu_particles_warmed or not _inline_shaders_warmed or not _skeleton_and_hud_warmed or not _opening_textures_warmed:
 		var layer := CanvasLayer.new()
 		layer.name = "WebShaderWarmupLayer"
 		layer.layer = -100
@@ -270,7 +318,37 @@ static func run_progressive(host: Node, preload_opening := false) -> void:
 					layer.queue_free()
 				return
 
-		# 3b. All 5 GPUParticles2D ParticleProcessMaterial shader permutations (1 per frame)
+		# 3b. Skeleton2D skinned Polygon2D shader + HUD font glyph sizes (eliminates post-KCC rig/HUD lag)
+		if not _skeleton_and_hud_warmed:
+			var skel_nodes: Array[Node] = []
+			var skel_warmup := _build_skeleton_warmup_node()
+			layer.add_child(skel_warmup)
+			skel_nodes.append(skel_warmup)
+			for fsz in HUD_FONT_SIZES:
+				var lbl := Label.new()
+				lbl.text = "0123456789/ MAX [CLICK / M] R&D Center MINIMAP"
+				lbl.position = Vector2(2.0, 2.0)
+				lbl.modulate = Color(1.0, 1.0, 1.0, 0.005)
+				lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				lbl.add_theme_font_size_override("font_size", fsz)
+				layer.add_child(lbl)
+				skel_nodes.append(lbl)
+			_skeleton_and_hud_warmed = true
+			await tree.process_frame
+			if not is_instance_valid(host) or not host.is_inside_tree():
+				if is_instance_valid(layer):
+					layer.queue_free()
+				return
+			await tree.process_frame
+			for sn in skel_nodes:
+				if is_instance_valid(sn):
+					sn.queue_free()
+			if not is_instance_valid(host) or not host.is_inside_tree():
+				if is_instance_valid(layer):
+					layer.queue_free()
+				return
+
+		# 3c. All 5 ParticleProcessMaterial permutations + Sam run_dust/dust_burst pipelines (1 per frame)
 		if not _gpu_particles_warmed:
 			for variant_idx in range(5):
 				var gpu_p := GPUParticles2D.new()
@@ -296,9 +374,32 @@ static func run_progressive(host: Node, preload_opening := false) -> void:
 					if is_instance_valid(layer):
 						layer.queue_free()
 					return
+			# Warm Sam's exact footstep run_dust & landing dust_burst GPUParticles2D pipelines
+			for dust_fx in [PARTICLE_FACTORY.run_dust(), PARTICLE_FACTORY.dust_burst()]:
+				dust_fx.position = Vector2(4.0, 4.0)
+				dust_fx.modulate = Color(1.0, 1.0, 1.0, 0.005)
+				layer.add_child(dust_fx)
+				dust_fx.restart()
+				dust_fx.emitting = true
+				for ch in dust_fx.get_children():
+					if ch is GPUParticles2D:
+						ch.restart()
+						ch.emitting = true
+				await tree.process_frame
+				if not is_instance_valid(host) or not host.is_inside_tree():
+					if is_instance_valid(layer):
+						layer.queue_free()
+					return
+				await tree.process_frame
+				if is_instance_valid(dust_fx):
+					dust_fx.queue_free()
+				if not is_instance_valid(host) or not host.is_inside_tree():
+					if is_instance_valid(layer):
+						layer.queue_free()
+					return
 			_gpu_particles_warmed = true
 
-		# 3c. Upload heavy R01/R02 backdrop & VFX atlas textures to WebGL2 GPU (2 per frame)
+		# 3d. Upload heavy R01/R02 backdrop, VFX atlases & SamMasterRig textures to WebGL2 GPU (3 per frame)
 		if not _opening_textures_warmed:
 			var gpu_textures: Array[Texture2D] = [
 				MAP1_VFX_ART.APPROVED_ATLAS,
@@ -321,7 +422,7 @@ static func run_progressive(host: Node, preload_opening := false) -> void:
 					return
 			var tidx := 0
 			while tidx < gpu_textures.size():
-				var tend := mini(tidx + 2, gpu_textures.size())
+				var tend := mini(tidx + 3, gpu_textures.size())
 				var tnodes: Array[Node] = []
 				for j in range(tidx, tend):
 					var tx := gpu_textures[j]
@@ -347,7 +448,7 @@ static func run_progressive(host: Node, preload_opening := false) -> void:
 				tidx = tend
 			_opening_textures_warmed = true
 
-		# 3d. Compile remaining .gdshader files in 3-shader batches
+		# 3e. Compile remaining .gdshader files in 3-shader batches
 		var batch_size := 3
 		var idx := 0
 		while idx < pending.size():
@@ -387,13 +488,23 @@ static func run_progressive(host: Node, preload_opening := false) -> void:
 		if is_instance_valid(layer):
 			layer.queue_free()
 
-	# 4. Preload Lab BGM & Ambience so frame 1 of R01 doesn't stall decoding 2 MB of audio
-	if preload_opening and not _opening_audio_warmed:
+	# 4. Preload Lab BGM, Ambience & core movement/combat SFX into GameAudio._cache
+	if not _opening_audio_warmed:
+		var gm := host.get_node_or_null("/root/GameManager")
+		var ga: Node = gm.call("_ensure_game_audio") if (gm != null and gm.has_method("_ensure_game_audio")) else null
 		for apath in OPENING_AUDIO_PATHS:
 			if not is_instance_valid(host) or not host.is_inside_tree():
 				return
-			if ResourceLoader.exists(apath) and not preloaded_assets.has(apath):
+			if ga != null and ga.has_method("preload_track"):
+				ga.call("preload_track", apath.trim_prefix("res://assets/audio/"), true)
+			elif ResourceLoader.exists(apath) and not preloaded_assets.has(apath):
 				preloaded_assets[apath] = ResourceLoader.load(apath)
+			await tree.process_frame
+		if ga != null and ga.has_method("preload_cue"):
+			for cue_key in CORE_SFX_CUES:
+				if not is_instance_valid(host) or not host.is_inside_tree():
+					return
+				ga.call("preload_cue", cue_key)
 				await tree.process_frame
 		_opening_audio_warmed = true
 

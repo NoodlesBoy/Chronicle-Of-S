@@ -20,6 +20,7 @@ var _edge := Vector2.INF
 var _landing := Vector2.INF
 var _landing_depth := 0.0
 var _gain := 1.0
+var _had_draw := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -64,7 +65,10 @@ func _physics_process(dt: float) -> void:
 	if _probe_wait <= 0.0:
 		_probe_wait = PROBE_INTERVAL
 		_update_markers()
-	queue_redraw()
+	var wants_draw := _edge.is_finite() or _landing.is_finite() or _air_ready or _air_spent
+	if wants_draw or _had_draw:
+		_had_draw = wants_draw
+		queue_redraw()
 
 func _feet() -> Vector2:
 	return _body.to_global(Vector2(0.0, _body.shape.get_rect().end.y))
