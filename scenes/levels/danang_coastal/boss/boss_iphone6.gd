@@ -65,6 +65,7 @@ var _ring_penalty_timer: float = 0.0
 var _intro_active: bool = false
 var _intro_spotlight_alpha: float = 0.0
 var _intro_dialogue_opened: bool = false
+var _redraw_accum: float = 0.0
 
 @export var left_plate_node: NodePath
 @export var right_plate_node: NodePath
@@ -104,47 +105,50 @@ func _ready() -> void:
 		_intro_active = true
 		_intro_spotlight_alpha = 1.0
 
-func _ensure_post_boss_pickups() -> void:
+func _reveal_or_spawn_drop(parent: Node, node_name: String, meta_key: String, item_type_id: int, drop_pos: Vector2, flash_start: Vector2, flash_col: Color, with_drop_fx: bool) -> void:
 	var gm := get_node_or_null("/root/GameManager")
+	var existing := parent.get_node_or_null(node_name) as Node2D
+	if existing != null:
+		if not with_drop_fx and gm != null and bool(gm.get_meta(meta_key, false)):
+			return
+		if with_drop_fx and existing.has_method("reveal_drop_with_flash"):
+			existing.call("reveal_drop_with_flash", flash_start, floor_y, flash_col)
+		elif existing.has_method("reveal_from_hold"):
+			if with_drop_fx:
+				existing.global_position = drop_pos
+			existing.visible = true
+			existing.call_deferred("reveal_from_hold")
+		else:
+			existing.global_position = drop_pos
+			existing.visible = true
+	elif with_drop_fx or (gm != null and not bool(gm.get_meta(meta_key, false))):
+		var item = DanangItemsScene.instantiate()
+		item.name = node_name
+		item.item_type = item_type_id
+		parent.call_deferred("add_child", item)
+		item.set_deferred("global_position", drop_pos)
+
+func _ensure_post_boss_pickups() -> void:
 	var p := get_parent()
 	if p == null:
 		return
-	var chest_node := p.get_node_or_null("WardenChest_R09") as Node2D
-	if chest_node != null:
-		if gm == null or not bool(gm.get_meta("has_warden_chest", false)):
-			chest_node.visible = true
-			if chest_node.has_method("reveal_from_hold"):
-				chest_node.call_deferred("reveal_from_hold")
-	elif gm and not bool(gm.get_meta("has_warden_chest", false)):
-		var chest = DanangItemsScene.instantiate()
-		chest.name = "WardenChest_R09"
-		chest.item_type = 12 # WARDEN_CHEST
-		p.call_deferred("add_child", chest)
-		chest.set_deferred("global_position", Vector2(global_position.x - 50.0, floor_y))
-
-	var s4_node := p.get_node_or_null("MemoryShard_S4_R09") as Node2D
-	if s4_node != null:
-		if gm == null or not bool(gm.get_meta("has_shard_s4", false)):
-			s4_node.visible = true
-			if s4_node.has_method("reveal_from_hold"):
-				s4_node.call_deferred("reveal_from_hold")
-	elif gm and not bool(gm.get_meta("has_shard_s4", false)):
-		var s4 = DanangItemsScene.instantiate()
-		s4.name = "MemoryShard_S4_R09"
-		s4.item_type = 11 # MEMORY_SHARD_S4
-		p.call_deferred("add_child", s4)
-		s4.set_deferred("global_position", Vector2(global_position.x + 480.0, floor_y))
+	_reveal_or_spawn_drop(p, "WardenChest_R09", "has_warden_chest", 12, Vector2(global_position.x - 50.0, floor_y), Vector2.ZERO, Color.WHITE, false)
+	_reveal_or_spawn_drop(p, "MemoryShard_S4_R09", "has_shard_s4", 11, Vector2(global_position.x + 480.0, floor_y), Vector2.ZERO, Color.WHITE, false)
 
 func _physics_process(delta: float) -> void:
 	_time += delta
 	if current_phase == Phase.DEAD:
-		queue_redraw()
+		_redraw_accum += delta
+		if _redraw_accum >= 0.05:
+			_redraw_accum = 0.0
+			queue_redraw()
 		return
-
-	# Xử lý Intro Hải đăng rọi sáng thức tỉnh Boss
 	if current_phase == Phase.INTRO:
 		_process_intro(delta)
-		queue_redraw()
+		_redraw_accum += delta
+		if _redraw_accum >= 0.05:
+			_redraw_accum = 0.0
+			queue_redraw()
 		return
 
 	# Làm dịu và tắt hẳn luồng sáng hải đăng sau hội thoại
@@ -476,53 +480,36 @@ func _transition_to_phase(new_phase: Phase) -> void:
 		if gm:
 			gm.notice.emit("💥 GIAI ĐOẠN 3: \"BENDGATE\" — Thân boss cong dần theo sát thương, tốc độ lao +30%, đường lao hơi chéo & đạn lệch ±10°!")
 
-func _shoot_spiral_and_dense_fan_burst() -> void:
-	# 1. Bắn quạt dày 8 viên hướng về phía Sam
-	_shoot_fan_bullets(8, 0.0)
+func _spawn_bullet(scene_root: Node, pos: Vector2, vel: Vector2) -> void:
+	var bullet := BossBullet.new()
+	bullet.z_index = 10
+	bullet.velocity = vel
+	scene_root.add_child(bullet)
+	bullet.global_position = pos
 
-	# 2. Bắn 1 đợt đạn xoáy tròn (12 viên tỏa xoáy 360 độ quanh thân Boss)
-	var scene_root: Node = get_tree().current_scene
-	if scene_root == null:
-		scene_root = get_parent()
+func _shoot_spiral_and_dense_fan_burst() -> void:
+	_shoot_fan_bullets(8, 0.0)
+	var scene_root: Node = get_tree().current_scene if get_tree().current_scene != null else get_parent()
 	var center_origin := global_position + Vector2(0.0, -75.0)
-	var spiral_count := 12
-	for i in range(spiral_count):
-		var ang := float(i) * (TAU / float(spiral_count)) + 0.25
+	for i in range(12):
+		var ang := float(i) * (TAU / 12.0) + 0.25
 		var dir := Vector2(cos(ang), sin(ang))
-		var bullet := BossBullet.new()
-		bullet.z_index = 10
-		# Vận tốc xoáy nhẹ theo chiều kim đồng hồ
-		var tangent := Vector2(-dir.y, dir.x) * 0.22
-		bullet.velocity = (dir + tangent).normalized() * 275.0
-		scene_root.add_child(bullet)
-		bullet.global_position = center_origin + dir * 28.0
+		_spawn_bullet(scene_root, center_origin + dir * 28.0, (dir + Vector2(-dir.y, dir.x) * 0.22).normalized() * 275.0)
 
 func _shoot_fan_bullets(count: int, angle_offset: float) -> void:
 	var target_dir := Vector2(facing, 0.2).normalized()
-	var players := get_tree().get_nodes_in_group("player")
-	if players.size() > 0 and is_instance_valid(players[0]):
-		var p_node := players[0] as Node2D
+	var p_node := get_tree().get_first_node_in_group("player") as Node2D
+	if is_instance_valid(p_node):
 		target_dir = ((p_node.global_position + Vector2(0.0, 20.0)) - (global_position + Vector2(0.0, -70.0))).normalized()
-
 	var base_angle := target_dir.angle() + angle_offset
 	var spread := 0.72 if count >= 8 else 0.65
 	var spawn_origin := global_position + Vector2(facing * 30.0, -70.0)
-	var scene_root: Node = get_tree().current_scene
-	if scene_root == null:
-		scene_root = get_parent()
-
+	var scene_root: Node = get_tree().current_scene if get_tree().current_scene != null else get_parent()
 	for i in range(count):
 		var frac := float(i) / float(maxi(1, count - 1)) - 0.5
-		# Giai đoạn 3 (Bendgate): đạn lệch ngẫu nhiên ±10°
 		var jitter := randf_range(-deg_to_rad(10.0), deg_to_rad(10.0)) if current_phase == Phase.PHASE3_BENDGATE else 0.0
-		var angle := base_angle + frac * spread + jitter
-		var dir := Vector2(cos(angle), sin(angle))
-
-		var bullet := BossBullet.new()
-		bullet.z_index = 10
-		bullet.velocity = dir * 320.0
-		scene_root.add_child(bullet)
-		bullet.global_position = spawn_origin + dir * 25.0
+		var dir := Vector2.from_angle(base_angle + frac * spread + jitter)
+		_spawn_bullet(scene_root, spawn_origin + dir * 25.0, dir * 320.0)
 
 func take_hit(damage: float, _hit_dir: Vector2) -> void:
 	if current_phase == Phase.DEAD or current_phase == Phase.INTRO:
@@ -589,46 +576,11 @@ func die() -> void:
 
 	var p := get_parent()
 	if p != null:
-		# 1. Rương báu của kẻ canh giữ rơi từ thân Boss gục ngã xuống đất kèm hiệu ứng lóe sáng
-		var chest_drop := p.get_node_or_null("WardenChest_R09") as Node2D
 		var drop_x := global_position.x - 85.0 * facing
-		var chest_start := global_position + Vector2(0.0, -70.0)
-		if chest_drop != null:
-			if chest_drop.has_method("reveal_drop_with_flash"):
-				chest_drop.call("reveal_drop_with_flash", Vector2(drop_x, chest_start.y), floor_y, Color(1.0, 0.85, 0.25))
-			elif chest_drop.has_method("reveal_from_hold"):
-				chest_drop.global_position = Vector2(drop_x, floor_y)
-				chest_drop.call("reveal_from_hold")
-			else:
-				chest_drop.global_position = Vector2(drop_x, floor_y)
-				chest_drop.visible = true
-		else:
-			chest_drop = DanangItemsScene.instantiate()
-			chest_drop.name = "WardenChest_R09"
-			chest_drop.item_type = 12 # WARDEN_CHEST
-			p.call_deferred("add_child", chest_drop)
-			chest_drop.set_deferred("global_position", Vector2(drop_x, floor_y))
-
-		# 2. Mảnh ghép ký ức S4 rơi lóe sáng rực rỡ ở gần khu vực Điểm Lưu cuối màn
-		var shard_s4_drop := p.get_node_or_null("MemoryShard_S4_R09") as Node2D
+		_reveal_or_spawn_drop(p, "WardenChest_R09", "has_warden_chest", 12, Vector2(drop_x, floor_y), Vector2(drop_x, global_position.y - 70.0), Color(1.0, 0.85, 0.25), true)
 		var cp_node := p.get_node_or_null("Checkpoint_R09_PostBoss_S4") as Node2D
-		var s4_global_x := (cp_node.global_position.x - 85.0) if cp_node != null else (global_position.x + 480.0)
-		var s4_start := Vector2(s4_global_x, floor_y - 120.0)
-		if shard_s4_drop != null:
-			if shard_s4_drop.has_method("reveal_drop_with_flash"):
-				shard_s4_drop.call("reveal_drop_with_flash", s4_start, floor_y, Color(0.35, 0.92, 1.0))
-			elif shard_s4_drop.has_method("reveal_from_hold"):
-				shard_s4_drop.global_position = Vector2(s4_global_x, floor_y)
-				shard_s4_drop.call("reveal_from_hold")
-			else:
-				shard_s4_drop.global_position = Vector2(s4_global_x, floor_y)
-				shard_s4_drop.visible = true
-		else:
-			shard_s4_drop = DanangItemsScene.instantiate()
-			shard_s4_drop.name = "MemoryShard_S4_R09"
-			shard_s4_drop.item_type = 11 # MEMORY_SHARD_S4
-			p.call_deferred("add_child", shard_s4_drop)
-			shard_s4_drop.set_deferred("global_position", Vector2(s4_global_x, floor_y))
+		var s4_x := (cp_node.global_position.x - 85.0) if cp_node != null else (global_position.x + 480.0)
+		_reveal_or_spawn_drop(p, "MemoryShard_S4_R09", "has_shard_s4", 11, Vector2(s4_x, floor_y), Vector2(s4_x, floor_y - 120.0), Color(0.35, 0.92, 1.0), true)
 
 	# Làm hiện điểm lưu cuối màn R09 sau khi hạ Boss
 	for cp in get_tree().get_nodes_in_group("checkpoints"):

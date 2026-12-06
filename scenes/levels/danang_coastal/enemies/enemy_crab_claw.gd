@@ -1,16 +1,12 @@
-extends CharacterBody2D
+extends "res://scenes/levels/danang_coastal/enemies/coastal_enemy_base.gd"
 class_name EnemyCrabClaw
 
-signal defeated
-
-@export var max_hp: float = 22.0
 @export var patrol_distance: float = 160.0
 @export var patrol_speed: float = 65.0
 @export var lunge_speed: float = 240.0
 @export var has_shield: bool = false
 @export var set_meta_on_defeat: String = ""
 
-var current_hp: float = 22.0
 var facing: float = 1.0
 var start_x: float = 0.0
 var state: int = 0 # 0=Patrol, 1=Lunge, 2=Stunned, 3=Dead
@@ -19,25 +15,17 @@ var lunge_timer: float = 0.0
 var lunge_cooldown: float = 0.0
 var _knockback_left: float = 0.0
 var _knockback_vel_x: float = 0.0
-var _player_ref: Node2D = null
 var _ray_query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.new()
-var _redraw_accum: float = 0.0
-
-@onready var hurtbox: Area2D = $Hurtbox
-@onready var hitbox: Area2D = $Hitbox
 
 func _ready() -> void:
 	var gm = get_node_or_null("/root/GameManager")
 	if gm and not set_meta_on_defeat.is_empty() and bool(gm.get_meta(set_meta_on_defeat, false)):
 		queue_free()
 		return
-	add_to_group("enemies")
-	current_hp = max_hp
+	_init_coastal_enemy()
 	start_x = global_position.x
 	_ray_query.collision_mask = 1
 	_ray_query.exclude = [get_rid()]
-	if hitbox:
-		hitbox.body_entered.connect(_on_hitbox_body_entered)
 
 func _physics_process(delta: float) -> void:
 	if state == 3: return # Dead
@@ -64,12 +52,10 @@ func _physics_process(delta: float) -> void:
 				facing = -facing
 				velocity.x = facing * patrol_speed
 
-			# Detect Sam in front within 180px (cached player ref)
-			if not is_instance_valid(_player_ref):
-				_player_ref = get_tree().get_first_node_in_group("player") as Node2D
-			if is_instance_valid(_player_ref) and lunge_cooldown <= 0.0:
-				var dx := _player_ref.global_position.x - global_position.x
-				if signf(dx) == facing and absf(dx) < 180.0 and absf(_player_ref.global_position.y - global_position.y) < 50.0 and _has_ground_ahead(facing):
+			var p := _get_player()
+			if is_instance_valid(p) and lunge_cooldown <= 0.0:
+				var dx := p.global_position.x - global_position.x
+				if signf(dx) == facing and absf(dx) < 180.0 and absf(p.global_position.y - global_position.y) < 50.0 and _has_ground_ahead(facing):
 					state = 1
 					lunge_timer = 0.45
 					velocity.x = facing * lunge_speed
@@ -92,10 +78,7 @@ func _physics_process(delta: float) -> void:
 				state = 0
 
 	move_and_slide()
-	_redraw_accum += delta
-	if _redraw_accum >= 0.05:
-		_redraw_accum = 0.0
-		queue_redraw()
+	_tick_redraw(delta, 0.05)
 
 
 func _has_ground_ahead(check_facing: float) -> bool:
@@ -136,15 +119,11 @@ func apply_electric_stun(duration: float = 2.0) -> void:
 	tw.tween_property(self, "modulate", Color(0.3, 0.9, 1.8, 1.0), 0.1)
 	tw.tween_property(self, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.15)
 
-func take_hit(damage: float, hit_dir: Vector2) -> void:
-	if state == 3: return
-
+func take_hit(damage: float, hit_dir: Vector2 = Vector2.ZERO) -> void:
+	if state == 3:
+		return
 	current_hp -= damage
-	# Flash white
-	var tw = create_tween()
-	tw.tween_property(self, "modulate", Color(2.0, 2.0, 2.0, 1.0), 0.06)
-	tw.tween_property(self, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.1)
-
+	_flash_hit()
 	if current_hp <= 0.0:
 		die()
 		return
@@ -159,29 +138,14 @@ func take_damage(dmg: float) -> void:
 
 func die() -> void:
 	state = 3
-	if hurtbox:
-		hurtbox.set_deferred("monitorable", false)
-	if hitbox:
-		hitbox.set_deferred("monitoring", false)
-	defeated.emit()
 	var gm = get_node_or_null("/root/GameManager")
-	if gm:
-		if not set_meta_on_defeat.is_empty():
-			gm.set_meta(set_meta_on_defeat, true)
-
-	var tw = create_tween()
-	tw.tween_property(self, "scale", Vector2(1.3, 0.4), 0.15)
-	tw.parallel().tween_property(self, "modulate:a", 0.0, 0.2)
-	tw.tween_callback(queue_free)
+	if gm and not set_meta_on_defeat.is_empty():
+		gm.set_meta(set_meta_on_defeat, true)
+	_finish_die(Vector2(1.3, 0.4), 0.15, 0.2)
 
 func _on_hitbox_body_entered(body: Node2D) -> void:
-	if state == 3 or state == 2: return
-	if body.is_in_group("player"):
-		var dir = Vector2(facing, -0.4).normalized()
-		if body.has_method("take_hit"):
-			body.take_hit(1.0, dir)
-		elif body.has_method("take_damage"):
-			body.take_damage(1)
+	if state != 3 and state != 2:
+		_deal_player_contact(body, Vector2(facing, -0.4).normalized())
 
 func _draw() -> void:
 	if state == 3: return

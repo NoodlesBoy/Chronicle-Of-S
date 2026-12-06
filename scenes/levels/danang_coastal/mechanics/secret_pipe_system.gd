@@ -22,6 +22,7 @@ class_name SecretPipeSystem
 
 var _secret_revealed := false
 var _anim_t := 0.0
+var _redraw_accum := 0.0
 
 @onready var platform3_body: StaticBody2D = $Platform3
 @onready var drop_pipe_area: Area2D = $DropPipeArea
@@ -41,20 +42,22 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_anim_t += delta
-
 	if not Engine.is_editor_hint():
 		var gm := get_node_or_null("/root/GameManager")
 		if gm != null:
 			if bool(gm.get_meta("danang_secret_energy_core", false)) or bool(gm.get_meta("secret_crystal_viewed", false)):
 				if not bool(gm.get_meta("r10_secret_area_completed", false)):
 					gm.set_meta("r10_secret_area_completed", true)
-
 			var climb_done: bool = bool(gm.get_meta("r10_pillar3_climb_completed", false))
 			if climb_done != _secret_revealed:
 				_secret_revealed = climb_done
 				_update_visibility()
-
-	queue_redraw()
+				queue_redraw()
+	if _secret_revealed:
+		_redraw_accum += delta
+		if _redraw_accum >= 0.05:
+			_redraw_accum = 0.0
+			queue_redraw()
 
 func show_platform3() -> void:
 	_secret_revealed = true
@@ -65,34 +68,16 @@ func show_platform3() -> void:
 	queue_redraw()
 
 func _update_visibility() -> void:
-	# Bật / tắt hiển thị và va chạm của 2 bậc nhảy xuống SafeLedge_OuterDescend1 và 2
+	var targets: Array[Node] = [platform3_body, get_node_or_null("UpdraftCap")]
 	var parent := get_parent()
 	if parent != null:
-		var ledge1 := parent.get_node_or_null("SafeLedge_OuterDescend1")
-		if is_instance_valid(ledge1):
-			ledge1.visible = _secret_revealed
-			for col in ledge1.find_children("", "CollisionShape2D"):
+		targets.append(parent.get_node_or_null("SafeLedge_OuterDescend1"))
+		targets.append(parent.get_node_or_null("SafeLedge_OuterDescend2"))
+	for node in targets:
+		if is_instance_valid(node):
+			node.visible = _secret_revealed
+			for col in node.find_children("", "CollisionShape2D"):
 				col.set_deferred("disabled", not _secret_revealed)
-		var ledge2 := parent.get_node_or_null("SafeLedge_OuterDescend2")
-		if is_instance_valid(ledge2):
-			ledge2.visible = _secret_revealed
-			for col in ledge2.find_children("", "CollisionShape2D"):
-				col.set_deferred("disabled", not _secret_revealed)
-
-	# Bật / tắt Platform 3
-	if platform3_body:
-		platform3_body.visible = _secret_revealed
-		for col in platform3_body.find_children("", "CollisionShape2D"):
-			col.set_deferred("disabled", not _secret_revealed)
-
-	# Bật / tắt nắp chắn ống thổi (Sam không nhảy vào được từ trên)
-	var updraft_cap := get_node_or_null("UpdraftCap") as StaticBody2D
-	if updraft_cap:
-		updraft_cap.visible = _secret_revealed
-		for col in updraft_cap.find_children("", "CollisionShape2D"):
-			col.set_deferred("disabled", not _secret_revealed)
-
-	# Bật / tắt vùng kích hoạt ống rơi
 	if drop_pipe_area:
 		drop_pipe_area.monitoring = _secret_revealed
 

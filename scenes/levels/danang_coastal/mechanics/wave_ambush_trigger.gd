@@ -90,6 +90,11 @@ func _get_waves() -> Array:
 			]
 	return []
 
+static func _apply_props(node: Object, props: Dictionary) -> void:
+	for k in props:
+		if k in node:
+			node.set(k, props[k])
+
 func _spawn_next_wave() -> void:
 	_current_wave += 1
 	var waves := _get_waves()
@@ -125,37 +130,12 @@ func _spawn_next_wave() -> void:
 			enemy.global_position = target_global
 			if preset_id == "r08_ambush":
 				if spec["t"] == "fish":
-					if "max_hp" in enemy:
-						enemy.set("max_hp", 22.0)
-					if "current_hp" in enemy:
-						enemy.set("current_hp", 22.0)
-					if "rest_delay" in enemy:
-						enemy.set("rest_delay", 0.40)
-					if "timer" in enemy:
-						enemy.set("timer", 0.05 + float(fish_idx) * 0.16)
-					if "jump_force_y" in enemy:
-						enemy.set("jump_force_y", -460.0)
-					if "base_water_y" in enemy:
-						enemy.set("base_water_y", target_global.y)
+					_apply_props(enemy, {"max_hp": 22.0, "current_hp": 22.0, "rest_delay": 0.40, "timer": 0.05 + float(fish_idx) * 0.16, "jump_force_y": -460.0, "base_water_y": target_global.y})
 					fish_idx += 1
 				elif spec["t"] == "crab":
-					if "has_shield" in enemy:
-						enemy.set("has_shield", false)
-					if "max_hp" in enemy:
-						enemy.set("max_hp", 22.0)
-					if "current_hp" in enemy:
-						enemy.set("current_hp", 22.0)
-					if "patrol_distance" in enemy:
-						enemy.set("patrol_distance", 220.0)
-					if "start_x" in enemy:
-						enemy.set("start_x", target_global.x)
-					if "facing" in enemy:
-						enemy.set("facing", 1.0 if (spec["p"] as Vector2).x < 0 else -1.0)
-			if preset_id == "r06_ship":
-				if "has_shield" in enemy:
-					enemy.set("has_shield", false)
-				if "patrol_distance" in enemy:
-					enemy.set("patrol_distance", 95.0)
+					_apply_props(enemy, {"has_shield": false, "max_hp": 22.0, "current_hp": 22.0, "patrol_distance": 220.0, "start_x": target_global.x, "facing": 1.0 if (spec["p"] as Vector2).x < 0 else -1.0})
+			elif preset_id == "r06_ship":
+				_apply_props(enemy, {"has_shield": false, "patrol_distance": 95.0})
 			_active_enemies.append(enemy)
 			if enemy.has_signal("defeated"):
 				enemy.connect("defeated", _on_enemy_defeated.bind(enemy))

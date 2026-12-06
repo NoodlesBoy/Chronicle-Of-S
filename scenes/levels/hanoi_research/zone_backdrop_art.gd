@@ -36,19 +36,24 @@ func _draw() -> void:
 			_draw_new_concept_backdrop(tex, x0, y0, x1, y1, w, h)
 			return
 
-	match zone_type:
-		"R01":
-			_draw_r01_cryo_lab(x0, y0, x1, y1, w, h)
-		"R02":
-			_draw_r02_analysis_corridor(x0, y0, x1, y1, w, h)
-		"SECRET":
-			_draw_secret_memory_cavern(x0, y0, x1, y1, w, h)
-		"R03":
-			_draw_r03_data_center(x0, y0, x1, y1, w, h)
-		"R04":
-			_draw_r04_testing_hangar(x0, y0, x1, y1, w, h)
-		"R05":
-			_draw_r05_deployment_arena(x0, y0, x1, y1, w, h)
+	_draw_legacy_zone_fallback(x0, y0, x1, y1, w, h)
+
+const LEGACY_ZONE_PALETTES := {
+	"R01": [Color(0.03, 0.07, 0.15, 0.98), Color(0.06, 0.04, 0.16, 0.99), Color(0.16, 0.36, 0.56, 0.20), Color(0.48, 0.26, 0.88, 0.65)],
+	"R02": [Color(0.03, 0.10, 0.14, 0.98), Color(0.02, 0.05, 0.08, 0.99), Color(0.12, 0.45, 0.50, 0.22), Color(0.28, 0.95, 0.82, 0.75)],
+	"SECRET": [Color(0.09, 0.02, 0.16, 0.98), Color(0.03, 0.005, 0.08, 0.99), Color(0.45, 0.16, 0.68, 0.18), Color(0.75, 0.26, 0.96, 0.55)],
+	"R03": [Color(0.015, 0.06, 0.14, 0.98), Color(0.01, 0.03, 0.08, 0.99), Color(0.18, 0.72, 0.92, 0.20), Color(0.22, 0.92, 0.72, 0.75)],
+	"R04": [Color(0.04, 0.11, 0.12, 0.98), Color(0.07, 0.08, 0.05, 0.99), Color(0.22, 0.45, 0.38, 0.20), Color(1.0, 0.88, 0.28, 0.75)],
+	"R05": [Color(0.02, 0.05, 0.15, 0.98), Color(0.05, 0.12, 0.24, 0.99), Color(0.35, 0.82, 1.0, 0.22), Color(0.38, 0.92, 1.0, 0.85)],
+}
+
+func _draw_legacy_zone_fallback(x0: float, y0: float, x1: float, y1: float, w: float, h: float) -> void:
+	var pal: Array = LEGACY_ZONE_PALETTES.get(zone_type, LEGACY_ZONE_PALETTES["R01"])
+	_draw_gradient_box(x0, y0, x1, y1, pal[0], pal[1])
+	_draw_lab_wall_grid(x0, y0, x1, y1, 150.0, 130.0, pal[2])
+	draw_rect(Rect2(x0, y0 + 54.0, w, 22.0), Color(0.10, 0.20, 0.30, 0.92), true)
+	draw_line(Vector2(x0, y0 + 76.0), Vector2(x1, y0 + 76.0), pal[3], 2.5)
+	_draw_room_industrial_perimeter(x0, y0, x1, y1, w, h, zone_type)
 
 func _draw_gradient_box(x0: float, y0: float, x1: float, y1: float, top_col: Color, bot_col: Color) -> void:
 	var pts := PackedVector2Array([Vector2(x0, y0), Vector2(x1, y0), Vector2(x1, y1), Vector2(x0, y1)])
@@ -301,246 +306,3 @@ func _draw_lab_wall_grid(x0: float, y0: float, x1: float, y1: float, step_x: flo
 	while gy < y1 - 40.0:
 		draw_line(Vector2(x0 + 20.0, gy), Vector2(x1 - 20.0, gy), line_col, 1.5)
 		gy += step_y
-
-func _draw_r01_cryo_lab(x0: float, y0: float, x1: float, y1: float, w: float, h: float) -> void:
-	# Sterile Bio-Rebirth Laboratory Interior (Buồng Trùng Sinh)
-	_draw_gradient_box(x0, y0, x1, y1, Color(0.03, 0.07, 0.15, 0.98), Color(0.06, 0.04, 0.16, 0.99))
-	_draw_lab_wall_grid(x0, y0, x1, y1, 160.0, 140.0, Color(0.16, 0.36, 0.56, 0.20))
-
-	# Overhead surgical lighting duct & bio-conduit pipes
-	draw_rect(Rect2(x0, y0 + 58.0, w, 22.0), Color(0.12, 0.20, 0.32, 0.95), true)
-	draw_rect(Rect2(x0, y0 + 86.0, w, 10.0), Color(0.48, 0.26, 0.88, 0.65), true)
-
-	# Row of Bio-Cryo Pods & Vital Monitors across the Rebirth Chamber
-	var step: float = 310.0
-	var cx: float = x0 + 220.0
-	var pod_idx: int = 0
-	var font := ThemeDB.fallback_font
-	while cx < x1 - 160.0:
-		# Structural lab pillar behind pod
-		draw_rect(Rect2(cx - 58.0, y0 + 96.0, 116.0, h - 220.0), Color(0.07, 0.11, 0.20, 0.85), true)
-		# Cryo-pod glass cylinder
-		var is_wakeup_pod: bool = (pod_idx == 0)
-		var pod_top: float = y1 - 430.0
-		var pod_h: float = 230.0
-		var glass_col := Color(0.55, 0.24, 0.88, 0.42) if is_wakeup_pod else Color(0.18, 0.68, 0.95, 0.32)
-		var rim_col := Color(0.82, 0.45, 1.0, 0.88) if is_wakeup_pod else Color(0.32, 0.85, 1.0, 0.72)
-		draw_rect(Rect2(cx - 42.0, pod_top, 84.0, pod_h), glass_col, true)
-		draw_rect(Rect2(cx - 42.0, pod_top, 84.0, pod_h), rim_col, false, 2.5)
-		# Top & bottom metallic pod caps
-		draw_rect(Rect2(cx - 50.0, pod_top - 18.0, 100.0, 18.0), Color(0.16, 0.24, 0.38, 0.96), true)
-		draw_rect(Rect2(cx - 52.0, pod_top + pod_h, 104.0, 26.0), Color(0.16, 0.24, 0.38, 0.96), true)
-		# Bio-bubbles inside pod
-		for b in range(5):
-			var bx: float = cx - 22.0 + float((b * 19 + pod_idx * 7) % 44)
-			var by: float = pod_top + 35.0 + float((b * 43) % 160)
-			draw_circle(Vector2(bx, by), 4.0 + float(b % 3), Color(0.75, 0.95, 1.0, 0.45))
-
-		# Adjacent ECG / Bio-Monitor Console
-		var mon_x: float = cx + 62.0
-		draw_rect(Rect2(mon_x, pod_top + 60.0, 74.0, 52.0), Color(0.03, 0.14, 0.22, 0.92), true)
-		draw_rect(Rect2(mon_x, pod_top + 60.0, 74.0, 52.0), rim_col, false, 1.8)
-		var ecg := PackedVector2Array([
-			Vector2(mon_x + 6.0, pod_top + 88.0),
-			Vector2(mon_x + 22.0, pod_top + 88.0),
-			Vector2(mon_x + 28.0, pod_top + 68.0),
-			Vector2(mon_x + 36.0, pod_top + 102.0),
-			Vector2(mon_x + 44.0, pod_top + 80.0),
-			Vector2(mon_x + 68.0, pod_top + 88.0)
-		])
-		draw_polyline(ecg, Color(0.35, 1.0, 0.72, 0.9), 2.0)
-		if font != null:
-			var tag := "POD S-01 (SAM)" if is_wakeup_pod else ("CRYO-0%d" % (pod_idx + 1))
-			draw_string(font, Vector2(cx - 42.0, pod_top - 24.0), tag, HORIZONTAL_ALIGNMENT_CENTER, 84.0, 12, rim_col)
-		cx += step
-		pod_idx += 1
-
-func _draw_r02_analysis_corridor(x0: float, y0: float, x1: float, y1: float, w: float, _h: float) -> void:
-	# High-Tech Kinetic & Optical Analysis Corridor (Hành Lang Phân Tích)
-	_draw_gradient_box(x0, y0, x1, y1, Color(0.03, 0.10, 0.14, 0.98), Color(0.02, 0.05, 0.08, 0.99))
-	_draw_lab_wall_grid(x0, y0, x1, y1, 120.0, 120.0, Color(0.12, 0.45, 0.50, 0.22))
-
-	# Overhead laser-calibration gantry rail
-	draw_rect(Rect2(x0, y0 + 54.0, w, 20.0), Color(0.10, 0.24, 0.28, 0.95), true)
-	draw_line(Vector2(x0, y0 + 74.0), Vector2(x1, y0 + 74.0), Color(0.28, 0.95, 0.82, 0.75), 2.5)
-
-	# Large Laboratory Observation Windows & Multi-Monitor Telemetry Consoles
-	var px: float = x0 + 160.0
-	var win_idx: int = 0
-	var font := ThemeDB.fallback_font
-	while px < x1 - 260.0:
-		# Lab observation window / telemetry screen
-		draw_rect(Rect2(px, y0 + 150.0, 280.0, 150.0), Color(0.02, 0.16, 0.20, 0.90), true)
-		draw_rect(Rect2(px, y0 + 150.0, 280.0, 150.0), Color(0.25, 0.88, 0.78, 0.72), false, 3.0)
-		# Radar / target reticle on left side of screen
-		var r_center := Vector2(px + 65.0, y0 + 225.0)
-		draw_arc(r_center, 38.0, 0.0, TAU, 24, Color(0.25, 0.92, 0.80, 0.45), 1.6)
-		draw_arc(r_center, 20.0, 0.0, TAU, 18, Color(0.25, 0.92, 0.80, 0.45), 1.2)
-		draw_line(r_center + Vector2(-42.0, 0.0), r_center + Vector2(42.0, 0.0), Color(0.25, 0.92, 0.80, 0.35), 1.2)
-		draw_line(r_center + Vector2(0.0, -42.0), r_center + Vector2(0.0, 42.0), Color(0.25, 0.92, 0.80, 0.35), 1.2)
-		# Telemetry waveform on right side of screen
-		var wave_pts := PackedVector2Array()
-		for i in range(11):
-			var wx: float = px + 125.0 + float(i) * 14.0
-			var wy: float = y0 + 225.0 + sin(float(i) * 0.95 + float(win_idx) * 1.3) * 34.0
-			wave_pts.append(Vector2(wx, wy))
-		draw_polyline(wave_pts, Color(0.32, 1.0, 0.84, 0.90), 2.4)
-		if font != null:
-			draw_string(font, Vector2(px + 12.0, y0 + 172.0), "LAB ANALYZER #0%d · KINETIC SENSOR" % (win_idx + 1), HORIZONTAL_ALIGNMENT_LEFT, 260.0, 12, Color(0.55, 0.98, 0.88, 0.85))
-		px += 420.0
-		win_idx += 1
-
-	# Lower corridor caution stripe band
-	draw_rect(Rect2(x0, y1 - 220.0, w, 24.0), Color(0.14, 0.11, 0.04, 0.92), true)
-	var sx: float = x0 + 20.0
-	while sx < x1 - 40.0:
-		var stripe := PackedVector2Array([
-			Vector2(sx, y1 - 220.0),
-			Vector2(sx + 28.0, y1 - 220.0),
-			Vector2(sx + 14.0, y1 - 196.0),
-			Vector2(sx - 14.0, y1 - 196.0)
-		])
-		draw_colored_polygon(stripe, Color(0.92, 0.65, 0.12, 0.75))
-		sx += 56.0
-
-func _draw_secret_memory_cavern(x0: float, y0: float, x1: float, y1: float, _w: float, _h: float) -> void:
-	# Deep Underground Sub-Lab Broken Memory Vault (Phòng Ký Ức Vỡ — Khu Vực Ẩn)
-	_draw_gradient_box(x0, y0, x1, y1, Color(0.09, 0.02, 0.16, 0.98), Color(0.03, 0.005, 0.08, 0.99))
-	_draw_lab_wall_grid(x0, y0, x1, y1, 150.0, 130.0, Color(0.45, 0.16, 0.68, 0.18))
-
-	# Shattered Lab Memory Banks & Floating Purple Crystal Clusters (skip left-side decorations)
-	var cx: float = x0 + _w * 0.38
-	var idx: int = 0
-	var font := ThemeDB.fallback_font
-	while cx < x1 - 120.0:
-		# Broken containment memory tank in background
-		draw_rect(Rect2(cx - 48.0, y0 + 170.0, 96.0, 280.0), Color(0.14, 0.04, 0.24, 0.78), true)
-		draw_rect(Rect2(cx - 48.0, y0 + 170.0, 96.0, 280.0), Color(0.72, 0.25, 0.95, 0.48), false, 2.0)
-		if font != null and idx % 2 == 0:
-			draw_string(font, Vector2(cx - 46.0, y0 + 195.0), "MEM-VAULT 0%d" % (idx + 1), HORIZONTAL_ALIGNMENT_CENTER, 92.0, 11, Color(0.85, 0.48, 1.0, 0.75))
-		# Ceiling & floor crystal formations erupting through the lab vault
-		var ch: float = 95.0 + float((idx * 53) % 85)
-		var top_shard := PackedVector2Array([
-			Vector2(cx - 34.0, y0 + 40.0),
-			Vector2(cx + 34.0, y0 + 40.0),
-			Vector2(cx + 10.0, y0 + 40.0 + ch),
-			Vector2(cx - 16.0, y0 + 40.0 + ch * 0.82)
-		])
-		draw_colored_polygon(top_shard, Color(0.55, 0.18, 0.82, 0.46))
-		var bot_shard := PackedVector2Array([
-			Vector2(cx + 42.0, y1 - 80.0),
-			Vector2(cx + 108.0, y1 - 80.0),
-			Vector2(cx + 82.0, y1 - 80.0 - ch * 0.85),
-			Vector2(cx + 56.0, y1 - 80.0 - ch * 0.65)
-		])
-		draw_colored_polygon(bot_shard, Color(0.75, 0.26, 0.96, 0.40))
-		cx += 280.0
-		idx += 1
-
-	# Glowing neural-memory fracture conduits across the back wall
-	var crack := PackedVector2Array([
-		Vector2(x0 + 180.0, y0 + 320.0),
-		Vector2(x0 + 540.0, y0 + 430.0),
-		Vector2(x0 + 960.0, y0 + 310.0),
-		Vector2(x0 + 1420.0, y0 + 450.0),
-		Vector2(x0 + 1920.0, y0 + 340.0)
-	])
-	draw_polyline(crack, Color(0.92, 0.38, 1.0, 0.52), 4.0)
-	draw_polyline(crack, Color(0.45, 0.95, 1.0, 0.35), 1.8)
-
-func _draw_r03_data_center(x0: float, y0: float, x1: float, y1: float, w: float, h: float) -> void:
-	# High-Density Research Data Center (Trung Tâm Dữ Liệu — R03)
-	_draw_gradient_box(x0, y0, x1, y1, Color(0.015, 0.06, 0.14, 0.98), Color(0.01, 0.03, 0.08, 0.99))
-
-	# Overhead Fiber-Optic Cable Trays & Data Bus
-	draw_rect(Rect2(x0 + 40.0, y0 + 52.0, w - 80.0, 26.0), Color(0.08, 0.18, 0.28, 0.95), true)
-	draw_line(Vector2(x0 + 40.0, y0 + 65.0), Vector2(x1 - 40.0, y0 + 65.0), Color(0.22, 0.92, 0.72, 0.75), 3.0)
-
-	# Floor-to-Ceiling Server Racks with Blinking Status LEDs & Cooling Bays
-	var rx: float = x0 + 80.0
-	var rack_idx: int = 0
-	var font := ThemeDB.fallback_font
-	while rx < x1 - 140.0:
-		var is_htc_zone: bool = rx >= x1 - 880.0
-		var rack_col: Color = Color(0.18, 0.04, 0.07, 0.92) if is_htc_zone else Color(0.04, 0.11, 0.20, 0.92)
-		var border_col: Color = Color(0.95, 0.24, 0.32, 0.65) if is_htc_zone else Color(0.18, 0.72, 0.92, 0.58)
-		var rack_h: float = h - 160.0
-		draw_rect(Rect2(rx, y0 + 95.0, 145.0, rack_h), rack_col, true)
-		draw_rect(Rect2(rx, y0 + 95.0, 145.0, rack_h), border_col, false, 2.2)
-
-		if font != null:
-			var r_title := ("HTC-LAB %d" % (rack_idx + 1)) if is_htc_zone else ("SERVER RACK #0%d" % (rack_idx + 1))
-			draw_string(font, Vector2(rx + 8.0, y0 + 116.0), r_title, HORIZONTAL_ALIGNMENT_CENTER, 129.0, 11, border_col)
-
-		var ly: float = y0 + 135.0
-		var row: int = 0
-		while ly < y1 - 95.0:
-			# Server blade slot
-			draw_rect(Rect2(rx + 10.0, ly - 4.0, 125.0, 24.0), Color(0.02, 0.05, 0.10, 0.85), true)
-			var led_col: Color = Color(1.0, 0.25, 0.32, 0.90) if is_htc_zone else (Color(0.25, 0.98, 0.62, 0.90) if (rack_idx + row) % 3 == 0 else Color(0.25, 0.82, 1.0, 0.82))
-			draw_rect(Rect2(rx + 16.0, ly + 4.0, 38.0, 7.0), led_col, true)
-			draw_rect(Rect2(rx + 64.0, ly + 4.0, 46.0, 7.0), led_col * Color(1, 1, 1, 0.65), true)
-			draw_circle(Vector2(rx + 124.0, ly + 7.5), 3.2, Color(1.0, 0.85, 0.25, 0.9))
-			ly += 38.0
-			row += 1
-		rx += 205.0
-		rack_idx += 1
-
-func _draw_r04_testing_hangar(x0: float, y0: float, x1: float, y1: float, w: float, h: float) -> void:
-	# KCD Engineering & Mobility Testing Facility (Khu Thử Nghiệm — R04)
-	_draw_gradient_box(x0, y0, x1, y1, Color(0.04, 0.11, 0.12, 0.98), Color(0.07, 0.08, 0.05, 0.99))
-	_draw_lab_wall_grid(x0, y0, x1, y1, 160.0, 140.0, Color(0.22, 0.45, 0.38, 0.20))
-
-	# Structural testing gantry frames across the lab
-	var tx: float = x0 + 90.0
-	while tx < x1 - 180.0:
-		var frame_rect := Rect2(tx, y0 + 70.0, 180.0, h - 120.0)
-		draw_rect(frame_rect, Color(0.18, 0.36, 0.30, 0.42), false, 3.0)
-		draw_line(Vector2(tx, y0 + 70.0), Vector2(tx + 180.0, y1 - 50.0), Color(0.22, 0.45, 0.35, 0.25), 2.0)
-		draw_line(Vector2(tx + 180.0, y0 + 70.0), Vector2(tx, y1 - 50.0), Color(0.22, 0.45, 0.35, 0.25), 2.0)
-		tx += 260.0
-
-	# Vertical Double-Jump Calibration Ruler & Test Shaft in center
-	var mid_x: float = x0 + w * 0.56
-	var font := ThemeDB.fallback_font
-	for i in range(5):
-		var ry: float = y0 + 220.0 + float(i) * 155.0
-		draw_rect(Rect2(mid_x - 95.0, ry - 14.0, 190.0, 28.0), Color(0.85, 0.62, 0.14, 0.58), true)
-		draw_rect(Rect2(mid_x - 115.0, ry - 5.0, 230.0, 10.0), Color(1.0, 0.88, 0.28, 0.80), true)
-		if font != null:
-			draw_string(font, Vector2(mid_x - 90.0, ry + 5.0), "KCD JUMP CALIBRATION · TIER %d" % (5 - i), HORIZONTAL_ALIGNMENT_CENTER, 180.0, 11, Color(0.08, 0.08, 0.04, 0.95))
-
-func _draw_r05_deployment_arena(x0: float, y0: float, x1: float, y1: float, w: float, _h: float) -> void:
-	# Main Executive Deployment Hall & Presentation Arena (Sảnh Thoát / Sàn Triển Khai — R05)
-	_draw_gradient_box(x0, y0, x1, y1, Color(0.02, 0.05, 0.15, 0.98), Color(0.05, 0.12, 0.24, 0.99))
-
-	# Panoramic High-Tech Observation Windows overlooking Hanoi Skyline
-	var wx: float = x0 + 110.0
-	while wx < x1 - 240.0:
-		draw_rect(Rect2(wx, y0 + 90.0, 250.0, 540.0), Color(0.04, 0.14, 0.30, 0.62), true)
-		draw_rect(Rect2(wx, y0 + 90.0, 250.0, 540.0), Color(0.35, 0.82, 1.0, 0.48), false, 3.0)
-		wx += 330.0
-
-	# Giant Central "S" Holographic Presentation Wall (Màn Hình Lớn "S")
-	var scr_x: float = x0 + w * 0.48 - 340.0
-	var scr_y: float = y0 + 210.0
-	var scr_w: float = 680.0
-	var scr_h: float = 340.0
-	draw_rect(Rect2(scr_x - 12.0, scr_y - 12.0, scr_w + 24.0, scr_h + 24.0), Color(0.10, 0.22, 0.38, 0.96), true)
-	draw_rect(Rect2(scr_x, scr_y, scr_w, scr_h), Color(0.02, 0.26, 0.58, 0.95), true)
-	draw_rect(Rect2(scr_x, scr_y, scr_w, scr_h), Color(0.38, 0.92, 1.0, 0.92), false, 4.0)
-	var font := ThemeDB.fallback_font
-	if font != null:
-		draw_string(font, Vector2(scr_x, scr_y + 215.0), "S", HORIZONTAL_ALIGNMENT_CENTER, scr_w, 160, Color(0.65, 0.98, 1.0, 0.96))
-		draw_string(font, Vector2(scr_x, scr_y + 295.0), Loc.t("CHRONICLES OF S — DEPLOYMENT HALL (SÀN TRIỂN KHAI)"), HORIZONTAL_ALIGNMENT_CENTER, scr_w, 16, Color(0.55, 0.92, 1.0, 0.88))
-
-	# Overhead Arena Spotlights
-	for i in range(5):
-		var lx: float = x0 + 240.0 + float(i) * (w - 480.0) / 4.0
-		var beam := PackedVector2Array([
-			Vector2(lx - 20.0, y0 + 40.0),
-			Vector2(lx + 20.0, y0 + 40.0),
-			Vector2(lx + 140.0, y1 - 80.0),
-			Vector2(lx - 140.0, y1 - 80.0)
-		])
-		draw_colored_polygon(beam, Color(0.32, 0.85, 1.0, 0.09))

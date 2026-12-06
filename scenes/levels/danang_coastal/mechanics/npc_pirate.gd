@@ -11,6 +11,7 @@ enum PirateMode { R06_MAST_REVEAL, R07_DECK_KEYGIVER }
 
 const DIALOGUE_BOX_SCRIPT = preload("res://scenes/actors/npc_kien/npc_dialogue_box.gd")
 const ART = preload("res://scenes/levels/danang_coastal/mechanics/danang_realistic_art.gd")
+const PIRATE_TEX: Texture2D = preload("res://assets/characters/pirate/pirate_captain.png")
 
 @export var mode: PirateMode = PirateMode.R06_MAST_REVEAL
 @export var linked_gate_path: NodePath
@@ -36,137 +37,13 @@ var _talk_turn_phase := 0.0
 var _talk_flipped_midturn := false
 var _base_facing_before_talk := -1.0
 var _idle_time := 0.0
-
-static var _cached_pirate_tex: Texture2D = null
+var _redraw_accum := 0.0
 
 @onready var interact_area: Area2D = $InteractArea
 @onready var prompt_label: Label = $PromptLabel
 
 static func get_pirate_texture() -> Texture2D:
-	if _cached_pirate_tex != null:
-		return _cached_pirate_tex
-	# Ưu tiên load ảnh thuyền trưởng hải tặc chuẩn mẫu từ người chơi
-	const CAPTAIN_PATH := "res://assets/characters/pirate/pirate_captain.png"
-	if ResourceLoader.exists(CAPTAIN_PATH):
-		var t := load(CAPTAIN_PATH) as Texture2D
-		if t != null:
-			_cached_pirate_tex = t
-			return _cached_pirate_tex
-	var abs_p := ProjectSettings.globalize_path(CAPTAIN_PATH)
-	if FileAccess.file_exists(abs_p):
-		var img_cap := Image.load_from_file(abs_p)
-		if img_cap != null and not img_cap.is_empty():
-			_cached_pirate_tex = ImageTexture.create_from_image(img_cap)
-			return _cached_pirate_tex
-
-	var img := Image.create(48, 64, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	var px := func(x: int, y: int, c: Color) -> void:
-		if x >= 0 and x < 48 and y >= 0 and y < 64:
-			img.set_pixel(x, y, c)
-	var rect := func(x0: int, y0: int, w: int, h: int, c: Color) -> void:
-		for yy in range(y0, y0 + h):
-			for xx in range(x0, x0 + w):
-				px.call(xx, yy, c)
-
-	var col_outline := Color(0.07, 0.06, 0.09)
-	var col_hat := Color(0.14, 0.12, 0.18)
-	var col_hat_hi := Color(0.26, 0.22, 0.30)
-	var col_gold := Color(0.92, 0.72, 0.22)
-	var col_bandana := Color(0.82, 0.15, 0.18)
-	var col_bandana_dk := Color(0.55, 0.08, 0.11)
-	var col_skin := Color(0.84, 0.65, 0.50)
-	var col_skin_sh := Color(0.68, 0.49, 0.36)
-	var col_beard := Color(0.18, 0.14, 0.13)
-	var col_coat := Color(0.13, 0.18, 0.27)
-	var col_coat_hi := Color(0.22, 0.29, 0.41)
-	var col_coat_dk := Color(0.08, 0.11, 0.18)
-	var col_vest := Color(0.32, 0.14, 0.16)
-	var col_boot := Color(0.15, 0.10, 0.08)
-	var col_boot_hi := Color(0.28, 0.19, 0.14)
-	var col_steel := Color(0.76, 0.84, 0.92)
-	var col_steel_hi := Color(0.95, 0.98, 1.0)
-	var col_skull := Color(0.90, 0.90, 0.84)
-
-	# Feather plume & tricorn pirate hat (facing right)
-	rect.call(14, 2, 5, 4, col_bandana)
-	rect.call(12, 5, 4, 4, col_bandana_dk)
-	rect.call(16, 4, 15, 3, col_hat)
-	rect.call(13, 7, 21, 5, col_hat)
-	rect.call(10, 10, 27, 4, col_hat_hi)
-	rect.call(10, 13, 27, 2, col_gold)
-	# Hat skull emblem
-	rect.call(22, 7, 4, 4, col_skull)
-	px.call(23, 9, col_outline)
-	px.call(25, 9, col_outline)
-
-	# Red bandana & flowing tails behind head
-	rect.call(15, 14, 17, 3, col_bandana)
-	rect.call(9, 16, 6, 3, col_bandana)
-	rect.call(6, 18, 5, 3, col_bandana_dk)
-	rect.call(4, 20, 4, 2, col_bandana_dk)
-
-	# Head, scar, eye-patch & beard
-	rect.call(17, 16, 13, 10, col_skin)
-	rect.call(17, 17, 2, 8, col_skin_sh)
-	# Diagonal eye-patch strap & patch
-	for i in range(9):
-		px.call(17 + i, 17 + i / 3, col_outline)
-	rect.call(24, 18, 4, 4, col_outline)
-	px.call(21, 19, col_outline) # left menacing eye
-	px.call(22, 19, Color(0.95, 0.95, 0.95))
-	# Mustache & beard
-	rect.call(17, 23, 13, 5, col_beard)
-	rect.call(19, 27, 9, 3, col_beard)
-	px.call(23, 24, Color(0.75, 0.45, 0.42))
-
-	# Coat collar, shoulders & billowing long captain coat
-	rect.call(12, 26, 23, 4, col_coat_hi)
-	rect.call(11, 27, 4, 3, col_gold) # brass pauldron trim L
-	rect.call(32, 27, 4, 3, col_gold) # brass pauldron trim R
-	rect.call(14, 29, 19, 15, col_coat)
-	rect.call(19, 29, 9, 14, col_vest) # crimson waistcoat center
-	# Gold coat buttons
-	px.call(20, 31, col_gold)
-	px.call(20, 35, col_gold)
-	px.call(27, 31, col_gold)
-	px.call(27, 35, col_gold)
-	# Crimson sash & heavy gold belt buckle
-	rect.call(14, 41, 19, 3, col_bandana)
-	rect.call(14, 42, 19, 2, col_outline)
-	rect.call(21, 41, 5, 4, col_gold)
-	px.call(23, 42, col_outline)
-	# Lower billowing coat tails
-	rect.call(10, 44, 10, 11, col_coat_dk)
-	rect.call(11, 44, 7, 10, col_coat)
-	rect.call(26, 44, 9, 10, col_coat_dk)
-	rect.call(18, 44, 8, 9, col_coat)
-
-	# Left arm behind + Right arm holding raised curved cutlass
-	rect.call(10, 30, 4, 10, col_coat_hi)
-	rect.call(10, 39, 4, 3, col_skin)
-	rect.call(33, 30, 5, 9, col_coat_hi)
-	rect.call(36, 36, 4, 4, col_skin)
-	# Cutlass guard & curved blade
-	rect.call(37, 33, 3, 5, col_gold)
-	for i in range(14):
-		var bx := 38 + (i / 3)
-		var by := 33 - i
-		rect.call(bx, by, 2, 2, col_steel)
-		px.call(bx + 1, by, col_steel_hi)
-
-	# Legs & cuffed pirate boots
-	rect.call(16, 48, 5, 8, col_coat_dk)
-	rect.call(25, 48, 5, 8, col_coat_dk)
-	rect.call(15, 53, 6, 9, col_boot)
-	rect.call(15, 53, 6, 2, col_boot_hi)
-	rect.call(15, 60, 8, 3, col_boot)
-	rect.call(25, 53, 6, 9, col_boot)
-	rect.call(25, 53, 6, 2, col_boot_hi)
-	rect.call(25, 60, 8, 3, col_boot)
-
-	_cached_pirate_tex = ImageTexture.create_from_image(img)
-	return _cached_pirate_tex
+	return PIRATE_TEX
 
 func _ensure_sprite() -> void:
 	if _sprite == null or not is_instance_valid(_sprite):
@@ -397,8 +274,14 @@ func _process(delta: float) -> void:
 	elif not _talking and mode == PirateMode.R07_DECK_KEYGIVER and is_instance_valid(_player_near):
 		_facing = 1.0 if (_player_near.global_position.x > global_position.x) else -1.0
 	if _revealed and visible:
-		_ensure_sprite()
-		queue_redraw()
+		_redraw_accum += delta
+		if _fleeing or _mast_offset_y != 0.0 or _redraw_accum >= 0.05:
+			_redraw_accum = 0.0
+			_ensure_sprite()
+			if _mast_offset_y != 0.0:
+				queue_redraw()
+	elif _fled:
+		set_process(false)
 
 func _on_body_entered(body: Node2D) -> void:
 	if not visible or not _revealed or not body.is_in_group("player"):

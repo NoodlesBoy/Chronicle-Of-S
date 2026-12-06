@@ -61,7 +61,6 @@ func _ready() -> void:
 	_ensure_r02_scene_adjustments()
 	_ensure_r03_scene_adjustments()
 	_sync_kcc_dialogue_from_room()
-	_spawn_r01_real_cryopod_prop()
 	_spawn_lab_shortcut_pipe()
 	_spawn_r03_hidden_zone()
 	_spawn_secret_zone_reveal()
@@ -171,71 +170,29 @@ func _spawn_world_far_backdrop() -> void:
 	if is_r01_start_room or room_id == "Hanoi_R01" or camera_bounds.size.y < 2000.0:
 		return
 
-	# TỔNG THỂ MAP 1: camera_bounds = Rect2(-1600, -2200, 7400, 3800)
-	# Trục X: -1600 .. 5800 (Tâm X = 2100.0, Chiều rộng cần phủ >= 7400)
-	# Trục Y: -2200 .. 1600 (Tổng chiều cao = 3800)
-	# Dàn trải 3 tầng theo chiều dọc (Top -> Mid -> Bottom) bao trọn toàn bộ bản đồ không một kẽ hở:
-	var sx: float = 8.15 # 1024 * 8.15 = 8345.6 (phủ trọn từ x = -2072 đến +6272)
-
-	# TẦNG 1 (TRÊN CÙNG / TOP SKY TIER): Bầu trời xanh, Hành tinh, Mây trắng & Núi thác viễn cảnh (Phủ R05 & R04 trên cao)
-	# Y: -2300 .. -530 (Tâm Y = -1420.0)
-	var par_far := Parallax2D.new()
-	par_far.name = "GlobalBackdrop_FarSky"
-	par_far.scroll_scale = Vector2(0.06, 0.04)
-	par_far.z_index = -36
-	var tex_far := NEW_BG_TEXTURES.get_zone_texture("GLOBAL_FAR")
-	if tex_far != null:
-		var spr_far := Sprite2D.new()
-		spr_far.name = "FarSkySprite"
-		spr_far.texture = tex_far
-		var sy_far: float = 9.2 # 193 * 9.2 = 1775.6
-		spr_far.scale = Vector2(sx, sy_far)
-		spr_far.position = Vector2(2100.0, -1420.0)
-		spr_far.modulate = Color(0.96, 0.98, 1.0, 0.92)
-		par_far.repeat_size = Vector2(tex_far.get_width() * sx, 0.0)
-		par_far.repeat_times = 3
-		par_far.add_child(spr_far)
-		add_child(par_far)
-
-	# TẦNG 2 (TRUNG CẢNH / MID TIER): Cầu cạn công nghiệp, Trụ tháp & Vách Research Institute R-01 (Phủ R03 & R04 giữa)
-	# Y: -920 .. +820 (Tâm Y = -50.0, Gối đầu lên Tầng 1 tới 390px!)
-	var par_mid := Parallax2D.new()
-	par_mid.name = "GlobalBackdrop_MidInstitute"
-	par_mid.scroll_scale = Vector2(0.10, 0.06)
-	par_mid.z_index = -28
-	var tex_mid := NEW_BG_TEXTURES.get_zone_texture("GLOBAL_MID")
-	if tex_mid != null:
-		var spr_mid := Sprite2D.new()
-		spr_mid.name = "MidInstituteSprite"
-		spr_mid.texture = tex_mid
-		var sy_mid: float = 9.2 # 190 * 9.2 = 1748.0
-		spr_mid.scale = Vector2(sx, sy_mid)
-		spr_mid.position = Vector2(2100.0, -50.0)
-		spr_mid.modulate = Color(0.96, 0.98, 1.0, 0.95)
-		par_mid.repeat_size = Vector2(tex_mid.get_width() * sx, 0.0)
-		par_mid.repeat_times = 3
-		par_mid.add_child(spr_mid)
-		add_child(par_mid)
-
-	# TẦNG 3 (DƯỚI SÂU / BOTTOM DEEP TIER): Khí quyển sương lam, Tia sáng Volumetric God Rays (Phủ R01, R02 & Khu ẩn bí mật)
-	# Y: +230 .. +1930 (Tâm Y = +1080.0, Gối đầu lên Tầng 2 tới 590px!)
-	var par_near := Parallax2D.new()
-	par_near.name = "GlobalBackdrop_NearRays"
-	par_near.scroll_scale = Vector2(0.13, 0.08)
-	par_near.z_index = -20
-	var tex_near := NEW_BG_TEXTURES.get_zone_texture("GLOBAL_NEAR")
-	if tex_near != null:
-		var spr_near := Sprite2D.new()
-		spr_near.name = "NearRaysSprite"
-		spr_near.texture = tex_near
-		var sy_near: float = 9.5 # 179 * 9.5 = 1700.5
-		spr_near.scale = Vector2(sx, sy_near)
-		spr_near.position = Vector2(2100.0, 1080.0)
-		spr_near.modulate = Color(0.85, 0.95, 1.0, 0.82)
-		par_near.repeat_size = Vector2(tex_near.get_width() * sx, 0.0)
-		par_near.repeat_times = 3
-		par_near.add_child(spr_near)
-		add_child(par_near)
+	var sx := 8.15
+	for tier in [
+		["GlobalBackdrop_FarSky", "FarSkySprite", "GLOBAL_FAR", Vector2(0.06, 0.04), -36, 9.2, -1420.0, Color(0.96, 0.98, 1.0, 0.92)],
+		["GlobalBackdrop_MidInstitute", "MidInstituteSprite", "GLOBAL_MID", Vector2(0.10, 0.06), -28, 9.2, -50.0, Color(0.96, 0.98, 1.0, 0.95)],
+		["GlobalBackdrop_NearRays", "NearRaysSprite", "GLOBAL_NEAR", Vector2(0.13, 0.08), -20, 9.5, 1080.0, Color(0.85, 0.95, 1.0, 0.82)],
+	]:
+		var tex: Texture2D = NEW_BG_TEXTURES.get_zone_texture(tier[2])
+		if tex == null:
+			continue
+		var par := Parallax2D.new()
+		par.name = tier[0]
+		par.scroll_scale = tier[3]
+		par.z_index = tier[4]
+		par.repeat_size = Vector2(tex.get_width() * sx, 0.0)
+		par.repeat_times = 3
+		var spr := Sprite2D.new()
+		spr.name = tier[1]
+		spr.texture = tex
+		spr.scale = Vector2(sx, tier[5])
+		spr.position = Vector2(2100.0, tier[6])
+		spr.modulate = tier[7]
+		par.add_child(spr)
+		add_child(par)
 
 func _spawn_lab_shortcut_pipe() -> void:
 	if has_node("R04_To_R01_BioLabPipe"):
@@ -328,19 +285,6 @@ func _unhandled_input(event: InputEvent) -> void:
 					gm.emit_signal("notice", "🖼️ ĐANG DÙNG: BỘ BACKGROUND MỚI (R01–R05) · Bấm [F9] để chuyển về Bộ Cũ")
 				else:
 					gm.emit_signal("notice", "🖼️ ĐANG DÙNG: BỘ BACKGROUND CŨ (R01–R05) · Bấm [F9] để chuyển sang Bộ Mới")
-
-func _spawn_r01_real_cryopod_prop() -> void:
-	var r01 := get_node_or_null("Khu_R01_BuongTrungSinh")
-	if r01 == null or r01.has_node("RealCryoPodSprite"):
-		return
-	if ResourceLoader.exists("res://assets/ảnh mẫu/trang tri.png"):
-		var spr := Sprite2D.new()
-		spr.name = "RealCryoPodSprite"
-		spr.texture = load("res://assets/ảnh mẫu/trang tri.png") as Texture2D
-		spr.position = Vector2(3760.0, 998.0)
-		spr.scale = Vector2(0.42, 0.42)
-		spr.z_index = -3
-		r01.add_child(spr)
 
 func _update_s1_aura_shader() -> void:
 	if not is_inside_tree() or not is_instance_valid(_bw_mat) or not is_instance_valid(_bw_layer):

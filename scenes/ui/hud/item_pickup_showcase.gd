@@ -687,6 +687,14 @@ class ShowcaseItemCanvas extends Node2D:
 				draw_colored_polygon(right_f, Color(0.78, 0.32, 1.0, 0.98))
 				draw_colored_polygon(core_f, Color(0.55, 0.96, 1.0, 0.96))
 				draw_circle(Vector2(0, -2), 5.0, Color.WHITE)
+			"core":
+				draw_circle(Vector2.ZERO, 22.0, Color(1.0, 0.85, 0.22))
+				draw_circle(Vector2.ZERO, 13.0, Color(0.45, 0.98, 1.0))
+				draw_circle(Vector2.ZERO, 6.0, Color.WHITE)
+			"energy":
+				draw_rect(Rect2(-18, -22, 36, 44), Color(0.10, 0.24, 0.20), true)
+				draw_rect(Rect2(-18, -22, 36, 44), Color(0.32, 1.0, 0.62), false, 2.2)
+				draw_colored_polygon(PackedVector2Array([Vector2(3, -14), Vector2(-7, 2), Vector2(0, 2), Vector2(-4, 15), Vector2(8, -2), Vector2(1, -2)]), Color(0.45, 1.0, 0.65))
 			"gold_chest":
 				draw_rect(Rect2(-24.0, -16.0, 48.0, 32.0), Color(0.16, 0.22, 0.34, 0.98), true)
 				draw_rect(Rect2(-24.0, -16.0, 48.0, 32.0), Color(1.0, 0.85, 0.25, 1.0), false, 2.8)

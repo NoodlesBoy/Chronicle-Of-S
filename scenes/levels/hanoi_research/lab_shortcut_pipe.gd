@@ -29,6 +29,22 @@ var _status_label: Label
 var _is_r01_only: bool = false
 var _is_r04_only: bool = false
 var _exhaust_mist: GPUParticles2D = null
+var _redraw_accum: float = 0.0
+var _player_ref: CharacterBody2D = null
+
+func _add_wall(wname: String, wsize: Vector2, wpos: Vector2) -> StaticBody2D:
+	var body := StaticBody2D.new()
+	body.name = wname
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = wsize
+	shape.shape = rect
+	body.position = wpos
+	body.add_child(shape)
+	add_child(body)
+	return body
 
 func _ready() -> void:
 	z_index = 8
@@ -49,60 +65,14 @@ func _build_pipe_collisions() -> void:
 	var pipe_bot: float = -700.0 if _is_r04_only else PIPE_BOTTOM_Y
 	var pipe_h: float = pipe_bot - pipe_top
 
-	# 1. Vách chắn kín hoàn toàn phía bên phải R03 (sau lưng Boss HTC One M7) từ y = -820 xuống y = +400 (chỉ khi có R03/R04)
 	if not _is_r01_only:
-		var r03_seal := StaticBody2D.new()
-		r03_seal.name = "R03_RightBulkheadSeal"
-		r03_seal.collision_layer = 1
-		r03_seal.collision_mask = 0
-		var r03_shape := CollisionShape2D.new()
-		var r03_rect := RectangleShape2D.new()
-		r03_rect.size = Vector2(80.0, 1220.0)
-		r03_shape.shape = r03_rect
-		r03_seal.position = Vector2(3560.0, -210.0)
-		r03_seal.add_child(r03_shape)
-		add_child(r03_seal)
-
-	# 2. Thành ống bên TRÁI
-	var left_wall := StaticBody2D.new()
-	left_wall.name = "PipeLeftWall"
-	left_wall.collision_layer = 1
-	left_wall.collision_mask = 0
-	var left_shape := CollisionShape2D.new()
-	var left_rect := RectangleShape2D.new()
-	left_rect.size = Vector2(PIPE_WALL_THICK, pipe_h)
-	left_shape.shape = left_rect
-	left_wall.position = Vector2(PIPE_CENTER_X - PIPE_INNER_HALF_W - PIPE_WALL_THICK * 0.5, (pipe_top + pipe_bot) * 0.5)
-	left_wall.add_child(left_shape)
-	add_child(left_wall)
-
-	# 3. Thành ống bên PHẢI
-	var right_wall := StaticBody2D.new()
-	right_wall.name = "PipeRightWall"
-	right_wall.collision_layer = 1
-	right_wall.collision_mask = 0
-	var right_shape := CollisionShape2D.new()
-	var right_rect := RectangleShape2D.new()
+		_add_wall("R03_RightBulkheadSeal", Vector2(80.0, 1220.0), Vector2(3560.0, -210.0))
+	_add_wall("PipeLeftWall", Vector2(PIPE_WALL_THICK, pipe_h), Vector2(PIPE_CENTER_X - PIPE_INNER_HALF_W - PIPE_WALL_THICK * 0.5, (pipe_top + pipe_bot) * 0.5))
 	var extra_top: float = 240.0 if not _is_r01_only else 0.0
-	right_rect.size = Vector2(PIPE_WALL_THICK, pipe_h + extra_top)
-	right_shape.shape = right_rect
-	right_wall.position = Vector2(PIPE_CENTER_X + PIPE_INNER_HALF_W + PIPE_WALL_THICK * 0.5, (pipe_top - extra_top + pipe_bot) * 0.5)
-	right_wall.add_child(right_shape)
-	add_child(right_wall)
-
-	# 4. Nắp Hầm Khí Áp (chỉ trên miệng ống ở R04)
+	_add_wall("PipeRightWall", Vector2(PIPE_WALL_THICK, pipe_h + extra_top), Vector2(PIPE_CENTER_X + PIPE_INNER_HALF_W + PIPE_WALL_THICK * 0.5, (pipe_top - extra_top + pipe_bot) * 0.5))
 	if not _is_r01_only:
-		_hatch_body = StaticBody2D.new()
-		_hatch_body.name = "DoubleJumpPipeHatch"
-		_hatch_body.collision_layer = 1
-		_hatch_body.collision_mask = 0
-		_hatch_shape = CollisionShape2D.new()
-		var hatch_rect := RectangleShape2D.new()
-		hatch_rect.size = Vector2((PIPE_INNER_HALF_W + PIPE_WALL_THICK) * 2.0, 32.0)
-		_hatch_shape.shape = hatch_rect
-		_hatch_body.position = Vector2(PIPE_CENTER_X, PIPE_TOP_Y + 16.0)
-		_hatch_body.add_child(_hatch_shape)
-		add_child(_hatch_body)
+		_hatch_body = _add_wall("DoubleJumpPipeHatch", Vector2((PIPE_INNER_HALF_W + PIPE_WALL_THICK) * 2.0, 32.0), Vector2(PIPE_CENTER_X, PIPE_TOP_Y + 16.0))
+		_hatch_shape = _hatch_body.get_child(0) as CollisionShape2D
 
 		# 5. Nhãn hướng dẫn trên miệng Đường Ống Thí Nghiệm
 		_status_label = Label.new()
@@ -145,8 +115,8 @@ func _update_hatch_label() -> void:
 
 func _process(dt: float) -> void:
 	_time += dt
-	queue_redraw()
 	if Engine.is_editor_hint():
+		queue_redraw()
 		return
 
 	var gm := get_node_or_null("/root/GameManager")
@@ -162,11 +132,18 @@ func _process(dt: float) -> void:
 		if gm != null and gm.has_method("play_sfx"):
 			gm.call("play_sfx", "gate_open", 0.02)
 
-	if _hatch_open:
+	var retracting := _hatch_open and _hatch_retraction < 1.0
+	if retracting:
 		_hatch_retraction = move_toward(_hatch_retraction, 1.0, dt * 3.6)
 
-	var player := get_tree().get_first_node_in_group("player") as CharacterBody2D
+	if not is_instance_valid(_player_ref):
+		_player_ref = get_tree().get_first_node_in_group("player") as CharacterBody2D
+	var player := _player_ref
 	if not is_instance_valid(player):
+		_redraw_accum += dt
+		if _redraw_accum >= 0.066:
+			_redraw_accum = 0.0
+			queue_redraw()
 		return
 
 	var p: Vector2 = player.global_position
@@ -204,6 +181,10 @@ func _process(dt: float) -> void:
 			var cam := get_tree().get_first_node_in_group("camera_rig")
 			if cam != null and cam.has_method("trigger_impulse"):
 				cam.call("trigger_impulse", 12.0, 0.24)
+	_redraw_accum += dt
+	if _sam_in_pipe or retracting or _redraw_accum >= 0.066:
+		_redraw_accum = 0.0
+		queue_redraw()
 
 func _draw() -> void:
 	# 1. Vẽ Vách Chắn Kín R03 (sau lưng HTC One M7 tại x = 3520..3600, y = -820..+400)

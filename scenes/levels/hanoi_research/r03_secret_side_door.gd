@@ -1,6 +1,7 @@
 @tool
 extends StaticBody2D
 
+const EVENT_VFX := preload("res://scenes/vfx/event_vfx.gd")
 const SURFACE_ART := preload("res://scenes/world/map_material_art.gd")
 
 ## Cửa Phụ Vào Khu Ẩn R03 (R03 Secret Zone Vault Door)
@@ -81,9 +82,8 @@ class LaserScanOverlay extends Node2D:
 
 var current_state: int = DoorState.HIDDEN
 var _time: float = 0.0
+var _redraw_accum: float = 0.0
 var _slide_offset: float = 0.0
-var _spark_timer: float = 0.0
-var _spark_points: Array[PackedVector2Array] = []
 var _col_shape: CollisionShape2D = null
 var _touch_trigger: Area2D = null
 var _cutscene_playing: bool = false
@@ -206,7 +206,7 @@ func _set_state(new_state: int, announce: bool) -> void:
 					gm.emit_signal("notice", "🔍 ĐÃ LƯU CHECKPOINT! Phía sau Trạm Lưu vừa xuất hiện CỬA PHỤ VÀO KHU ẨN (đang phong tỏa — hạ HTC One M7 để mở!)")
 
 	elif current_state == DoorState.OPENED:
-		if announce: load("res://scenes/vfx/event_vfx.gd").spawn(get_parent(),global_position,"door",size)
+		if announce: EVENT_VFX.spawn(get_parent(), global_position, "door", size)
 		if gm != null and announce:
 			if gm.has_method("play_sfx"):
 				gm.call("play_sfx", "gate_open", 0.04)
@@ -222,46 +222,36 @@ func _process(dt: float) -> void:
 	if Engine.is_editor_hint():
 		return
 
-	# Kiểm tra chuyển trạng thái
+	var sliding := false
 	if current_state == DoorState.HIDDEN:
 		if _is_checkpoint_saved():
 			_set_state(DoorState.LOCKED, true)
-
 	elif current_state == DoorState.LOCKED:
 		if _is_htc_defeated():
 			_set_state(DoorState.OPENED, true)
-
 	elif current_state == DoorState.OPENED:
-		# Cửa trượt nâng lên trên
 		var target_slide: float = size.y + 16.0
 		if _slide_offset < target_slide:
+			sliding = true
 			_slide_offset = move_toward(_slide_offset, target_slide, dt * 160.0)
 			if _slide_offset >= target_slide and is_instance_valid(_col_shape):
 				_col_shape.set_deferred("disabled", true)
+				set_process(false)
+		else:
+			set_process(false)
 
-	# Hiệu ứng màng chắn plasma & phóng hồ quang điện khi cửa đang khóa
 	if is_instance_valid(_shield_rect):
 		_shield_rect.visible = (current_state == DoorState.LOCKED)
-		_shield_rect.position = -size * 0.5 - Vector2(0.0, _slide_offset)
-		_shield_rect.size = size
-	if current_state == DoorState.LOCKED:
-		_spark_timer -= dt
-		if _spark_timer <= 0.0:
-			_spark_timer = randf_range(0.08, 0.16)
-			_regenerate_sparks()
-
-	queue_redraw()
-
-func _regenerate_sparks() -> void:
-	_spark_points.clear()
-	var half := size * 0.5
-	for _i in range(3):
-		var y_start := randf_range(-half.y + 10.0, half.y - 10.0)
-		var pts := PackedVector2Array()
-		pts.append(Vector2(-half.x + 3.0, y_start))
-		pts.append(Vector2(randf_range(-6.0, 6.0), y_start + randf_range(-15.0, 15.0)))
-		pts.append(Vector2(half.x - 3.0, y_start + randf_range(-10.0, 10.0)))
-		_spark_points.append(pts)
+		if _shield_rect.visible:
+			_shield_rect.position = -size * 0.5 - Vector2(0.0, _slide_offset)
+			_shield_rect.size = size
+	if sliding:
+		queue_redraw()
+	elif current_state == DoorState.LOCKED:
+		_redraw_accum += dt
+		if _redraw_accum >= 0.042:
+			_redraw_accum = 0.0
+			queue_redraw()
 
 func receive_hit(_damage: int = 1, _direction: Vector2 = Vector2.ZERO, _point: Vector2 = Vector2.ZERO) -> bool:
 	if current_state == DoorState.LOCKED:
@@ -277,7 +267,6 @@ func receive_hit(_damage: int = 1, _direction: Vector2 = Vector2.ZERO, _point: V
 			if _notice_cooldown <= 0.0 and gm.has_signal("notice"):
 				_notice_cooldown = 2.5
 				gm.emit_signal("notice", "🔒 Cửa đang thiếu Camera nhận diện — hãy sang phòng kho phía Đông lấy bộ dự phòng!")
-		_regenerate_sparks()
 		queue_redraw()
 		return true
 	return false
