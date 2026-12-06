@@ -224,7 +224,7 @@ func heal(amount: int) -> int:
 	var before_hp := hp
 	hp_points = minf(max_hp_points, hp_points + float(amount) * hp_per_heart)
 	_sync_hearts_from_points()
-	return maxi(1, hp - before_hp)
+	return maxi(0, hp - before_hp)
 
 func take_damage(amount: int, source_position: Vector2 = global_position, parryable: bool = true, feedback_kind: StringName = &"hit") -> void:
 	if is_god_mode():
@@ -435,14 +435,14 @@ func find_nearest_platform_position(fall_pos: Vector2) -> Vector2:
 	return best_pos
 
 func take_hazard_damage(amount: int = 1, feedback_kind: StringName = &"trap", source: Vector2 = Vector2.INF) -> void:
-	update_respawn_to_nearest_platform()
+	if is_dead:
+		return
 	if is_god_mode():
 		if hp_points < max_hp_points:
 			hp_points = max_hp_points
 			_sync_hearts_from_points()
 		return
-	if is_dead:
-		return
+	update_respawn_to_nearest_platform()
 	var impact_at := global_position
 	var airborne := not is_on_floor()
 	var dashing := dash_left > 0.0
@@ -472,6 +472,7 @@ func respawn(restore_hp: bool = true) -> void:
 	hurt_timer = 0.0
 	is_invincible = false
 	invincibility_timer = 0.0
+	menu_input_lock = 0.0
 	is_sprinting = false
 	combat_lunge_left = 0.0
 	if is_instance_valid(visuals):
@@ -595,6 +596,15 @@ func die(feedback_kind: StringName = &"hit", source: Vector2 = Vector2.INF) -> v
 	is_invincible = false
 	invincibility_timer = 0.0
 	hurt_timer = 0.0
+	menu_input_lock = 0.0
+	dash_left = 0.0
+	dash_elapsed = 0.0
+	pogo_left = 0.0
+	attack_recoil_left = 0.0
+	combat_lunge_left = 0.0
+	var_jump_timer = 0.0
+	jump_buffer = 0.0
+	dash_buffer = 0.0
 	if is_instance_valid(visuals):
 		visuals.modulate.a = 1.0
 	hp_points = 0.0

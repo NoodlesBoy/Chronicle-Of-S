@@ -7,7 +7,7 @@ const SHADOW_DEPTH := 92.0
 const SPIKE_GROUP := &"hanoi_spike_edges"
 const IMPACT_MIN_SPEED := 55.0
 
-var _shadow := Sprite2D.new()
+var _shadow: Sprite2D
 var _soft_texture := GradientTexture2D.new()
 var _ray := PhysicsRayQueryParameters2D.new()
 var _snap_hit := KinematicCollision2D.new()
@@ -15,6 +15,7 @@ var _body_shape: CollisionShape2D
 
 
 func _ready() -> void:
+	_shadow = Sprite2D.new()
 	var stops := Gradient.new()
 	stops.offsets = PackedFloat32Array([0.0, 0.28, 0.66, 1.0])
 	stops.colors = PackedColorArray([
@@ -62,10 +63,13 @@ func observe(actor: CharacterBody2D, landed: bool, landing_gain: float) -> void:
 
 
 func reset_shadow() -> void:
-	_shadow.hide()
+	if _shadow != null:
+		_shadow.hide()
 
 
 func _update_shadow(foot: Vector2, hit: Dictionary, floor_dot: float) -> void:
+	if _shadow == null:
+		return
 	if hit.is_empty() or hit.normal.dot(Vector2.UP) < floor_dot:
 		reset_shadow()
 		return

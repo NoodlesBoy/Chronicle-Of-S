@@ -42,12 +42,15 @@ func _ready() -> void:
 
 func _init_pool() -> void:
 	for i in range(IMPACT_POOL_SIZE):
-		_impact_pool.append(_create_pooled_impact())
+		var fx := _create_pooled_impact()
+		add_child(fx)
+		_impact_pool.append(fx)
 
 func _create_pooled_impact() -> MeshInstance2D:
 	var fx := MeshInstance2D.new()
 	fx.set_script(IMPACT)
 	fx.pooled = true
+	fx.ray_count = 0
 	fx.init_resources()
 	fx.visible = false
 	fx.set_process(false)

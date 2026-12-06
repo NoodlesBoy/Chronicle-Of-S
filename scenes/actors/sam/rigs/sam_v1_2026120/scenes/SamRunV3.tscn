@@ -8466,6 +8466,9 @@ rest = Transform2D(1, 0, 0, 1, 0, -410)
 [node name="IdleHead" type="Bone2D" parent="IdleRig/IdleSkeleton/IdleRoot/IdleTorso" unique_id=199900005]
 position = Vector2(0, -250)
 rest = Transform2D(1, 0, 0, 1, 0, -250)
+auto_calculate_length_and_angle = false
+length = 16.0
+bone_angle = -90.0
 
 [node name="IdleSwordMesh" type="Polygon2D" parent="IdleRig" unique_id=199900006]
 z_index = 15

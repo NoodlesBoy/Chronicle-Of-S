@@ -111,9 +111,12 @@ func award_gold(amount: int, _position: Vector2, _parent: Node = null, _popup: V
 	gold_changed.emit(gold)
 
 func add_qi(amount: float) -> void:
-	if amount <= 0.0:
+	if is_nan(amount) or amount <= 0.0:
 		return
-	qi_points = clampf(qi_points + amount, 0.0, float(MAX_ENERGY))
+	if is_inf(amount):
+		qi_points = float(MAX_ENERGY)
+	else:
+		qi_points = clampf(qi_points + amount, 0.0, float(MAX_ENERGY))
 	energy = clampi(int(floor(qi_points + 0.0001)), 0, MAX_ENERGY)
 	energy_changed.emit(energy, MAX_ENERGY)
 	qi_changed.emit(qi_points, MAX_ENERGY)
@@ -144,10 +147,15 @@ func activate_f_heal(player: Node) -> bool:
 		return false
 	if not is_instance_valid(player) or player.get("is_dead") == true:
 		return false
-	qi_points = 0.0
-	energy = 0
-	energy_changed.emit(energy, MAX_ENERGY)
-	qi_changed.emit(qi_points, MAX_ENERGY)
+	var cur_hp = player.get("hp")
+	var m_hp = player.get("max_hp")
+	if cur_hp != null and m_hp != null and int(cur_hp) >= int(m_hp):
+		return false
+	if not god_mode_enabled:
+		qi_points = 0.0
+		energy = 0
+		energy_changed.emit(energy, MAX_ENERGY)
+		qi_changed.emit(qi_points, MAX_ENERGY)
 	var healed := 1
 	if player.has_method("heal"):
 		healed = maxi(1, int(player.call("heal", 2)))
@@ -263,16 +271,16 @@ func reset_level_progress() -> void:
 	checkpoint_id = ""
 	checkpoint_cooldowns.clear()
 	defeated_bosses.clear()
-	if has_meta(&"r02_checkpoint_intro_shown"):
-		remove_meta(&"r02_checkpoint_intro_shown")
-	if has_meta(&"r03_entry_intro_shown"):
-		remove_meta(&"r03_entry_intro_shown")
-	if has_meta(&"m7_kcc_intro_shown"):
-		remove_meta(&"m7_kcc_intro_shown")
-	if has_meta(&"r01_awakening_done"):
-		remove_meta(&"r01_awakening_done")
-	if has_meta(&"s1_intro_shown"):
-		remove_meta(&"s1_intro_shown")
+	visited_rooms = {"Hanoi_R01": true}
+	trial_skill = ""
+	transition_playing = false
+	for meta_key in [
+		&"r02_checkpoint_intro_shown", &"r03_entry_intro_shown", &"m7_kcc_intro_shown",
+		&"r01_awakening_done", &"s1_intro_shown", &"s1_color_unlocked", &"hud_unlocked",
+		&"hanoi_r02_memory_chip_collected", &"has_s_beam", &"hanoi_r02_secret_banner_shown",
+	]:
+		if has_meta(meta_key):
+			remove_meta(meta_key)
 	upgrade_dialog_open = false
 	shop_dialog_open = false
 	in_skill_trial = false

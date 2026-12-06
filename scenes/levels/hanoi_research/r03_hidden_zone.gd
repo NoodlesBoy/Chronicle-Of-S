@@ -178,8 +178,7 @@ func _adopt_scene_terminals() -> void:
 	var t2 := parent.get_node_or_null("R03_DataTerminal_2") as Node2D
 	if t2 != null:
 		var keep_global := t2.global_position
-		t2.call_deferred("reparent", _chamber, true)
-		t2.set_deferred("global_position", keep_global)
+		call_deferred("_reparent_terminal_to_chamber", t2, keep_global)
 		t2.set("guard_paths", [] as Array[NodePath])
 	# Mảnh 3/3: nằm trên platform cao bên phải
 	var t3 := parent.get_node_or_null("R03_DataTerminal_3") as Node2D
@@ -189,6 +188,13 @@ func _adopt_scene_terminals() -> void:
 	var t1 := parent.get_node_or_null("R03_DataTerminal_1") as Node2D
 	if t1 != null:
 		t1.set("guard_paths", [] as Array[NodePath])
+
+func _reparent_terminal_to_chamber(t2: Node2D, keep_global: Vector2) -> void:
+	if not is_instance_valid(t2) or not is_instance_valid(_chamber):
+		return
+	t2.owner = null
+	t2.reparent(_chamber, true)
+	t2.global_position = keep_global
 
 func _set_group_active(g: Node2D, on: bool) -> void:
 	g.visible = on

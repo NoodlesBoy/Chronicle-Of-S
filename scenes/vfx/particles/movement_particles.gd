@@ -143,9 +143,20 @@ func _ready() -> void:
 
 func _init_dust_pool() -> void:
 	if _run_dust_pool.is_empty():
-		for i in 3: _run_dust_pool.append(FACTORY.run_dust())
+		for i in 3:
+			var rd := FACTORY.run_dust()
+			rd.emitting = false
+			rd.visible = false
+			add_child(rd)
+			_run_dust_pool.append(rd)
+	FACTORY.warmup_movement_resources()
+	BrushDust.warmup_shader()
 	for i in range(DUST_POOL_SIZE):
-		_dust_pool.append(_new_dust())
+		var db := _new_dust()
+		db.emitting = false
+		db.visible = false
+		add_child(db)
+		_dust_pool.append(db)
 
 func _new_dust() -> GPUParticles2D:
 	var dust := FACTORY.dust_burst()
@@ -182,6 +193,7 @@ func _spawn_pooled_dust(world_position: Vector2, strength: float = 1.0) -> void:
 		if fx.get_parent() != null:
 			fx.get_parent().remove_child(fx)
 		scene.add_child(fx)
+	fx.visible = true
 	fx.global_position = world_position
 	last_dust_position = world_position
 	fx.modulate.a = 0.25
@@ -335,6 +347,7 @@ func _spawn_run_dust(at: Vector2) -> void:
 	if fx.get_parent() != scene:
 		if fx.get_parent() != null: fx.get_parent().remove_child(fx)
 		scene.add_child(fx)
+	fx.visible = true
 	fx.global_position = at
 	fx.self_modulate = Color(style.dust_tint,minf(1.0, style.dust_tint.a*style.run_dust_gain*1.28))
 	fx.process_material.scale_min = 0.34*clampf(style.dust_size,0.5,1.6)

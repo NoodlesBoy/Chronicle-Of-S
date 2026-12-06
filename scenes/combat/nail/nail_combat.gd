@@ -1,6 +1,7 @@
 extends Node2D
 
 const VFX_STYLE := preload("res://assets/vfx/sam/hollow_knight_style.tres")
+const BOSS_FEEDBACK := preload("res://scenes/vfx/boss_feedback.gd")
 
 signal attack_started(direction: Vector2, alternate: bool)
 signal attack_finished
@@ -539,14 +540,14 @@ func query_hits() -> void:
 		var receiver: Node = result.collider
 		if not receiver.has_method("receive_hit"):
 			continue
-		var id: int = receiver.get_combat_id()
+		var id: int = receiver.get_combat_id() if receiver.has_method("get_combat_id") else receiver.get_instance_id()
 		if hit_ids.has(id):
 			continue
 		hit_ids[id] = true
-		var boss_contact: Dictionary = preload("res://scenes/vfx/boss_feedback.gd").capture_contact(receiver)
+		var boss_contact: Dictionary = BOSS_FEEDBACK.capture_contact(receiver)
 		if not receiver.receive_hit(dmg, direction, hitbox.global_position):
 			continue
-		preload("res://scenes/vfx/boss_feedback.gd").confirm_contact(boss_contact,receiver,direction,hitbox.global_position,current_state_name)
+		BOSS_FEEDBACK.confirm_contact(boss_contact, receiver, direction, hitbox.global_position, current_state_name)
 		if progression != null:
 			progression.add_qi(_get_current_qi_gain())
 		hit_confirmed.emit(receiver, direction)

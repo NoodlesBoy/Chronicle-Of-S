@@ -36,7 +36,7 @@ const TINT := preload("res://scenes/levels/htc_boss/scrap_tint.gdshader")
 const BASE_SCALE := 1.0
 const FOOT_OFFSET := Vector2(-270.0, -490.0)
 
-var _sprite := Sprite2D.new()
+var _sprite: Sprite2D
 var _material := ShaderMaterial.new()
 var _electric_charge := 0.0
 var _pulse := 0.0
@@ -73,8 +73,9 @@ func reset_death_shatter() -> void:
 	_shatter_flash = 0.0
 	_shatter_shards.clear()
 	_shatter_rings.clear()
-	_sprite.visible = true
-	_sprite.modulate.a = 1.0
+	if _sprite != null:
+		_sprite.visible = true
+		_sprite.modulate.a = 1.0
 
 
 func is_shatter_active() -> bool:
@@ -84,7 +85,8 @@ func is_shatter_active() -> bool:
 func _spawn_shatter_debris() -> void:
 	_shatter_exploded = true
 	_shatter_flash = 1.0
-	_sprite.visible = false
+	if _sprite != null:
+		_sprite.visible = false
 	var center := Vector2(0.0, -145.0)
 	_shatter_rings.append({"pos": center, "r": 24.0, "max_r": 290.0, "t": 0.0, "life": 0.42, "col": Color(1.0, 0.86, 0.55, 0.95), "w": 8.0})
 	_shatter_rings.append({"pos": center, "r": 12.0, "max_r": 210.0, "t": 0.0, "life": 0.30, "col": Color(0.75, 0.94, 1.0, 0.90), "w": 5.0})
@@ -138,6 +140,7 @@ func _spawn_shatter_debris() -> void:
 
 
 func _ready() -> void:
+	_sprite = Sprite2D.new()
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_sprite.centered = false
 	_sprite.offset = FOOT_OFFSET
@@ -292,14 +295,15 @@ func animate(move: int, stage: int, elapsed: float, duration: float, facing_left
 	_tilt = lerpf(_tilt, target_tilt, minf(1.0, dt * 14.0))
 	_bob = lerpf(_bob, target_bob, minf(1.0, dt * 16.0))
 
-	_sprite.texture = tex
-	_sprite.scale = Vector2(BASE_SCALE * _facing_sign * _squash.x, BASE_SCALE * _squash.y)
-	_sprite.rotation = _tilt
-	var shake_off := Vector2.ZERO
-	if _shatter_active and not _shatter_exploded:
-		shake_off = Vector2(sin(_shatter_time * 88.0) * 11.0, cos(_shatter_time * 71.0) * 5.0)
-	_sprite.position = Vector2(0.0, _bob) + shake_off
-	_sprite.modulate.a = 0.0 if _shatter_exploded else 1.0
+	if _sprite != null:
+		_sprite.texture = tex
+		_sprite.scale = Vector2(BASE_SCALE * _facing_sign * _squash.x, BASE_SCALE * _squash.y)
+		_sprite.rotation = _tilt
+		var shake_off := Vector2.ZERO
+		if _shatter_active and not _shatter_exploded:
+			shake_off = Vector2(sin(_shatter_time * 88.0) * 11.0, cos(_shatter_time * 71.0) * 5.0)
+		_sprite.position = Vector2(0.0, _bob) + shake_off
+		_sprite.modulate.a = 0.0 if _shatter_exploded else 1.0
 
 	_electric_charge = ratio if move == 1 and stage == 1 else 0.0
 	_pulse = elapsed
@@ -311,6 +315,8 @@ func animate(move: int, stage: int, elapsed: float, duration: float, facing_left
 
 
 func punch_hand() -> Vector2:
+	if _sprite == null:
+		return global_position
 	# Knuckle position in each painted wind-up pose. The sprite applies flip, tilt and squash.
 	var knuckle := Vector2(160.0, -68.0)
 	if _sprite.texture == SLAM[1]:
