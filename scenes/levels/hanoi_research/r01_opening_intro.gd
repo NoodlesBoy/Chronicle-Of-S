@@ -465,13 +465,14 @@ func _play_kcc_encounter() -> void:
 	GameManager.set_meta(INTRO_SHOWN, true)
 	if _player.has_method("set_opening_slow_walk_mode"):
 		_player.call("set_opening_slow_walk_mode", false)
+	_player.velocity = Vector2.ZERO
+	_player.facing = -1.0 if speaker.global_position.x < _player.global_position.x else 1.0
 	var vis := _player.get_node_or_null("Visuals")
 	if is_instance_valid(vis):
 		if vis.has_method("set_chamber_pose"):
 			vis.call("set_chamber_pose", -1, _player.facing)
 		if vis.has_method("set_pose"):
 			vis.call("set_pose", _player.facing, false)
-	_player.velocity.x = 0.0
 
 	_take_camera(_world.camera)
 	get_tree().paused = true

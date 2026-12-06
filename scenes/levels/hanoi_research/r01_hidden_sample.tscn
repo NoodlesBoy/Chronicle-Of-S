@@ -325,7 +325,8 @@ fill_texture = ExtResource("rnd_bulkhead")
 border_texture = ExtResource("rnd_trim")
 
 [node name="R01_ToolVault_Plat_W1" parent="Khu_R01_BuongTrungSinh" unique_id=2048593416 instance=ExtResource("3")]
-position = Vector2(-2150, 1000)
+position = Vector2(-2185, 1030)
+size = Vector2(170, 24)
 fill_color = Color(0.88, 0.93, 0.98, 1)
 edge_color = Color(0.24, 0.66, 0.88, 1)
 platform_texture = ExtResource("rnd_deck")
@@ -333,8 +334,8 @@ fill_texture = ExtResource("rnd_bulkhead")
 edge_texture = ExtResource("rnd_trim")
 
 [node name="R01_ToolVault_Plat_W2" parent="Khu_R01_BuongTrungSinh" unique_id=945537900 instance=ExtResource("3")]
-position = Vector2(-1780, 865)
-size = Vector2(150, 24)
+position = Vector2(-1885, 925)
+size = Vector2(170, 24)
 fill_color = Color(0.88, 0.93, 0.98, 1)
 edge_color = Color(0.24, 0.66, 0.88, 1)
 platform_texture = ExtResource("rnd_deck")
@@ -342,11 +343,11 @@ fill_texture = ExtResource("rnd_bulkhead")
 edge_texture = ExtResource("rnd_trim")
 
 [node name="R01_ToolVault_MovingMid" parent="Khu_R01_BuongTrungSinh" unique_id=1238893937 instance=ExtResource("36_mplat")]
-position = Vector2(-1340, 865)
-move_offset = Vector2(180, 0)
+position = Vector2(-1485, 915)
+move_offset = Vector2(200, 0)
 cycle_duration = 4.6
-platform_size = Vector2(150, 24)
-size = Vector2(150, 24)
+platform_size = Vector2(170, 24)
+size = Vector2(170, 24)
 fill_color = Color(0.86, 0.94, 0.98, 1)
 edge_color = Color(0.2, 0.68, 0.88, 1)
 platform_texture = ExtResource("rnd_deck")
@@ -354,8 +355,17 @@ fill_texture = ExtResource("rnd_bulkhead")
 edge_texture = ExtResource("rnd_trim")
 
 [node name="R01_ToolVault_Plat_E1" parent="Khu_R01_BuongTrungSinh" unique_id=1244180805 instance=ExtResource("3")]
-position = Vector2(-890, 740)
-size = Vector2(150, 24)
+position = Vector2(-1085, 820)
+size = Vector2(170, 24)
+fill_color = Color(0.88, 0.93, 0.98, 1)
+edge_color = Color(0.24, 0.66, 0.88, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
+
+[node name="R01_ToolVault_Plat_E1B" parent="Khu_R01_BuongTrungSinh" unique_id=1594823107 instance=ExtResource("3")]
+position = Vector2(-775, 725)
+size = Vector2(170, 24)
 fill_color = Color(0.88, 0.93, 0.98, 1)
 edge_color = Color(0.24, 0.66, 0.88, 1)
 platform_texture = ExtResource("rnd_deck")
@@ -363,7 +373,7 @@ fill_texture = ExtResource("rnd_bulkhead")
 edge_texture = ExtResource("rnd_trim")
 
 [node name="R01_ToolVault_Plat_E2" parent="Khu_R01_BuongTrungSinh" unique_id=676588322 instance=ExtResource("3")]
-position = Vector2(-520, 610)
+position = Vector2(-465, 630)
 size = Vector2(170, 24)
 fill_color = Color(0.88, 0.93, 0.98, 1)
 edge_color = Color(0.24, 0.66, 0.88, 1)
@@ -372,8 +382,17 @@ fill_texture = ExtResource("rnd_bulkhead")
 edge_texture = ExtResource("rnd_trim")
 
 [node name="R01_ToolVault_Plat_E3" parent="Khu_R01_BuongTrungSinh" unique_id=1147618825 instance=ExtResource("3")]
-position = Vector2(-160, 480)
-size = Vector2(180, 24)
+position = Vector2(-135, 530)
+size = Vector2(200, 24)
+fill_color = Color(0.88, 0.93, 0.98, 1)
+edge_color = Color(0.24, 0.66, 0.88, 1)
+platform_texture = ExtResource("rnd_deck")
+fill_texture = ExtResource("rnd_bulkhead")
+edge_texture = ExtResource("rnd_trim")
+
+[node name="R01_ToolVault_Plat_Top1A" parent="Khu_R01_BuongTrungSinh" unique_id=1728491635 instance=ExtResource("3")]
+position = Vector2(-452, 435)
+size = Vector2(170, 24)
 fill_color = Color(0.88, 0.93, 0.98, 1)
 edge_color = Color(0.24, 0.66, 0.88, 1)
 platform_texture = ExtResource("rnd_deck")
@@ -381,7 +400,8 @@ fill_texture = ExtResource("rnd_bulkhead")
 edge_texture = ExtResource("rnd_trim")
 
 [node name="R01_ToolVault_Plat_Top1" parent="Khu_R01_BuongTrungSinh" unique_id=1163558444 instance=ExtResource("3")]
-position = Vector2(-610, 430)
+position = Vector2(-753, 412)
+size = Vector2(170, 24)
 fill_color = Color(0.88, 0.93, 0.98, 1)
 edge_color = Color(0.24, 0.66, 0.88, 1)
 platform_texture = ExtResource("rnd_deck")
@@ -398,11 +418,11 @@ fill_texture = ExtResource("rnd_bulkhead")
 edge_texture = ExtResource("rnd_trim")
 
 [node name="R01_ToolVault_MovingTop" parent="Khu_R01_BuongTrungSinh" unique_id=1057052930 instance=ExtResource("36_mplat")]
-position = Vector2(-1540, 465)
-move_offset = Vector2(180, 0)
+position = Vector2(-1525, 445)
+move_offset = Vector2(200, 0)
 cycle_duration = 4.4
-platform_size = Vector2(150, 24)
-size = Vector2(150, 24)
+platform_size = Vector2(170, 24)
+size = Vector2(170, 24)
 fill_color = Color(0.86, 0.94, 0.98, 1)
 edge_color = Color(0.2, 0.68, 0.88, 1)
 platform_texture = ExtResource("rnd_deck")
@@ -410,8 +430,8 @@ fill_texture = ExtResource("rnd_bulkhead")
 edge_texture = ExtResource("rnd_trim")
 
 [node name="R01_ToolVault_Plat_Top3" parent="Khu_R01_BuongTrungSinh" unique_id=1199658911 instance=ExtResource("3")]
-position = Vector2(-1910, 490)
-size = Vector2(130, 24)
+position = Vector2(-1925, 495)
+size = Vector2(170, 24)
 fill_color = Color(0.88, 0.93, 0.98, 1)
 edge_color = Color(0.24, 0.66, 0.88, 1)
 platform_texture = ExtResource("rnd_deck")

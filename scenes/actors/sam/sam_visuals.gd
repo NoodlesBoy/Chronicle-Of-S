@@ -192,6 +192,11 @@ func _ready() -> void:
 			_jump_ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
 		if is_instance_valid(_guard_ap):
 			_guard_ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
+		# Keep Skeleton2D bone-buffer sync active even if the scene tree pauses on the exact
+		# frame a sub-rig becomes visible (e.g., intro -> KCC encounter dialogue). AnimationPlayers
+		# remain PROCESS_MODE_INHERIT so animation playback still freezes cleanly while paused.
+		for skel in master_rig.find_children("*", "Skeleton2D", true, false):
+			(skel as Node).process_mode = Node.PROCESS_MODE_ALWAYS
 		# The gameplay shadow is projected onto the supporting floor by HanoiFloorContact.
 		for rig_shadow in master_rig.find_children("Shadow", "CanvasItem", true, false):
 			(rig_shadow as CanvasItem).hide()
