@@ -40,14 +40,24 @@ static func attach(source: Node, actor_role := "") -> Node2D:
 	source.add_child(node)
 	return node
 
+func _populate_const_map() -> void:
+	_const_map.clear()
+	if not is_instance_valid(actor):
+		return
+	var s := actor.get_script() as Script
+	while s != null:
+		for k in s.get_script_constant_map():
+			if not _const_map.has(k):
+				_const_map[k] = s.get_script_constant_map()[k]
+		s = s.get_base_script()
+
 func _ready() -> void:
 	actor = get_parent() as Node2D
 	profile = PROFILE
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	z_index = 8
 	material = _get_shared_add_mat()
-	if is_instance_valid(actor) and actor.get_script() != null:
-		_const_map = actor.get_script().get_script_constant_map()
+	_populate_const_map()
 	_last = anchor()
 
 func anchor() -> Vector2:
@@ -75,8 +85,8 @@ func accepted_hit(direction: Vector2, point: Vector2, lethal: bool) -> void:
 		counts["defeat" if lethal else "hit"] += 1
 
 func _state_name(enum_name: String, property: String) -> String:
-	if _const_map.is_empty() and is_instance_valid(actor) and actor.get_script() != null:
-		_const_map = actor.get_script().get_script_constant_map()
+	if _const_map.is_empty():
+		_populate_const_map()
 	var values: Dictionary = _const_map.get(enum_name,{})
 	return str(values.find_key(int(actor.get(property))))
 

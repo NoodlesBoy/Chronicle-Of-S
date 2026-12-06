@@ -52,6 +52,8 @@ func run_checks() -> void:
 	if not check(observer.last_position.distance_to(m7.get_node("Boss").global_position) < 180.0, "Controller boss cue anchors to its body, not room origin"): return
 	m7.health = 1
 	m7._hits_left = 2
+	if not check(not m7.receive_hit(2,Vector2.RIGHT,Vector2(2080,500)), "M7 V1.9 HIT_IFRAME rejects immediate overlapping hit"): return
+	m7._iframe_timer = 0.0
 	m7.receive_hit(2,Vector2.RIGHT,Vector2(2080,500))
 	observer._process(0.016)
 	if not check(observer.counts.boss_defeat == 1, "M7 controller defeat is finite and deduplicated"): return
@@ -87,4 +89,4 @@ func run_checks() -> void:
 	world.queue_free()
 	await process_frame
 	await process_frame
-	quit()
+	await preload("res://tests/vfx_test_cleanup.gd").finish(self, 0)

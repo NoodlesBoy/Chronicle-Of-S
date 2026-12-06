@@ -33,6 +33,8 @@ func run_checks() -> void:
 			modal.queue_free()
 	paused = false
 	p.menu_input_lock = 0.0
+	if p.has_method("set_opening_slow_walk_mode"):
+		p.set_opening_slow_walk_mode(false)
 	# Exercise existing combat against a harmless real PIC monster on a controlled floor.
 	var floor_body := StaticBody2D.new()
 	var col := CollisionShape2D.new()
@@ -84,6 +86,11 @@ func run_checks() -> void:
 	Input.action_release("jump")
 	await create_timer(0.75, true, false, true).timeout
 	if not check(adapter.dust_events > dust_before, "P4 responds to real jump/landing"): return
+	for _wait in range(60):
+		if p.is_on_floor():
+			break
+		await frames(1)
+	p.cooldown = 0.0
 	manager.unlock_skill("dash")
 	Input.action_press("dash")
 	await frames(2)

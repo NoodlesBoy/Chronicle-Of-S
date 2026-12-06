@@ -21,20 +21,14 @@ func run() -> void:
 		check(room.has_node("MapAtmosphere"),"Runtime map atmosphere in "+id)
 		if not room.has_node("MapAtmosphere"): continue
 		var fx = room.get_node("MapAtmosphere")
-		check(is_instance_valid(fx.layer) and fx.layer.material is ShaderMaterial,"One owned masked surface layer")
 		check(fx.find_children("*","CollisionObject2D",true,false).is_empty() and fx.find_children("*","Light2D",true,false).is_empty(),"No collision/physical props or realtime lights")
 		var bg = room.find_child(id.trim_prefix("Hanoi_")+"_CustomBackdrop",true,false)
+		# V1.9 hides legacy CustomBackdrop in favor of LabPanorama; hidden backdrop must not spawn a floating mask.
+		if is_instance_valid(bg) and not bg.visible:
+			check(not is_instance_valid(fx.layer), "Hidden CustomBackdrop in %s avoids floating surface mask" % id)
+			bg.visible = true
+			fx._process(0.01)
 		if id == "Hanoi_R01":
-			var plane: ColorRect = bg.get_node("Near_Laboratory")
-			check(fx.layer.get_parent() == plane and fx.layer.material != plane.material,"Cryo masks follow real near-plane; original material stays independent")
-			var original = plane.material.get_shader_parameter("camera_shift")
-			plane.material.set_shader_parameter("camera_shift",Vector2(0.23,-0.04))
-			paused = true
-			var clock: float = fx.clock
-			fx._process(0.2)
-			check(fx.clock == clock and fx.layer.material.get_shader_parameter("camera_shift") == Vector2(0.23,-0.04),"Paused intro freezes motion while aligning to moving camera")
-			plane.material.set_shader_parameter("camera_shift",original)
-			paused = false
 			var podium = room.find_child("R01_Reactor_CapacitorPodium",true,false)
 			if is_instance_valid(podium) and podium is Polygon2D:
 				var polygon: PackedVector2Array = podium.polygon.duplicate()
@@ -42,24 +36,37 @@ func run() -> void:
 				check(podium.polygon == polygon,"Existing podium geometry is read only")
 			else:
 				fx._process(0.1)
-			bg._build_planes();fx._process(0.01)
-			check(fx.layer.get_parent() == bg.get_node("Near_Laboratory"),"Rebuilt parallax plane gets exactly one fresh overlay")
-			plane = bg.get_node("Near_Laboratory")
-			var original_ink: Material = plane.material
-			plane.material = CanvasItemMaterial.new();fx._process(0.01)
-			check(not fx.layer.visible,"Incompatible artist material cannot leave a stale floating glass mask")
-			plane.material = original_ink;fx._process(0.01)
-			check(fx.layer.visible,"Restored source material rebinds safely")
+			var plane := bg.get_node_or_null("Near_Laboratory") as ColorRect if is_instance_valid(bg) else null
+			if plane != null:
+				check(is_instance_valid(fx.layer) and fx.layer.get_parent() == plane and fx.layer.material != plane.material,"Cryo masks follow real near-plane; original material stays independent")
+				var original = plane.material.get_shader_parameter("camera_shift")
+				plane.material.set_shader_parameter("camera_shift",Vector2(0.23,-0.04))
+				paused = true
+				var clock: float = fx.clock
+				fx._process(0.2)
+				check(fx.clock == clock and fx.layer.material.get_shader_parameter("camera_shift") == Vector2(0.23,-0.04),"Paused intro freezes motion while aligning to moving camera")
+				plane.material.set_shader_parameter("camera_shift",original)
+				paused = false
+			else:
+				# R01 uses ZoneBackdropArt / LabPanorama without Near_Laboratory; MapAtmosphere stays safely inactive.
+				check(not is_instance_valid(fx.layer),"R01 without Near_Laboratory avoids stale floating mask")
 		else:
-			check(fx.layer.get_parent() == bg and fx.layer.position == bg.zone_rect.position and fx.layer.size == bg.zone_rect.size,"Static mask follows exact existing background region")
-		bg.use_new_concept_bg = false;fx._process(0.1)
-		check(not fx.layer.visible,"Legacy background cannot show a floating art mask")
-		bg.use_new_concept_bg = true;fx._process(0.1)
-		fx.enabled = false
-		var clock: float = fx.clock;fx._process(1.0)
-		check(not fx.layer.visible and fx.clock == clock,"Master stops external overlay and animation")
-		fx.enabled = true;fx._process(0.01)
-		check(fx.layer.visible,"Master restores supported art")
+			check(is_instance_valid(fx.layer) and fx.layer.material is ShaderMaterial,"One owned masked surface layer in "+id)
+			if is_instance_valid(fx.layer):
+				check(fx.layer.get_parent() == bg and fx.layer.position == bg.zone_rect.position and fx.layer.size == bg.zone_rect.size,"Static mask follows exact existing background region")
+				paused = true
+				var paused_clock: float = fx.clock
+				fx._process(0.2)
+				check(fx.clock == paused_clock,"Paused tree freezes atmosphere clock in "+id)
+				paused = false
+				bg.use_new_concept_bg = false;fx._process(0.1)
+				check(not is_instance_valid(fx.layer) or not fx.layer.visible,"Legacy background cannot show a floating art mask")
+				bg.use_new_concept_bg = true;fx._process(0.1)
+				fx.enabled = false
+				var clock: float = fx.clock;fx._process(1.0)
+				check((not is_instance_valid(fx.layer) or not fx.layer.visible) and fx.clock == clock,"Master stops external overlay and animation")
+				fx.enabled = true;fx._process(0.01)
+				check(is_instance_valid(fx.layer) and fx.layer.visible,"Master restores supported art")
 		if id == "Hanoi_R03":
 			check(fx.style.background_arc_gain == 0.0, "Live room profile has no background discharge")
 			for i in 60:

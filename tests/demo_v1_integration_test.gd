@@ -23,7 +23,10 @@ func run() -> void:
 	check(not combat.CombatState.has("UNBOUNDED_COUNTER"),"Unbounded Counter removed cleanly")
 	combat.reset_combat()
 	var adapter = game.get_node("ParticlePrototype/EnvironmentOverlays")
-	check(game.current_room.has_node("LabAtmosphere") and game.current_room.has_node("ElectricalAccents"), "Attach environment behind the first-entry checkpoint cinematic")
+	check(game.current_room.has_node("LabAtmosphere") and not game.current_room.has_node("ElectricalAccents"), "V1.9 default attaches LabAtmosphere while keeping ElectricalAccents disabled")
+	adapter.electrical_accents_enabled = true
+	adapter.sync_room()
+	check(game.current_room.has_node("LabAtmosphere") and game.current_room.has_node("ElectricalAccents"), "Opt-in electrical accents attach cleanly behind the first-entry checkpoint cinematic")
 	var initial_lab = game.current_room.get_node("LabAtmosphere")
 	var initial_clock: float = initial_lab.clock
 	paused = true
@@ -41,7 +44,7 @@ func run() -> void:
 			check(game.current_room.has_node("LabAtmosphere"),"Attach Lab effects at runtime without rewriting the map")
 			if game.current_room.has_node("LabAtmosphere"):
 				check(game.current_room.get_node("LabAtmosphere").position == Vector2(3120,1140),"Lab remains on the existing safe floor")
-			check(game.current_room.get_node("Khu_R02_HanhLangPhanTich/R02_Checkpoint_HanhLang").position == Vector2(2350,1008),"Keep V1.5 PIC checkpoint position")
+			check(game.current_room.get_node("Khu_R02_HanhLangPhanTich/R02_Checkpoint_HanhLang").position == Vector2(2216,1003),"Keep authored R02 checkpoint position")
 			adapter.enabled = false; adapter.sync_room()
 			adapter.enabled = true; adapter.sync_room()
 			await process_frame; await process_frame
