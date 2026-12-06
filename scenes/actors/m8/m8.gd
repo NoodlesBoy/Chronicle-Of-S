@@ -104,7 +104,7 @@ func _ready() -> void:
 		call_deferred("_snap_to_floor_initial")
 
 	if not Engine.is_editor_hint():
-		load("res://scenes/vfx/boss_feedback.gd").attach(self)
+		preload("res://scenes/vfx/boss_feedback.gd").attach(self)
 
 func _set_visual_modulate(col: Color) -> void:
 	if _last_modulate != col:

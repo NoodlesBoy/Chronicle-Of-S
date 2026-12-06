@@ -1,6 +1,8 @@
 extends Node
 ## Observes accepted state changes; does not write boss AI, health or timing.
 const FX := preload("res://scenes/vfx/event_vfx.gd")
+const COMBAT_VFX := preload("res://scenes/vfx/combat_actor_vfx.gd")
+const WORLD_PROFILE := preload("res://assets/vfx/world/polished_world.tres")
 var boss: Node
 var _profile: Resource
 var _health := -1.0
@@ -17,18 +19,17 @@ static func attach(source: Node) -> Node:
 	if Engine.is_editor_hint() or source == null or source.is_queued_for_deletion(): return null
 	var existing := source.get_node_or_null("BossVFX")
 	if existing != null: return existing
-	var observer := Node.new()
-	observer.set_script(load("res://scenes/vfx/boss_feedback.gd"))
+	var observer: Node = new()
 	observer.name = "BossVFX"
 	source.add_child(observer)
 	if not "drones" in source:
-		preload("res://scenes/vfx/combat_actor_vfx.gd").attach(source)
+		COMBAT_VFX.attach(source)
 	return observer
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	boss = get_parent()
-	_profile = load("res://assets/vfx/world/polished_world.tres")
+	_profile = WORLD_PROFILE
 	_health = float(boss.get("health"))
 	_phase = maxi(1,int(boss.get("current_phase"))) if "current_phase" in boss else 1
 	_done = _health <= 0.0

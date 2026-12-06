@@ -84,6 +84,8 @@ static func _ensure_reverse_map() -> void:
 							_vi_from_en[b] = a
 	for vi_key: String in DATA_KO.MAP:
 		var ko_val: String = DATA_KO.MAP[vi_key]
+		if not ko_val.is_empty() and not _vi_from_en.has(ko_val):
+			_vi_from_en[ko_val] = vi_key
 		if "\n" in vi_key and "\n" in ko_val:
 			var vk_parts := vi_key.split("\n")
 			var kv_parts := ko_val.split("\n")
@@ -91,8 +93,11 @@ static func _ensure_reverse_map() -> void:
 				for i in range(vk_parts.size()):
 					var a := vk_parts[i].strip_edges()
 					var b := kv_parts[i].strip_edges()
-					if not a.is_empty() and not b.is_empty() and not _split_ko.has(a):
-						_split_ko[a] = b
+					if not a.is_empty() and not b.is_empty():
+						if not _split_ko.has(a):
+							_split_ko[a] = b
+						if not _vi_from_en.has(b):
+							_vi_from_en[b] = a
 
 
 static func t(src: String) -> String:
@@ -157,5 +162,6 @@ static func translate_tree(node: Node) -> void:
 			var translated := t(src_txt)
 			if translated != cur_txt:
 				node.set("text", translated)
-	for child in node.get_children():
-		translate_tree(child)
+	var n := node.get_child_count()
+	for i in range(n):
+		translate_tree(node.get_child(i))

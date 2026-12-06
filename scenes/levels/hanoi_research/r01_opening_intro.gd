@@ -385,10 +385,10 @@ func _play_eyes_opening_splash() -> void:
 	bg.color = Color(0.0, 0.0, 0.0, 1.0)
 	splash_layer.add_child(bg)
 
-	var tex := _load_eyes_splash_texture()
 	var tex_rect := TextureRect.new()
 	tex_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	tex_rect.texture = tex
+	if ResourceLoader.exists(EYES_SPLASH_PATH):
+		tex_rect.texture = ResourceLoader.load(EYES_SPLASH_PATH) as Texture2D
 	tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	tex_rect.pivot_offset = Vector2(640.0, 360.0)
@@ -445,19 +445,6 @@ func _play_eyes_opening_splash() -> void:
 
 	if is_instance_valid(splash_layer):
 		splash_layer.queue_free()
-
-
-func _load_eyes_splash_texture() -> Texture2D:
-	if ResourceLoader.exists(EYES_SPLASH_PATH):
-		var loaded := load(EYES_SPLASH_PATH) as Texture2D
-		if loaded != null:
-			return loaded
-	var abs_path := ProjectSettings.globalize_path(EYES_SPLASH_PATH)
-	if FileAccess.file_exists(abs_path):
-		var img := Image.load_from_file(abs_path)
-		if img != null and not img.is_empty():
-			return ImageTexture.create_from_image(img)
-	return null
 
 
 func _process(_dt: float) -> void:

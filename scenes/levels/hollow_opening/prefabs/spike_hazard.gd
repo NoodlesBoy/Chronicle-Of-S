@@ -28,12 +28,14 @@ extends "res://scenes/world/hazard/hazard.gd"
 		queue_redraw()
 
 var _t: float = 0.0
+var _redraw_accum: float = 0.0
 var _damage_cooldown: float = 0.0
 
 func _ready() -> void:
 	_refresh_geometry()
 	if not Engine.is_editor_hint():
 		super._ready()
+		set_process(hazard_texture == null)
 	queue_redraw()
 
 func _physics_process(dt: float) -> void:
@@ -50,8 +52,14 @@ func _physics_process(dt: float) -> void:
 					break
 
 func _process(dt: float) -> void:
+	if hazard_texture != null:
+		set_process(false)
+		return
 	_t += dt
-	queue_redraw()
+	_redraw_accum += dt
+	if _redraw_accum >= 0.083:
+		_redraw_accum = 0.0
+		queue_redraw()
 
 func _refresh_geometry() -> void:
 	if not has_node("CollisionShape2D") or not has_node("Visual"):

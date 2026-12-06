@@ -53,7 +53,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	focus_mode = Control.FOCUS_NONE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_profile = load("res://assets/vfx/world/polished_world.tres")
+	_profile = preload("res://assets/vfx/world/polished_world.tres")
 	z_index = 100
 	material = ART.additive_material()
 	_build_vfx_layers()

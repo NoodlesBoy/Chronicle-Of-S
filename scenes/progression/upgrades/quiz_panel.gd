@@ -27,9 +27,10 @@ var is_checkpoint_quiz: bool = false
 var checkpoint_on_correct: Callable
 var _vfx: Control
 
+const QUIZ_VFX := preload("res://scenes/vfx/quiz_feedback.gd")
+
 func _ready() -> void:
-	_vfx = Control.new()
-	_vfx.set_script(load("res://scenes/vfx/quiz_feedback.gd"))
+	_vfx = QUIZ_VFX.new()
 	_vfx.name = "QuizVFX"
 	add_child(_vfx)
 	_vfx.setup($Shade/Center/Panel)

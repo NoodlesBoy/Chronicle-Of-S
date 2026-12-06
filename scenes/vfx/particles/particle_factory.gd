@@ -17,6 +17,7 @@ static var _pm_dash: ParticleProcessMaterial
 static var _pm_air_jump: ParticleProcessMaterial
 static var _pm_landing_sparks: ParticleProcessMaterial
 const WISP := preload("res://scenes/vfx/particles/soft_wisp.gdshader")
+const WORLD_PROFILE := preload("res://assets/vfx/world/polished_world.tres")
 
 static func glint_texture() -> ImageTexture:
 	if _glint == null:
@@ -188,7 +189,7 @@ static func interact_sparkle() -> GPUParticles2D:
 	return fx
 
 static func smoke_puff() -> GPUParticles2D:
-	var world_style: Resource = load("res://assets/vfx/world/polished_world.tres")
+	var world_style: Resource = WORLD_PROFILE
 	var fx := _base_node("SmokePuff", 8, 1.15, false, true)
 	fx.material = _wisp_material(false)
 	fx.texture = wisp_texture()
@@ -238,7 +239,7 @@ static func run_dust() -> GPUParticles2D:
 	return fx
 
 static func _dust_side(side: float) -> GPUParticles2D:
-	var world_style: Resource = load("res://assets/vfx/world/polished_world.tres")
+	var world_style: Resource = WORLD_PROFILE
 	var fx := _base_node("DustWisp", 5, 0.46, false, true)
 	fx.material = _wisp_material(true)
 	fx.texture = wisp_texture()
@@ -291,10 +292,7 @@ static func dash_trail() -> GPUParticles2D:
 	fx.process_material = _pm_dash
 	return fx
 
-static func landing_sparks() -> GPUParticles2D:
-	var fx := _base_node("LandingSparks", 3, 0.18, true, true)
-	fx.explosiveness = 0.88
-	fx.texture = glint_texture()
+static func _ensure_landing_sparks_material() -> ParticleProcessMaterial:
 	if _pm_landing_sparks == null:
 		var pm := _build_process_material(Color(0.51, 0.90, 1.0, 0.95))
 		pm.direction = Vector3.RIGHT
@@ -308,7 +306,19 @@ static func landing_sparks() -> GPUParticles2D:
 		pm.scale_max = 0.30
 		pm.scale_curve = _curve([Vector2(0.0, 1.0), Vector2(1.0, 0.24)])
 		_pm_landing_sparks = pm
-	fx.process_material = _pm_landing_sparks
+	return _pm_landing_sparks
+
+static func warmup_movement_resources() -> void:
+	soft_texture()
+	wisp_texture()
+	glint_texture()
+	_ensure_landing_sparks_material()
+
+static func landing_sparks() -> GPUParticles2D:
+	var fx := _base_node("LandingSparks", 3, 0.18, true, true)
+	fx.explosiveness = 0.88
+	fx.texture = glint_texture()
+	fx.process_material = _ensure_landing_sparks_material()
 	return fx
 
 static func air_jump_exhaust() -> GPUParticles2D:

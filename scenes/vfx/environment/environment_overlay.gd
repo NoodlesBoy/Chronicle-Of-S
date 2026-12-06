@@ -48,7 +48,7 @@ func _apply_enabled() -> void:
 
 func refresh() -> void:
 	if not is_node_ready(): return
-	if style == null: style = load("res://assets/vfx/world/default_environment_overlay.tres")
+	if style == null: style = preload("res://assets/vfx/world/default_environment_overlay.tres")
 	$LightAccent.position = light_origin
 	$LightAccent.length = style.light_length
 	$LightAccent.tint = style.tint

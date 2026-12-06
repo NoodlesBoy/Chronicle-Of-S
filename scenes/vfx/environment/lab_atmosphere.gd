@@ -36,7 +36,7 @@ func _ready() -> void:
 	refresh()
 
 func _apply_enabled() -> void:
-	if style == null: style = load("res://assets/vfx/world/r02_lab_atmosphere.tres")
+	if style == null: style = preload("res://assets/vfx/world/r02_lab_atmosphere.tres")
 	visible = enabled
 	$BeamDust.emitting = enabled and style.dust_gain > 0.0 and style.approved_shafts_clip == null
 	$VentSteam.emitting = enabled and style.steam_gain > 0.0 and fmod(clock,maxf(style.steam_period,2.5)) < 0.7
@@ -61,7 +61,7 @@ func _quad(node: MeshInstance2D, rect: Rect2, shader: Shader) -> ShaderMaterial:
 
 func refresh() -> void:
 	if not is_node_ready(): return
-	if style == null: style = load("res://assets/vfx/world/r02_lab_atmosphere.tres")
+	if style == null: style = preload("res://assets/vfx/world/r02_lab_atmosphere.tres")
 	var haze := _quad($DistantHaze,haze_rect,MIST)
 	haze.set_shader_parameter("tint",style.haze_tint)
 	haze.set_shader_parameter("opacity",style.haze_opacity)

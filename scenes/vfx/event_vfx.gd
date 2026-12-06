@@ -42,10 +42,7 @@ static func spawn(parent: Node, at: Vector2, cue: String, dimensions := Vector2(
 		"boss_phase": strength = profile.boss_phase_gain
 		"boss_defeat": strength = profile.boss_defeat_gain
 	if strength <= 0.0: return null
-	if _self_script == null:
-		_self_script = load("res://scenes/vfx/event_vfx.gd")
-	var fx := Node2D.new()
-	fx.set_script(_self_script)
+	var fx: Node2D = new()
 	fx.direction = aim.normalized() if aim.length_squared() > 0.001 else Vector2.RIGHT
 	fx.variant = actor_variant
 	fx.kind = cue
@@ -120,7 +117,7 @@ func _draw_shutdown(t: float, fade: float) -> void:
 	ART.draw_approved_cell(self, Vector2(0.0, -t * 14.0 * size), Vector2.RIGHT, 52.0 * size * (0.7 + t * 0.5), 38.0 * size, 2, Color(0.75, 0.86, 0.94), fade * gain * 0.65, true)
 
 func upgrade_boss_contact(shape: CollisionShape2D, at: Vector2, aim: Vector2, step: int, role: String) -> void:
-	var profile: Resource = load("res://assets/vfx/world/polished_world.tres")
+	var profile: Resource = WORLD_PROFILE
 	kind = "boss_contact"; attack_step = clampi(step,1,3); variant = role
 	direction = aim; age = 0.0
 	lifetime = clampf(float(profile.boss_contact_duration),0.18,0.38)

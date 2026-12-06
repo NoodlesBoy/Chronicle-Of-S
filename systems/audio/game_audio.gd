@@ -28,6 +28,11 @@ const CUES := {
 	"boss_clone_attack":"gameplay/boss_clone_attack.mp3",
 	"boss_clone_fly":"gameplay/boss_clone_fly.mp3",
 }
+const CORE_PRELOAD_CUES: PackedStringArray = [
+	"jump", "double_jump", "land", "dash",
+	"slash_1", "slash_2", "slash_3",
+	"step_1", "step_2", "step_3", "heal",
+]
 @export var mix: Resource = MIX
 var music: AudioStreamPlayer
 var ambience: AudioStreamPlayer
@@ -55,6 +60,11 @@ func _ready() -> void:
 		voice.process_mode = Node.PROCESS_MODE_PAUSABLE
 		add_child(voice); voices.append(voice)
 	_rng.randomize()
+	call_deferred("_preload_core_cues")
+
+func _preload_core_cues() -> void:
+	for cue in CORE_PRELOAD_CUES:
+		preload_cue(cue)
 
 func preload_cue(key: String) -> void:
 	if CUES.has(key):

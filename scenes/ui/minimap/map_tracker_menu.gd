@@ -5,18 +5,18 @@ extends CanvasLayer
 ## Right side: Architectural minimap of all visited rooms and their connections.
 
 const ITEM_CATALOG: Array[Dictionary] = [
-	{"id": "s1", "name": "Galaxy S1", "icon": "res://assets/items/galaxy_s1_memory_chip.png", "meta": "s1_color_unlocked"},
-	{"id": "crowbar", "name": "Xà Beng", "icon": "res://assets/items/crowbar.png", "prop": "has_crowbar"},
-	{"id": "htc_cam", "name": "Camera HTC M7", "icon": "res://assets/items/htc_camera_relic.png", "boss": "r03_htc_one_m7"},
-	{"id": "key_red", "name": "Thẻ Từ Đỏ", "icon": "res://assets/items/keycards/keycard_red.png", "meta": "r03_term_1"},
-	{"id": "key_blue", "name": "Thẻ Từ Xanh", "icon": "res://assets/items/keycards/keycard_blue.png", "meta": "r03_term_2"},
-	{"id": "key_yellow", "name": "Thẻ Từ Vàng", "icon": "res://assets/items/keycards/keycard_yellow.png", "meta": "r03_term_3"},
-	{"id": "s_beam", "name": "Kiếm S-Beam", "icon": "res://assets/items/light_sword_pixel.png", "meta": "has_s_beam"},
-	{"id": "armor_s4", "name": "Giáp Ngực S4", "icon": "res://assets/items/chest_armor_s4.png", "meta": "has_chest_armor_item"},
-	{"id": "s3", "name": "Galaxy S3", "icon": "res://assets/items/galaxy_s3_phone.png", "meta": "has_shard_s3"},
-	{"id": "s4", "name": "Galaxy S4", "icon": "res://assets/items/galaxy_s4_phone.png", "meta": "has_shard_s4"},
-	{"id": "s5", "name": "Galaxy S5", "icon": "res://assets/items/galaxy_s5_phone.png", "meta": "has_shard_s5"},
-	{"id": "warden", "name": "Rương Giám Ngục", "icon": "res://assets/items/warden_locked_chest.png", "meta": "has_warden_chest"},
+	{"id": "s1", "name": "Galaxy S1", "tex_path": "res://assets/items/galaxy_s1_memory_chip.png", "meta": "s1_color_unlocked"},
+	{"id": "crowbar", "name": "Xà Beng", "tex_path": "res://assets/items/crowbar.png", "prop": "has_crowbar"},
+	{"id": "htc_cam", "name": "Camera HTC M7", "tex_path": "res://assets/items/htc_camera_relic.png", "boss": "r03_htc_one_m7"},
+	{"id": "key_red", "name": "Thẻ Từ Đỏ", "tex_path": "res://assets/items/keycards/keycard_red.png", "meta": "r03_term_1"},
+	{"id": "key_blue", "name": "Thẻ Từ Xanh", "tex_path": "res://assets/items/keycards/keycard_blue.png", "meta": "r03_term_2"},
+	{"id": "key_yellow", "name": "Thẻ Từ Vàng", "tex_path": "res://assets/items/keycards/keycard_yellow.png", "meta": "r03_term_3"},
+	{"id": "s_beam", "name": "Kiếm S-Beam", "tex_path": "res://assets/items/light_sword_pixel.png", "meta": "has_s_beam"},
+	{"id": "armor_s4", "name": "Giáp Ngực S4", "tex_path": "res://assets/items/chest_armor_s4.png", "meta": "has_chest_armor_item"},
+	{"id": "s3", "name": "Galaxy S3", "tex_path": "res://assets/items/galaxy_s3_phone.png", "meta": "has_shard_s3"},
+	{"id": "s4", "name": "Galaxy S4", "tex_path": "res://assets/items/galaxy_s4_phone.png", "meta": "has_shard_s4"},
+	{"id": "s5", "name": "Galaxy S5", "tex_path": "res://assets/items/galaxy_s5_phone.png", "meta": "has_shard_s5"},
+	{"id": "warden", "name": "Rương Giám Ngục", "tex_path": "res://assets/items/warden_locked_chest.png", "meta": "has_warden_chest"},
 ]
 
 # Normalized structural layout of rooms (grid coords x: 0..6, y: 0..4)
@@ -59,6 +59,7 @@ const ROOM_LINKS: Array = [
 ]
 
 var _is_open := false
+var _ui_built := false
 var _was_paused := false
 var _close_btn: Button
 var _item_grid: GridContainer
@@ -78,6 +79,11 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
 	set_process(false)
+
+func _ensure_ui_built() -> void:
+	if _ui_built:
+		return
+	_ui_built = true
 	_init_slot_styles()
 	_build_ui()
 
@@ -297,9 +303,11 @@ func _create_item_slot(item_def: Dictionary) -> Dictionary:
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	var path: String = str(item_def["icon"])
-	if ResourceLoader.exists(path):
-		icon.texture = load(path) as Texture2D
+	var tex_path: String = str(item_def.get("tex_path", ""))
+	if not tex_path.is_empty() and ResourceLoader.exists(tex_path):
+		var loaded_tex := ResourceLoader.load(tex_path) as Texture2D
+		if loaded_tex != null:
+			icon.texture = loaded_tex
 	vb.add_child(icon)
 
 	var lbl := Label.new()
@@ -433,6 +441,7 @@ func open_menu() -> void:
 	var gm := get_node_or_null("/root/GameManager")
 	if gm != null and (bool(gm.get("upgrade_dialog_open")) or bool(gm.get("shop_dialog_open"))):
 		return
+	_ensure_ui_built()
 	_is_open = true
 	_was_paused = get_tree().paused
 	get_tree().paused = true

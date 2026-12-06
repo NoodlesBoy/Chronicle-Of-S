@@ -201,20 +201,45 @@ static func _build_skeleton_warmup_node() -> Node2D:
 	return holder
 
 
+static func _yield_frame(tree: SceneTree, host: Node, layer: CanvasLayer = null) -> bool:
+	await tree.process_frame
+	if is_instance_valid(host) and host.is_inside_tree():
+		return true
+	if is_instance_valid(layer):
+		layer.queue_free()
+	return false
+
+static func _make_shader_quad(sh: Shader) -> ColorRect:
+	var rect := ColorRect.new()
+	rect.position = Vector2(2.0, 2.0)
+	rect.size = Vector2(2.0, 2.0)
+	rect.modulate = Color(1.0, 1.0, 1.0, 0.005)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	rect.material = mat
+	return rect
+
+static func _warm_nodes(tree: SceneTree, host: Node, layer: CanvasLayer, nodes: Array[Node], frames: int = 2) -> bool:
+	for n in nodes:
+		layer.add_child(n)
+	for _f in range(frames):
+		if not await _yield_frame(tree, host, layer):
+			return false
+	for n in nodes:
+		if is_instance_valid(n):
+			n.queue_free()
+	return is_instance_valid(host) and host.is_inside_tree()
+
 static func run_progressive(host: Node, preload_opening := false) -> void:
 	if not OS.has_feature("web") or not is_instance_valid(host):
 		return
 	var tree := host.get_tree()
 	if tree == null:
 		return
-
-	# Let initial UI render cleanly for 2 frames before starting background warmup
-	await tree.process_frame
-	if not is_instance_valid(host) or not host.is_inside_tree():
-		return
-	await tree.process_frame
-	if not is_instance_valid(host) or not host.is_inside_tree():
-		return
+	for _i in range(2):
+		if not await _yield_frame(tree, host):
+			return
 
 	# 1. Pre-bake procedural MapMaterialArt & ParticleFactory CPU textures
 	if not _cpu_textures_warmed:
@@ -222,44 +247,26 @@ static func run_progressive(host: Node, preload_opening := false) -> void:
 		PARTICLE_FACTORY.soft_texture()
 		PARTICLE_FACTORY.glint_texture()
 		PARTICLE_FACTORY.wisp_texture()
-		await tree.process_frame
-		if not is_instance_valid(host) or not host.is_inside_tree():
-			return
+		if not await _yield_frame(tree, host): return
 		MAP_MATERIAL_ART.bulkhead_texture()
-		await tree.process_frame
-		if not is_instance_valid(host) or not host.is_inside_tree():
-			return
+		if not await _yield_frame(tree, host): return
 		MAP_MATERIAL_ART.rail_texture()
 		_cpu_textures_warmed = true
-		await tree.process_frame
-		if not is_instance_valid(host) or not host.is_inside_tree():
-			return
+		if not await _yield_frame(tree, host): return
 
 	# 2. Pre-cache Map1 studio-baked VFX textures & Kenney sprites
 	if not _vfx_textures_warmed:
-		MAP1_VFX_ART.noise_multi()
-		MAP1_VFX_ART.cryo_puff()
-		MAP1_VFX_ART.anamorphic_flare()
-		MAP1_VFX_ART.energy_ribbon()
-		await tree.process_frame
-		if not is_instance_valid(host) or not host.is_inside_tree():
-			return
-		MAP1_VFX_ART.painted_lightning()
-		MAP1_VFX_ART.painted_emp_ring()
-		MAP1_VFX_ART.painted_muzzle_blast()
-		MAP1_VFX_ART.painted_parry_flare()
-		MAP1_VFX_ART.kenney_flare()
-		MAP1_VFX_ART.kenney_spark()
-		MAP1_VFX_ART.kenney_light_soft()
-		MAP1_VFX_ART.kenney_light_cone()
-		MAP1_VFX_ART.kenney_star()
-		MAP1_VFX_ART.kenney_trace()
-		MAP1_VFX_ART.kenney_magic()
-		MAP1_VFX_ART.tex(MAP1_VFX_ART.PATH_KENNEY_SMOKE)
+		MAP1_VFX_ART.noise_multi(); MAP1_VFX_ART.cryo_puff()
+		MAP1_VFX_ART.anamorphic_flare(); MAP1_VFX_ART.energy_ribbon()
+		if not await _yield_frame(tree, host): return
+		MAP1_VFX_ART.painted_lightning(); MAP1_VFX_ART.painted_emp_ring()
+		MAP1_VFX_ART.painted_muzzle_blast(); MAP1_VFX_ART.painted_parry_flare()
+		MAP1_VFX_ART.kenney_flare(); MAP1_VFX_ART.kenney_spark()
+		MAP1_VFX_ART.kenney_light_soft(); MAP1_VFX_ART.kenney_light_cone()
+		MAP1_VFX_ART.kenney_star(); MAP1_VFX_ART.kenney_trace()
+		MAP1_VFX_ART.kenney_magic(); MAP1_VFX_ART.tex(MAP1_VFX_ART.PATH_KENNEY_SMOKE)
 		_vfx_textures_warmed = true
-		await tree.process_frame
-		if not is_instance_valid(host) or not host.is_inside_tree():
-			return
+		if not await _yield_frame(tree, host): return
 
 	# 3. Compile WebGL2 shaders (inline + Skeleton2D + HUD fonts + GPUParticles2D + textures + .gdshader)
 	var pending: Array[String] = []
@@ -274,56 +281,24 @@ static func run_progressive(host: Node, preload_opening := false) -> void:
 		layer.process_mode = Node.PROCESS_MODE_ALWAYS
 		host.add_child(layer)
 
-		# 3a. Inline R01/S1 shaders FIRST (used immediately on frame 1 of R01!)
 		if not _inline_shaders_warmed:
-			var inline_shaders: Array[Shader] = []
+			var in_nodes: Array[Node] = []
 			for provider in INLINE_SHADER_PROVIDERS:
 				var p_path: String = str(provider["path"])
-				if not ResourceLoader.exists(p_path):
-					continue
-				var scr: Script = ResourceLoader.load(p_path) as Script
+				var scr: Script = ResourceLoader.load(p_path) as Script if ResourceLoader.exists(p_path) else null
 				if scr == null:
 					continue
 				for m_name in provider["methods"]:
 					if scr.has_method(m_name):
 						var sh_res := scr.call(m_name) as Shader
 						if sh_res != null:
-							inline_shaders.append(sh_res)
-			var in_nodes: Array[Node] = []
-			for sh in inline_shaders:
-				if sh == null:
-					continue
-				var rect := ColorRect.new()
-				rect.position = Vector2(2.0, 2.0)
-				rect.size = Vector2(2.0, 2.0)
-				rect.modulate = Color(1.0, 1.0, 1.0, 0.005)
-				rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				var mat := ShaderMaterial.new()
-				mat.shader = sh
-				rect.material = mat
-				layer.add_child(rect)
-				in_nodes.append(rect)
+							in_nodes.append(_make_shader_quad(sh_res))
 			_inline_shaders_warmed = true
-			await tree.process_frame
-			if not is_instance_valid(host) or not host.is_inside_tree():
-				if is_instance_valid(layer):
-					layer.queue_free()
-				return
-			await tree.process_frame
-			for n in in_nodes:
-				if is_instance_valid(n):
-					n.queue_free()
-			if not is_instance_valid(host) or not host.is_inside_tree():
-				if is_instance_valid(layer):
-					layer.queue_free()
+			if not await _warm_nodes(tree, host, layer, in_nodes, 2):
 				return
 
-		# 3b. Skeleton2D skinned Polygon2D shader + HUD font glyph sizes (eliminates post-KCC rig/HUD lag)
 		if not _skeleton_and_hud_warmed:
-			var skel_nodes: Array[Node] = []
-			var skel_warmup := _build_skeleton_warmup_node()
-			layer.add_child(skel_warmup)
-			skel_nodes.append(skel_warmup)
+			var skel_nodes: Array[Node] = [_build_skeleton_warmup_node()]
 			for fsz in HUD_FONT_SIZES:
 				var lbl := Label.new()
 				lbl.text = "0123456789/ MAX [CLICK / M] R&D Center MINIMAP"
@@ -331,83 +306,43 @@ static func run_progressive(host: Node, preload_opening := false) -> void:
 				lbl.modulate = Color(1.0, 1.0, 1.0, 0.005)
 				lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				lbl.add_theme_font_size_override("font_size", fsz)
-				layer.add_child(lbl)
 				skel_nodes.append(lbl)
 			_skeleton_and_hud_warmed = true
-			await tree.process_frame
-			if not is_instance_valid(host) or not host.is_inside_tree():
-				if is_instance_valid(layer):
-					layer.queue_free()
-				return
-			await tree.process_frame
-			for sn in skel_nodes:
-				if is_instance_valid(sn):
-					sn.queue_free()
-			if not is_instance_valid(host) or not host.is_inside_tree():
-				if is_instance_valid(layer):
-					layer.queue_free()
+			if not await _warm_nodes(tree, host, layer, skel_nodes, 2):
 				return
 
-		# 3c. All 5 ParticleProcessMaterial permutations + Sam run_dust/dust_burst pipelines (1 per frame)
 		if not _gpu_particles_warmed:
 			for variant_idx in range(5):
 				var gpu_p := GPUParticles2D.new()
 				gpu_p.position = Vector2(4.0, 4.0)
-				gpu_p.amount = 1
-				gpu_p.lifetime = 0.08
-				gpu_p.one_shot = true
+				gpu_p.amount = 1; gpu_p.lifetime = 0.08; gpu_p.one_shot = true
 				gpu_p.modulate = Color(1.0, 1.0, 1.0, 0.005)
 				gpu_p.texture = MAP1_VFX_ART.kenney_flare()
 				gpu_p.material = MAP1_VFX_ART.additive_material() if variant_idx % 2 == 0 else MAP1_VFX_ART.mix_material()
 				gpu_p.process_material = _make_particle_variant(variant_idx)
 				gpu_p.emitting = true
-				layer.add_child(gpu_p)
-				await tree.process_frame
-				if not is_instance_valid(host) or not host.is_inside_tree():
-					if is_instance_valid(layer):
-						layer.queue_free()
+				if not await _warm_nodes(tree, host, layer, [gpu_p], 2):
 					return
-				await tree.process_frame
-				if is_instance_valid(gpu_p):
-					gpu_p.queue_free()
-				if not is_instance_valid(host) or not host.is_inside_tree():
-					if is_instance_valid(layer):
-						layer.queue_free()
-					return
-			# Warm Sam's exact footstep run_dust & landing dust_burst GPUParticles2D pipelines
 			for dust_fx in [PARTICLE_FACTORY.run_dust(), PARTICLE_FACTORY.dust_burst()]:
 				dust_fx.position = Vector2(4.0, 4.0)
 				dust_fx.modulate = Color(1.0, 1.0, 1.0, 0.005)
 				layer.add_child(dust_fx)
-				dust_fx.restart()
-				dust_fx.emitting = true
+				dust_fx.restart(); dust_fx.emitting = true
 				for ch in dust_fx.get_children():
 					if ch is GPUParticles2D:
-						ch.restart()
-						ch.emitting = true
-				await tree.process_frame
-				if not is_instance_valid(host) or not host.is_inside_tree():
-					if is_instance_valid(layer):
-						layer.queue_free()
-					return
-				await tree.process_frame
+						ch.restart(); ch.emitting = true
+				var alive := await _yield_frame(tree, host, layer) and await _yield_frame(tree, host, layer)
 				if is_instance_valid(dust_fx):
 					dust_fx.queue_free()
-				if not is_instance_valid(host) or not host.is_inside_tree():
-					if is_instance_valid(layer):
-						layer.queue_free()
+				if not alive:
 					return
 			_gpu_particles_warmed = true
 
-		# 3d. Upload heavy R01/R02 backdrop, VFX atlases & SamMasterRig textures to WebGL2 GPU (3 per frame)
 		if not _opening_textures_warmed:
 			var gpu_textures: Array[Texture2D] = [
-				MAP1_VFX_ART.APPROVED_ATLAS,
-				MAP1_VFX_ART.MOTION_ATLAS,
-				MAP1_VFX_ART.CYBER_ARC_ATLAS,
-				MAP1_VFX_ART.USER_ARC_ATLAS,
-				MAP1_VFX_ART.noise_multi(),
-				MAP1_VFX_ART.cryo_puff(),
+				MAP1_VFX_ART.APPROVED_ATLAS, MAP1_VFX_ART.MOTION_ATLAS,
+				MAP1_VFX_ART.CYBER_ARC_ATLAS, MAP1_VFX_ART.USER_ARC_ATLAS,
+				MAP1_VFX_ART.noise_multi(), MAP1_VFX_ART.cryo_puff(),
 			]
 			for tpath in OPENING_TEXTURE_PATHS:
 				if ResourceLoader.exists(tpath):
@@ -415,75 +350,33 @@ static func run_progressive(host: Node, preload_opening := false) -> void:
 					if t != null:
 						preloaded_assets[tpath] = t
 						gpu_textures.append(t)
-				await tree.process_frame
-				if not is_instance_valid(host) or not host.is_inside_tree():
-					if is_instance_valid(layer):
-						layer.queue_free()
+				if not await _yield_frame(tree, host, layer):
 					return
-			var tidx := 0
-			while tidx < gpu_textures.size():
-				var tend := mini(tidx + 3, gpu_textures.size())
+			for tidx in range(0, gpu_textures.size(), 3):
 				var tnodes: Array[Node] = []
-				for j in range(tidx, tend):
+				for j in range(tidx, mini(tidx + 3, gpu_textures.size())):
 					var tx := gpu_textures[j]
-					if tx == null:
-						continue
+					if tx == null: continue
 					var tr := TextureRect.new()
-					tr.texture = tx
-					tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-					tr.position = Vector2(2.0, 2.0)
-					tr.size = Vector2(2.0, 2.0)
+					tr.texture = tx; tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+					tr.position = Vector2(2.0, 2.0); tr.size = Vector2(2.0, 2.0)
 					tr.modulate = Color(1.0, 1.0, 1.0, 0.005)
 					tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-					layer.add_child(tr)
 					tnodes.append(tr)
-				await tree.process_frame
-				for tn in tnodes:
-					if is_instance_valid(tn):
-						tn.queue_free()
-				if not is_instance_valid(host) or not host.is_inside_tree():
-					if is_instance_valid(layer):
-						layer.queue_free()
+				if not await _warm_nodes(tree, host, layer, tnodes, 1):
 					return
-				tidx = tend
 			_opening_textures_warmed = true
 
-		# 3e. Compile remaining .gdshader files in 3-shader batches
-		var batch_size := 3
-		var idx := 0
-		while idx < pending.size():
-			var end_idx := mini(idx + batch_size, pending.size())
+		for idx in range(0, pending.size(), 3):
 			var batch_nodes: Array[Node] = []
-			for i in range(idx, end_idx):
+			for i in range(idx, mini(idx + 3, pending.size())):
 				var path := pending[i]
 				var sh := ResourceLoader.load(path) as Shader
 				_warmed_shaders[path] = true
-				if sh == null:
-					continue
-				var rect := ColorRect.new()
-				rect.position = Vector2(2.0, 2.0)
-				rect.size = Vector2(2.0, 2.0)
-				rect.modulate = Color(1.0, 1.0, 1.0, 0.005)
-				rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				var mat := ShaderMaterial.new()
-				mat.shader = sh
-				rect.material = mat
-				layer.add_child(rect)
-				batch_nodes.append(rect)
-			await tree.process_frame
-			if not is_instance_valid(host) or not host.is_inside_tree():
-				if is_instance_valid(layer):
-					layer.queue_free()
+				if sh != null:
+					batch_nodes.append(_make_shader_quad(sh))
+			if not await _warm_nodes(tree, host, layer, batch_nodes, 2):
 				return
-			await tree.process_frame
-			for n in batch_nodes:
-				if is_instance_valid(n):
-					n.queue_free()
-			if not is_instance_valid(host) or not host.is_inside_tree():
-				if is_instance_valid(layer):
-					layer.queue_free()
-				return
-			idx = end_idx
 
 		if is_instance_valid(layer):
 			layer.queue_free()

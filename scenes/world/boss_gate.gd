@@ -27,6 +27,7 @@ extends StaticBody2D
 		if is_node_ready():
 			_refresh_geometry()
 
+const EVENT_VFX := preload("res://scenes/vfx/event_vfx.gd")
 var opened := false
 var _poll := 0.0
 
@@ -92,7 +93,7 @@ func _open(announce: bool) -> void:
 	for shape in find_children("*", "CollisionShape2D", true, false):
 		shape.set_deferred("disabled", true)
 	if announce:
-		load("res://scenes/vfx/event_vfx.gd").spawn(get_parent(),global_position,"door",size)
+		EVENT_VFX.spawn(get_parent(), global_position, "door", size)
 		var gm := get_node_or_null("/root/GameManager")
 		if gm != null and gm.has_signal("notice"):
 			gm.emit_signal("notice", "CỔNG ĐÃ MỞ!")

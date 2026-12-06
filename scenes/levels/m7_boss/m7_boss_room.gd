@@ -113,7 +113,7 @@ func _ready() -> void:
 		_run_kcc_boss_intro.call_deferred()
 
 	if not Engine.is_editor_hint():
-		load("res://scenes/vfx/boss_feedback.gd").attach(self)
+		preload("res://scenes/vfx/boss_feedback.gd").attach(self)
 
 func _exit_tree() -> void:
 	if is_instance_valid(_sam) and _sam.respawned.is_connected(_reset_encounter):

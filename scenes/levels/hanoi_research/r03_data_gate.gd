@@ -1,6 +1,7 @@
 @tool
 extends StaticBody2D
 
+const EVENT_VFX := preload("res://scenes/vfx/event_vfx.gd")
 const SURFACE_ART := preload("res://scenes/world/map_material_art.gd")
 
 ## Cổng Khóa Keycard Viện Nghiên Cứu (R03 Keycard Vault Gate)
@@ -242,7 +243,7 @@ func _update_fragments(dt: float) -> void:
 
 	if all_docked:
 		_anim_state = 2
-		load("res://scenes/vfx/event_vfx.gd").spawn(get_parent(),global_position,"door",size)
+		EVENT_VFX.spawn(get_parent(), global_position, "door", size)
 		if gm != null and gm.has_method("play_sfx"):
 			gm.call("play_sfx", "gate_open", 0.04)
 

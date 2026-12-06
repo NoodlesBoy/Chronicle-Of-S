@@ -104,7 +104,7 @@ func _ready() -> void:
 		_run_alarm_intro.call_deferred()
 
 	if not Engine.is_editor_hint():
-		load("res://scenes/vfx/boss_feedback.gd").attach(self)
+		preload("res://scenes/vfx/boss_feedback.gd").attach(self)
 
 func _exit_tree() -> void:
 	if is_instance_valid(player):
@@ -198,7 +198,7 @@ func _open_doors_after_victory() -> void:
 	_set_doors_locked(false)
 	_relay = 0.0
 	for x in [LEFT_DOOR_X,RIGHT_DOOR_X]:
-		load("res://scenes/vfx/event_vfx.gd").spawn(self,to_global(Vector2(x,DOOR_TOP_Y+DOOR_H*0.5)),"door",Vector2(DOOR_W,DOOR_H))
+		preload("res://scenes/vfx/event_vfx.gd").spawn(self,to_global(Vector2(x,DOOR_TOP_Y+DOOR_H*0.5)),"door",Vector2(DOOR_W,DOOR_H))
 	var cam := get_tree().get_first_node_in_group("camera_rig")
 	if cam != null and cam.has_method("trigger_impulse"):
 		cam.call("trigger_impulse", 7.5, 0.22)

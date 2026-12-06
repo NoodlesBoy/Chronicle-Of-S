@@ -69,7 +69,7 @@ func _physics_process(delta: float) -> void:
 	_split_flash = maxf(0.0, _split_flash - delta * 2.8)
 	_los_timer = maxf(0.0, _los_timer - delta)
 	_apply_contact_damage(delta)
-	if is_instance_valid(_moth_fx):
+	if is_instance_valid(_moth_fx) and (_split_flash > 0.0 or _cast_left > 0.0 or _illusion_left > 0.0):
 		_moth_fx.queue_redraw()
 	if _knockback_left > 0.0:
 		_knockback_left = maxf(0.0, _knockback_left - delta)

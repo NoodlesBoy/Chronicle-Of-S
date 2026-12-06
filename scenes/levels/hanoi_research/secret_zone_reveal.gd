@@ -8,6 +8,7 @@ const KEEP_VISIBLE: PackedStringArray = ["Secret_TunnelFloor", "Secret_ReturnLad
 
 var _target: Node2D
 var _hidden_nodes: Array[Node2D] = []
+var _cached_colliders: Array[CollisionObject2D] = []
 var _revealed: bool = false
 var _alpha: float = 0.0
 var _poll: float = 0.0
@@ -17,29 +18,34 @@ func _ready() -> void:
 		return
 	_target = get_parent() as Node2D
 	if _target == null:
+		set_process(false)
 		return
 	for c in _target.get_children():
-		if c == self or not (c is Node2D):
+		if c == self or not (c is Node2D) or KEEP_VISIBLE.has(String(c.name)):
 			continue
-		if KEEP_VISIBLE.has(String(c.name)):
-			continue
-		_hidden_nodes.append(c as Node2D)
+		var n2 := c as Node2D
+		_hidden_nodes.append(n2)
+		if n2 is CollisionObject2D:
+			_cached_colliders.append(n2 as CollisionObject2D)
+		for co in n2.find_children("*", "CollisionObject2D", true, false):
+			_cached_colliders.append(co as CollisionObject2D)
 	var gm := get_node_or_null("/root/GameManager")
 	if gm != null and bool(gm.get_meta(REVEAL_META, false)):
 		_revealed = true
 		_alpha = 1.0
+		set_process(false)
 		return
-	for n in _hidden_nodes:
-		_set_active(n, false)
+	_set_all_active(false)
 
-func _set_active(g: Node2D, on: bool) -> void:
-	g.visible = on
-	g.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
-	var objs: Array[Node] = g.find_children("*", "CollisionObject2D", true, false)
-	if g is CollisionObject2D:
-		objs.append(g)
-	for n in objs:
-		var co := n as CollisionObject2D
+func _set_all_active(on: bool) -> void:
+	var pmode := Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+	for g in _hidden_nodes:
+		if is_instance_valid(g):
+			g.visible = on
+			g.process_mode = pmode
+	for co in _cached_colliders:
+		if not is_instance_valid(co):
+			continue
 		if on:
 			if co.has_meta("_sr_layer") and not ("opened" in co and bool(co.get("opened"))):
 				co.collision_layer = int(co.get_meta("_sr_layer"))
@@ -60,6 +66,8 @@ func _process(dt: float) -> void:
 			for n in _hidden_nodes:
 				if is_instance_valid(n):
 					n.modulate.a = _alpha
+		else:
+			set_process(false)
 		return
 	_poll += dt
 	if _poll < 0.1:
@@ -69,7 +77,6 @@ func _process(dt: float) -> void:
 	if not is_instance_valid(pl):
 		return
 	var p: Vector2 = pl.global_position
-	# Sam đã dash xuyên qua khe hẹp và tới đầu bên trái (x < 1150, tầng hầm y > 1180)
 	if p.x < 1150.0 and p.y > 1180.0 and p.y < 1400.0:
 		_reveal()
 
@@ -79,7 +86,7 @@ func _reveal() -> void:
 	for n in _hidden_nodes:
 		if is_instance_valid(n):
 			n.modulate.a = 0.0
-			_set_active(n, true)
+	_set_all_active(true)
 	var gm := get_node_or_null("/root/GameManager")
 	if gm != null:
 		gm.set_meta(REVEAL_META, true)

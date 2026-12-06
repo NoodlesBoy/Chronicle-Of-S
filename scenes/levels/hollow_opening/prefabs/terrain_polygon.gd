@@ -130,18 +130,12 @@ class RuinedPolyOverlay extends Node2D:
 	var edge_col := Color(0.4941, 0.6784, 0.6824, 1.0)
 	var base_col := Color(0.102, 0.1725, 0.2431, 1.0)
 	var seed_val: int = 77
+	const LAB_MID_TEX := preload("res://assets/Background/R01/R01_Background_MID.png")
 	static var _lab_near_tex: Texture2D = null
-	static var _lab_mid_tex: Texture2D = null
-	static var _tex_loaded: bool = false
+	static var _lab_mid_tex: Texture2D = LAB_MID_TEX
 
 	func _ready() -> void:
 		z_index = 1
-		if not _tex_loaded:
-			_tex_loaded = true
-			if ResourceLoader.exists("res://assets/ảnh mẫu/R01_Background_NEAR.png"):
-				_lab_near_tex = load("res://assets/ảnh mẫu/R01_Background_NEAR.png") as Texture2D
-			if ResourceLoader.exists("res://assets/Background/R01/R01_Background_MID.png"):
-				_lab_mid_tex = load("res://assets/Background/R01/R01_Background_MID.png") as Texture2D
 
 	func _draw() -> void:
 		if poly.size() < 3:

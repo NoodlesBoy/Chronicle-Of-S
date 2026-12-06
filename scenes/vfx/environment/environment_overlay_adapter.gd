@@ -10,6 +10,12 @@ const ATMOSPHERE := preload("res://scenes/vfx/environment/map_atmosphere.gd")
 @export var electrical_accents_enabled := false
 const CYBER_DETAILS := preload("res://scenes/vfx/environment/cyberpunk_details.gd")
 const MAP1_ULTRA := preload("res://scenes/vfx/map1_ultra/map1_ultra_director.gd")
+const ROOM_OVERLAY_PATHS := {
+	"Hanoi_R01": "res://assets/vfx/world/r01_environment_overlay.tres",
+	"Hanoi_R02": "res://assets/vfx/world/r02_environment_overlay.tres",
+	"Hanoi_R03": "res://assets/vfx/world/r03_environment_overlay.tres",
+}
+var _room_overlay_profiles: Dictionary = {}
 const ARC_LAYER := 2
 var _cyber_room: Node
 var _cyber_details: Node2D
@@ -55,7 +61,13 @@ func sync_room() -> void:
 	_effects = Node2D.new()
 	_effects.name = "EnvironmentOverlays"
 	room.add_child(_effects)
-	var profile: Resource = load("res://assets/vfx/world/"+id.trim_prefix("Hanoi_").to_lower()+"_environment_overlay.tres")
+	var profile: Resource = _room_overlay_profiles.get(id)
+	if profile == null:
+		var prof_path: String = str(ROOM_OVERLAY_PATHS.get(id, "res://assets/vfx/world/" + id.trim_prefix("Hanoi_").to_lower() + "_environment_overlay.tres"))
+		if ResourceLoader.exists(prof_path):
+			profile = load(prof_path)
+			if profile != null:
+				_room_overlay_profiles[id] = profile
 	var index := 0
 	for item in LAYOUTS.ROOMS[id]:
 		var zone = OVERLAY.instantiate()

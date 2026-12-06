@@ -1,8 +1,8 @@
 @tool
 extends "res://scenes/levels/hanoi_research/zone_backdrop_art.gd"
 
-const ATLAS_PATH := "res://assets/Background/R03/R03_Parallax_Atlas.png"
-const FAR_PATH := "res://assets/Background/R03/R03_Lab_Corridor_Pixel.png"
+const ATLAS_TEX := preload("res://assets/Background/R03/R03_Parallax_Atlas.png")
+const FAR_TEX := preload("res://assets/Background/R03/R03_Lab_Corridor_Pixel.png")
 const PARALLAX_SHADER = preload("res://scenes/levels/hanoi_research/r03_parallax.gdshader")
 const SPEEDS := [0.075, 0.20, 0.35]
 const BRIGHTNESS := [0.72, 0.60, 0.48]
@@ -19,8 +19,8 @@ func _build_layers() -> void:
   layer.free()
  _layers.clear()
  _last_bounds = zone_rect
- var atlas := load(ATLAS_PATH) as Texture2D
- var far_texture := load(FAR_PATH) as Texture2D
+ var atlas: Texture2D = ATLAS_TEX
+ var far_texture: Texture2D = FAR_TEX
  for i in range(3):
   var layer := ColorRect.new()
   layer.name = ["Far_LabWindows", "Mid_SupportRibs", "Near_CablesAndVents"][i]

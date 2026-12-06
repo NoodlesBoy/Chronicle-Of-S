@@ -13,8 +13,14 @@ const TOTAL_TIME := FADE_IN_TIME + HOLD_TIME + FADE_OUT_TIME
 
 var _canvas: Control
 var _title_text := ""
+var _main_title := ""
+var _sub_title := ""
+var _has_sub := false
+var _half_text_w := 175.0
 var _elapsed := 0.0
+var _redraw_accum := 0.0
 var _active := false
+static var _cached_secret_chime: AudioStreamWAV = null
 
 func _ready() -> void:
 	layer = 26
@@ -33,7 +39,19 @@ func show_region_title(title: String, play_secret_chime: bool = false) -> void:
 		return
 	var raw_title := title.strip_edges()
 	_title_text = Loc.t(raw_title)
-	_elapsed = 0.0
+	var parts := _title_text.split("\n", false, 1)
+	_main_title = parts[0] if parts.size() > 0 else _title_text
+	_sub_title = parts[1] if parts.size() > 1 else ""
+	_has_sub = not _sub_title.is_empty()
+	var font: Font = ThemeDB.fallback_font
+	var font_size := 36 if _has_sub else 40
+	var text_size := font.get_string_size(_main_title, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
+	var sub_size := font.get_string_size(_sub_title, HORIZONTAL_ALIGNMENT_LEFT, -1, 21) if _has_sub else Vector2.ZERO
+	_half_text_w = maxf(175.0, maxf(text_size.x, sub_size.x) * 0.5)
+	# Start at alpha ~0.005 (visually invisible) so FreeType outline glyphs warm on frame 0
+	# during room entry rather than causing a mid-gameplay 16ms stall several frames later.
+	_elapsed = 0.08
+	_redraw_accum = 0.0
 	_active = true
 	visible = true
 	set_process(true)
@@ -47,25 +65,27 @@ func show_region_title(title: String, play_secret_chime: bool = false) -> void:
 		_canvas.queue_redraw()
 
 func _play_secret_discovery_chime() -> void:
-	var rate := 22050
-	var dur := 0.42
-	var samples := int(rate * dur)
-	var data := PackedByteArray()
-	data.resize(samples * 2)
-	for i in range(samples):
-		var t := float(i) / float(rate)
-		var freq := 880.0 if t < 0.14 else 1318.5
-		var local_t := t if t < 0.14 else (t - 0.14)
-		var env := exp(-local_t * 9.5) * minf(1.0, local_t * 90.0)
-		var sig := (sin(TAU * freq * t) * 0.6 + sin(TAU * freq * 2.0 * t) * 0.25) * env
-		data.encode_s16(i * 2, int(round(clampf(sig, -0.9, 0.9) * 32767.0)))
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = rate
-	wav.stereo = false
-	wav.data = data
+	if _cached_secret_chime == null:
+		var rate := 22050
+		var dur := 0.42
+		var samples := int(rate * dur)
+		var data := PackedByteArray()
+		data.resize(samples * 2)
+		for i in range(samples):
+			var t := float(i) / float(rate)
+			var freq := 880.0 if t < 0.14 else 1318.5
+			var local_t := t if t < 0.14 else (t - 0.14)
+			var env := exp(-local_t * 9.5) * minf(1.0, local_t * 90.0)
+			var sig := (sin(TAU * freq * t) * 0.6 + sin(TAU * freq * 2.0 * t) * 0.25) * env
+			data.encode_s16(i * 2, int(round(clampf(sig, -0.9, 0.9) * 32767.0)))
+		var wav := AudioStreamWAV.new()
+		wav.format = AudioStreamWAV.FORMAT_16_BITS
+		wav.mix_rate = rate
+		wav.stereo = false
+		wav.data = data
+		_cached_secret_chime = wav
 	var p := AudioStreamPlayer.new()
-	p.stream = wav
+	p.stream = _cached_secret_chime
 	p.volume_db = -9.0
 	add_child(p)
 	p.finished.connect(p.queue_free)
@@ -83,7 +103,9 @@ func _process(dt: float) -> void:
 		visible = false
 		set_process(false)
 		return
-	if is_instance_valid(_canvas):
+	_redraw_accum += dt
+	if _redraw_accum >= 0.016 and is_instance_valid(_canvas):
+		_redraw_accum = 0.0
 		_canvas.queue_redraw()
 
 func _compute_alpha_and_focus() -> Vector2:
@@ -156,16 +178,13 @@ func _draw_banner() -> void:
 	var center_y := vp_size.y * 0.24
 
 	var font: Font = ThemeDB.fallback_font
-	var parts := _title_text.split("\n", false, 1)
-	var main_title: String = parts[0] if parts.size() > 0 else _title_text
-	var sub_title: String = parts[1] if parts.size() > 1 else ""
-	var has_sub := not sub_title.is_empty()
+	var main_title: String = _main_title
+	var sub_title: String = _sub_title
+	var has_sub := _has_sub
 
 	var font_size := 36 if has_sub else 40
 	var sub_font_size := 21
-	var text_size := font.get_string_size(main_title, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
-	var sub_size := font.get_string_size(sub_title, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_font_size) if has_sub else Vector2.ZERO
-	var half_text_w := maxf(175.0, maxf(text_size.x, sub_size.x) * 0.5)
+	var half_text_w := _half_text_w
 
 	var pulse := 0.78 + 0.22 * sin(_elapsed * 5.2)
 	var cyan_core := Color(0.82, 0.99, 1.0, alpha)

@@ -10,8 +10,7 @@ var gain := 1.0
 var _snapshot: Sprite2D
 
 static func spawn(parent: Node, at: Vector2, cue: String, aim := Vector2.RIGHT) -> Node2D:
-	var fx := Node2D.new()
-	fx.set_script(load("res://scenes/vfx/transient_cue.gd"))
+	var fx: Node2D = new()
 	fx.kind = cue
 	fx.direction = aim
 	fx.name = "VFX_" + cue

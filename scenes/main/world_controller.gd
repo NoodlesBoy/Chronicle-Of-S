@@ -27,9 +27,14 @@ const ROOM_PATHS := {
 }
 # Explicit registrations must survive cache eviction (standalone room previews).
 var custom_room_scenes := {}
-# Keep current + previous room cached (1 on Web) so backtracking is instant without pinning 6 rooms in RAM/VRAM.
-const ROOM_CACHE_LIMIT := 2
+# Keep recent rooms cached so backtracking & revisits avoid cold reloads without bloating RAM
+# or contending with gameplay frames via background threaded ResourceLoader locks.
+const ROOM_CACHE_LIMIT := 6
+const WEB_ROOM_CACHE_LIMIT := 4
 var _room_scene_cache: Dictionary = {}
+
+func _exit_tree() -> void:
+	_room_scene_cache.clear()
 var _progression_ref: Node
 var progression: Node:
 	get:
@@ -176,9 +181,10 @@ func travel(id: String, entry := "default", portal: Node2D = null) -> void:
 	transitioning = false
 
 func _compute_arrival(info: Dictionary, marker: Marker2D) -> Dictionary:
+	var fallback_pos: Vector2 = marker.global_position if marker != null else current_room.camera_bounds.get_center()
 	if current_room_id.begins_with("Hanoi_"):
-		var entry_dir := -1.0 if marker.global_position.x > current_room.camera_bounds.get_center().x else 1.0
-		return {"pos": marker.global_position, "dir": entry_dir, "vel": Vector2.ZERO, "walk": false}
+		var entry_dir := -1.0 if fallback_pos.x > current_room.camera_bounds.get_center().x else 1.0
+		return {"pos": fallback_pos, "dir": entry_dir, "vel": Vector2.ZERO, "walk": false}
 	var bounds: Rect2 = current_room.camera_bounds
 	var paired: Node2D = null
 	var portals := current_room.get_node_or_null("Portals")
@@ -205,8 +211,8 @@ func _compute_arrival(info: Dictionary, marker: Marker2D) -> Dictionary:
 		dir = 1.0 if paired.global_position.x < bounds.get_center().x else -1.0
 		pos = Vector2(paired.global_position.x + dir * ENTRY_OFFSET_X, paired.global_position.y + psize.y * 0.5 + float(info["rel_y"]))
 	else:
-		dir = 1.0 if marker.global_position.x < bounds.get_center().x else -1.0
-		pos = marker.global_position
+		dir = 1.0 if fallback_pos.x < bounds.get_center().x else -1.0
+		pos = fallback_pos
 	return {"pos": pos, "dir": dir, "vel": Vector2(dir * maxf(absf(vel.x), ENTRY_MIN_SPEED), vel.y), "walk": walk}
 
 func return_from_skill_trial(room_id: String, return_pos: Vector2) -> void:
@@ -221,9 +227,15 @@ func return_from_skill_trial(room_id: String, return_pos: Vector2) -> void:
 func _cache_room_scene(id: String, packed: PackedScene) -> void:
 	_room_scene_cache.erase(id)
 	_room_scene_cache[id] = packed
-	var cap := 3 if OS.has_feature("web") else ROOM_CACHE_LIMIT
+	var cap := WEB_ROOM_CACHE_LIMIT if OS.has_feature("web") else ROOM_CACHE_LIMIT
 	while _room_scene_cache.size() > cap:
 		_room_scene_cache.erase(_room_scene_cache.keys()[0])
+
+func _load_room_packed(rpath: String) -> PackedScene:
+	var packed := WEB_WARMUP.preloaded_scenes.get(rpath) as PackedScene
+	if packed != null:
+		return packed
+	return load(rpath) as PackedScene
 
 func _resolve_room_scene(id: String) -> PackedScene:
 	if custom_room_scenes.has(id):
@@ -234,14 +246,12 @@ func _resolve_room_scene(id: String) -> PackedScene:
 		return cached
 	if ROOM_PATHS.has(id):
 		var rpath: String = ROOM_PATHS[id]
-		var packed := WEB_WARMUP.preloaded_scenes.get(rpath) as PackedScene
-		if packed == null:
-			packed = load(rpath) as PackedScene
+		var packed := _load_room_packed(rpath)
 		if packed != null:
 			_cache_room_scene(id, packed)
 			return packed
 	if id.begins_with("res://") and ResourceLoader.exists(id):
-		var packed := load(id) as PackedScene
+		var packed := _load_room_packed(id)
 		if packed != null:
 			_cache_room_scene(id, packed)
 			return packed
@@ -288,7 +298,7 @@ func load_room(id: String, entry := "default", travel_info := {}) -> void:
 		arrival = _compute_arrival(travel_info, marker)
 		player.respawn_position = arrival["pos"]
 	else:
-		player.respawn_position = marker.global_position
+		player.respawn_position = marker.global_position if marker != null else current_room.camera_bounds.get_center()
 		if entry == "default" and progression.has_checkpoint and progression.checkpoint_room == id:
 			player.respawn_position = progression.checkpoint_position
 	if not progression.has_checkpoint or progression.checkpoint_room != id:
@@ -377,6 +387,11 @@ func _check_and_trigger_major_region_banner(id: String, room_node: Node) -> void
 	_region_banner.call("show_region_title", reg_title, reg_id == "HANOI_R02_SECRET")
 
 func reset_test_run() -> void:
+	transitioning = false
+	if is_instance_valid(player):
+		player.set_physics_process(true)
+		if is_instance_valid(player.combat):
+			player.combat.set_physics_process(true)
 	progression.reset_level_progress()
 	if progression != null and progression.has_meta("hanoi_r02_secret_banner_shown"):
 		progression.remove_meta("hanoi_r02_secret_banner_shown")

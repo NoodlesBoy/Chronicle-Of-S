@@ -18,6 +18,8 @@ func _ready() -> void:
 		gm.notice.emit("📍 " + room_title)
 
 func _apply_map2_rules() -> void:
+	if not is_inside_tree():
+		return
 	var gm = get_node_or_null("/root/GameManager")
 	if gm:
 		# Map 2 (Đà Nẵng) chưa mở khóa kỹ năng Dash / Air Dash

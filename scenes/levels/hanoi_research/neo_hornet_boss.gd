@@ -197,7 +197,11 @@ func _build_nodes() -> void:
 	else:
 		_fx_layer = get_node("HornetFX") as Node2D
 
+static var _cached_neo_frames: SpriteFrames = null
+
 func _build_neo_sprite_frames() -> SpriteFrames:
+	if _cached_neo_frames != null:
+		return _cached_neo_frames
 	var sf := SpriteFrames.new()
 	if sf.has_animation(&"default"):
 		sf.remove_animation(&"default")
@@ -219,7 +223,8 @@ func _build_neo_sprite_frames() -> SpriteFrames:
 			var tex := load(path) as Texture2D
 			if tex != null:
 				sf.add_frame(anim_name, tex)
-	return sf
+	_cached_neo_frames = sf
+	return _cached_neo_frames
 
 func _is_phase2() -> bool:
 	return health <= int(ceil(float(maximum_health) * 0.68))
@@ -766,7 +771,7 @@ func _update_visuals(dt: float) -> void:
 		_pen_holder.rotation_degrees = target_rot if state in [State.STORM_WINDUP, State.STORM_ACTIVE] else lerpf(_pen_holder.rotation_degrees, target_rot, dt * 20.0)
 		_pen_holder.position = _pen_holder.position.lerp(target_pos, dt * 20.0)
 
-	if _fx_layer != null:
+	if _fx_layer != null and ai_enabled and health > 0:
 		_fx_layer.queue_redraw()
 
 

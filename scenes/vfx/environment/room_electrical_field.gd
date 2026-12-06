@@ -48,7 +48,7 @@ func _apply_enabled() -> void:
 	if is_instance_valid(_back): _back.queue_redraw()
 
 func refresh() -> void:
-	if style == null: style = load("res://assets/vfx/world/balanced_electrical_field.tres")
+	if style == null: style = preload("res://assets/vfx/world/balanced_electrical_field.tres")
 	led_sites.clear(); spark_sites.clear(); bolt_sites.clear()
 	_active = {"sparks":[],"bolts":[]}
 	if _room_ref != null and is_instance_valid(_room_ref.get_ref()):

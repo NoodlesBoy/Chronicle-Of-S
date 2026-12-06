@@ -122,7 +122,7 @@ func _ready() -> void:
 		_sam.respawned.connect(_reset_encounter)
 	_reset_encounter()
 	if not Engine.is_editor_hint():
-		load("res://scenes/vfx/boss_feedback.gd").attach(self)
+		preload("res://scenes/vfx/boss_feedback.gd").attach(self)
 
 
 func _launch_standalone_preview() -> void:

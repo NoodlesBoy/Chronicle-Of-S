@@ -19,6 +19,13 @@ const HAZE_LIFE := 0.46
 const MAX_HAZE_STAMPS := 9
 const TAKEOFF_ENDS := [0.023, 0.051, 0.087, 0.133, 0.203]
 const LAND_ENDS := [0.022, 0.049, 0.090, 0.143, 0.202]
+static var _palette_template: ShaderMaterial = null
+
+static func warmup_shader() -> void:
+	if _palette_template == null:
+		_palette_template = ShaderMaterial.new()
+		_palette_template.shader = DASH_PALETTE
+		_palette_template.set_shader_parameter("landing", true)
 
 enum Track { DASH, TAKEOFF, LAND }
 
@@ -54,8 +61,9 @@ func launch(at: Vector2, size_gain: float, tint: Color, gain: float, actor: Char
 		_dash_direction = signf(facing)
 		_next_haze_x = at.x
 	if _track != Track.TAKEOFF:
-		var paint := ShaderMaterial.new()
-		paint.shader = DASH_PALETTE
+		if _palette_template == null:
+			warmup_shader()
+		var paint := _palette_template.duplicate() as ShaderMaterial
 		paint.set_shader_parameter("landing", _track == Track.LAND)
 		material = paint
 	texture = Paint.IMPULSE if _dash else Paint.MOVEMENT

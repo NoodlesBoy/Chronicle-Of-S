@@ -34,8 +34,7 @@ static func attach(source: Node, actor_role := "") -> Node2D:
 	if Engine.is_editor_hint() or not source is Node2D or source.is_queued_for_deletion(): return null
 	var existing := source.get_node_or_null("CombatVFX") as Node2D
 	if existing != null: return existing
-	var node := Node2D.new()
-	node.set_script(load("res://scenes/vfx/combat_actor_vfx.gd"))
+	var node: Node2D = new()
 	node.role = actor_role if not actor_role.is_empty() else source.get_script().resource_path.get_file().get_basename()
 	node.name = "CombatVFX"
 	source.add_child(node)

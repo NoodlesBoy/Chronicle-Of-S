@@ -18,6 +18,7 @@ const HANOI_ROOMS := ["r01_hidden_sample.tscn", "r02_analysis_lab.tscn", "r03_da
 
 var _edge: Node2D
 var _edge_size := Vector2.ZERO
+var _edge_sync_accum := 0.0
 
 const DEFAULT_HAZARD_TEX := preload("res://assets/environment/lab_tiles/hazard_spikes.png")
 
@@ -41,6 +42,8 @@ func _ready() -> void:
 			add_child(_edge)
 			add_to_group(&"hanoi_spike_edges")
 			_sync_contact_edge()
+		else:
+			set_process(false)
 
 
 func _refresh_geometry() -> void:
@@ -84,8 +87,13 @@ func _is_hanoi_room() -> bool:
 	return false
 
 
-func _process(_dt: float) -> void:
-	if is_instance_valid(_edge):
+func _process(dt: float) -> void:
+	if not is_instance_valid(_edge):
+		set_process(false)
+		return
+	_edge_sync_accum += dt
+	if _edge_sync_accum >= 0.10:
+		_edge_sync_accum = 0.0
 		_sync_contact_edge()
 
 
