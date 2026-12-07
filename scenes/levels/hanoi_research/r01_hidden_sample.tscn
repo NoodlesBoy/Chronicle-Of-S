@@ -21,6 +21,8 @@
 [ext_resource type="Texture2D" uid="uid://c0ags2rvcqi1t" path="res://scenes/levels/hanoi_research/r01_clean_bulkhead.svg" id="rnd_bulkhead"]
 [ext_resource type="Texture2D" uid="uid://qxpngkwbge8x" path="res://scenes/levels/hanoi_research/r01_clean_deck.svg" id="rnd_deck"]
 [ext_resource type="Texture2D" uid="uid://c61jla5heawvh" path="res://scenes/levels/hanoi_research/r01_clean_trim.svg" id="rnd_trim"]
+[ext_resource type="Texture2D" uid="uid://btw433q0ok8lv" path="res://scenes/levels/hanoi_research/r01_vault_wall.svg" id="vault_wall"]
+[ext_resource type="Texture2D" uid="uid://bw7p4lb2l5j51" path="res://scenes/levels/hanoi_research/r01_vault_trim.svg" id="vault_trim"]
 [ext_resource type="Script" uid="uid://dt277nigcaj1j" path="res://scenes/levels/hanoi_research/r01_tool_vault_decor.gd" id="tool_vault_decor"]
 
 [sub_resource type="RectangleShape2D" id="CrowbarPickup"]
@@ -83,20 +85,18 @@ fill_texture = ExtResource("rnd_bulkhead")
 border_texture = ExtResource("rnd_trim")
 
 [node name="R01_CeilingVaultExitCap" parent="Khu_R01_BuongTrungSinh" unique_id=1710741107 instance=ExtResource("4")]
-weathered_panels = true
 polygon = PackedVector2Array(-2680, 250, -2460, 250, -2460, 310, -2680, 310)
-fill_color = Color(0.88, 0.92, 0.96, 1)
-border_color = Color(0.26, 0.56, 0.76, 1)
-fill_texture = ExtResource("rnd_bulkhead")
-border_texture = ExtResource("rnd_trim")
+fill_color = Color(0.58, 0.42, 0.28, 1)
+border_color = Color(0.88, 0.68, 0.36, 1)
+fill_texture = ExtResource("vault_wall")
+border_texture = ExtResource("vault_trim")
 
 [node name="R01_CeilingVault" parent="Khu_R01_BuongTrungSinh" unique_id=920145572 instance=ExtResource("4")]
-weathered_panels = true
 polygon = PackedVector2Array(-2460, 40, 120, 40, 120, 100, -2460, 100)
-fill_color = Color(0.88, 0.92, 0.96, 1)
-border_color = Color(0.26, 0.56, 0.76, 1)
-fill_texture = ExtResource("rnd_bulkhead")
-border_texture = ExtResource("rnd_trim")
+fill_color = Color(0.58, 0.42, 0.28, 1)
+border_color = Color(0.88, 0.68, 0.36, 1)
+fill_texture = ExtResource("vault_wall")
+border_texture = ExtResource("vault_trim")
 
 [node name="R01_CeilingMid" parent="Khu_R01_BuongTrungSinh" unique_id=240579766 instance=ExtResource("4")]
 polygon = PackedVector2Array(120, 340, 5380, 340, 5380, 400, 120, 400)
@@ -285,44 +285,39 @@ z_index = -6
 script = ExtResource("tool_vault_decor")
 
 [node name="R01_ToolVault_WallEast" parent="Khu_R01_BuongTrungSinh" unique_id=1396614997 instance=ExtResource("4")]
-weathered_panels = true
 polygon = PackedVector2Array(60, 100, 120, 100, 120, 955, 60, 955)
-fill_color = Color(0.88, 0.92, 0.96, 1)
-border_color = Color(0.26, 0.56, 0.76, 1)
-fill_texture = ExtResource("rnd_bulkhead")
-border_texture = ExtResource("rnd_trim")
+fill_color = Color(0.58, 0.42, 0.28, 1)
+border_color = Color(0.88, 0.68, 0.36, 1)
+fill_texture = ExtResource("vault_wall")
+border_texture = ExtResource("vault_trim")
 
 [node name="R01_ToolVault_WallWestLower" parent="Khu_R01_BuongTrungSinh" unique_id=154388841 instance=ExtResource("4")]
-weathered_panels = true
 polygon = PackedVector2Array(-2460, 490, -2400, 490, -2400, 1140, -2460, 1140)
-fill_color = Color(0.88, 0.92, 0.96, 1)
-border_color = Color(0.26, 0.56, 0.76, 1)
-fill_texture = ExtResource("rnd_bulkhead")
-border_texture = ExtResource("rnd_trim")
+fill_color = Color(0.58, 0.42, 0.28, 1)
+border_color = Color(0.88, 0.68, 0.36, 1)
+fill_texture = ExtResource("vault_wall")
+border_texture = ExtResource("vault_trim")
 
 [node name="R01_ToolVault_WallWestUpper" parent="Khu_R01_BuongTrungSinh" unique_id=1860706304 instance=ExtResource("4")]
-weathered_panels = true
 polygon = PackedVector2Array(-2460, 100, -2400, 100, -2400, 310, -2460, 310)
-fill_color = Color(0.88, 0.92, 0.96, 1)
-border_color = Color(0.26, 0.56, 0.76, 1)
-fill_texture = ExtResource("rnd_bulkhead")
-border_texture = ExtResource("rnd_trim")
+fill_color = Color(0.58, 0.42, 0.28, 1)
+border_color = Color(0.88, 0.68, 0.36, 1)
+fill_texture = ExtResource("vault_wall")
+border_texture = ExtResource("vault_trim")
 
 [node name="R01_ToolVault_ExitFloor" parent="Khu_R01_BuongTrungSinh" unique_id=1920187857 instance=ExtResource("4")]
-weathered_panels = true
 polygon = PackedVector2Array(-2460, 490, -2120, 490, -2120, 530, -2460, 530)
-fill_color = Color(0.9, 0.94, 0.98, 1)
-border_color = Color(0.24, 0.62, 0.84, 1)
-fill_texture = ExtResource("rnd_bulkhead")
-border_texture = ExtResource("rnd_trim")
+fill_color = Color(0.58, 0.42, 0.28, 1)
+border_color = Color(0.88, 0.68, 0.36, 1)
+fill_texture = ExtResource("vault_wall")
+border_texture = ExtResource("vault_trim")
 
 [node name="R01_ToolVault_ExitCeiling" parent="Khu_R01_BuongTrungSinh" unique_id=874413384 instance=ExtResource("4")]
-weathered_panels = true
 polygon = PackedVector2Array(-2400, 100, -2120, 100, -2120, 310, -2400, 310)
-fill_color = Color(0.86, 0.91, 0.96, 1)
-border_color = Color(0.24, 0.6, 0.8, 1)
-fill_texture = ExtResource("rnd_bulkhead")
-border_texture = ExtResource("rnd_trim")
+fill_color = Color(0.58, 0.42, 0.28, 1)
+border_color = Color(0.88, 0.68, 0.36, 1)
+fill_texture = ExtResource("vault_wall")
+border_texture = ExtResource("vault_trim")
 
 [node name="R01_ToolVault_Plat_W1" parent="Khu_R01_BuongTrungSinh" unique_id=2048593416 instance=ExtResource("3")]
 position = Vector2(-2185, 1030)

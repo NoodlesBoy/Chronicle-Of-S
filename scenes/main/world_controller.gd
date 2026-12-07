@@ -35,6 +35,7 @@ var _room_scene_cache: Dictionary = {}
 
 func _exit_tree() -> void:
 	_room_scene_cache.clear()
+	WEB_WARMUP.clear_room_cache()
 	if get_tree() != null and get_tree().has_meta("room_preloading"):
 		get_tree().remove_meta("room_preloading")
 var _progression_ref: Node
@@ -85,33 +86,50 @@ func _ready() -> void:
 		_ensure_fade_layer()
 		_fade_rect.color = Color(0.015, 0.03, 0.06, 1.0)
 		get_tree().set_meta("room_preloading", true)
+	_suppress_auto_warm = true
 	load_room(start_room)
+	_suppress_auto_warm = false
 	if DisplayServer.get_name() != "headless":
 		player.set_physics_process(false)
 		if is_instance_valid(player.combat):
 			player.combat.set_physics_process(false)
-		call_deferred("_boot_first_room_preloaded")
+		call_deferred("_warm_room_behind_curtain", true)
 
-func _boot_first_room_preloaded() -> void:
-	if not is_inside_tree():
+func _warm_room_behind_curtain(include_player: bool = false) -> void:
+	if not is_inside_tree() or _warming_curtain_active:
 		return
-	var show_progress := not WEB_WARMUP.is_complete()
-	if show_progress:
-		_set_loading_ui(true, WEB_WARMUP.get_progress() * 0.7)
-		await WEB_WARMUP.ensure_global_ready(self, false, func(r: float) -> void: _set_loading_ui(true, r * 0.7))
+	_warming_curtain_active = true
+	_ensure_fade_layer()
+	_fade_rect.color = Color(0.015, 0.03, 0.06, 1.0)
+	get_tree().set_meta("room_preloading", true)
+	if is_instance_valid(player):
+		player.set_physics_process(false)
+		if is_instance_valid(player.combat):
+			player.combat.set_physics_process(false)
+	var show_global := not WEB_WARMUP.is_complete()
+	if show_global:
+		_set_loading_ui(true, WEB_WARMUP.get_progress() * 0.65)
+		await WEB_WARMUP.ensure_global_ready(self, false, func(r: float) -> void: _set_loading_ui(true, r * 0.65))
 		if not is_inside_tree():
+			_warming_curtain_active = false
 			return
-	_set_loading_ui(true, 0.72)
-	var extra_nodes: Array[Node] = [player]
+	var base_ratio := 0.65 if show_global else 0.0
+	var span_ratio := 1.0 - base_ratio
+	_set_loading_ui(true, base_ratio)
+	var extra_nodes: Array[Node] = []
+	if include_player and is_instance_valid(player):
+		extra_nodes.append(player)
 	var pp := get_node_or_null("ParticlePrototype")
 	if is_instance_valid(pp):
 		extra_nodes.append(pp)
-	await WEB_WARMUP.warm_room_assets(self, current_room, extra_nodes, func(r: float) -> void: _set_loading_ui(true, 0.72 + r * 0.28))
+	await WEB_WARMUP.warm_room_assets(self, current_room, extra_nodes, func(r: float) -> void: _set_loading_ui(true, base_ratio + r * span_ratio))
 	if not is_inside_tree():
+		_warming_curtain_active = false
 		return
 	for _i in range(2):
 		await get_tree().process_frame
 		if not is_inside_tree():
+			_warming_curtain_active = false
 			return
 	_set_loading_ui(false, 1.0)
 	if get_tree().has_meta("room_preloading"):
@@ -123,6 +141,7 @@ func _boot_first_room_preloaded() -> void:
 		if is_instance_valid(camera):
 			camera.snap_to_target(player.global_position)
 	await _fade_to(0.0, 0.22)
+	_warming_curtain_active = false
 
 func _physics_process(dt: float) -> void:
 	if transition_cooldown > 0.0:
@@ -145,6 +164,8 @@ const ENTRY_FALL_SPEED := 420.0
 const ENTRY_MIN_SPEED := 260.0
 const ENTRY_WALK_TIME := 0.2
 var transitioning := false
+var _suppress_auto_warm := false
+var _warming_curtain_active := false
 var _fade_rect: ColorRect
 var _loading_box: VBoxContainer
 var _loading_label: Label
@@ -241,10 +262,15 @@ func travel(id: String, entry := "default", portal: Node2D = null) -> void:
 	if is_instance_valid(player.combat):
 		player.combat.set_physics_process(false)
 	await _fade_to(1.0, FADE_OUT_TIME)
+	_suppress_auto_warm = true
 	load_room(id, entry, info)
+	_suppress_auto_warm = false
 	if DisplayServer.get_name() != "headless":
-		# Preload & GPU-upload all textures, shaders, and particle pipelines of the new room
-		# behind the black transition curtain so room entry never stutters.
+		# Preload & GPU-upload 100% of textures, shaders, particle pipelines, and audio of the new room
+		# behind the black transition curtain so entering ANY room never stutters.
+		get_tree().set_meta("room_preloading", true)
+		if not WEB_WARMUP.is_complete():
+			await WEB_WARMUP.ensure_global_ready(self, false, func(r: float) -> void: _set_loading_ui(true, r * 0.5))
 		var extra_nodes: Array[Node] = []
 		var pp := get_node_or_null("ParticlePrototype")
 		if is_instance_valid(pp):
@@ -256,6 +282,8 @@ func travel(id: String, entry := "default", portal: Node2D = null) -> void:
 			func(r: float) -> void: _set_loading_ui(r < 1.0, r)
 		)
 		_set_loading_ui(false, 1.0)
+		if get_tree().has_meta("room_preloading"):
+			get_tree().remove_meta("room_preloading")
 		if warmed_count >= 0 and is_inside_tree():
 			await get_tree().process_frame
 			if is_inside_tree():
@@ -422,6 +450,8 @@ func load_room(id: String, entry := "default", travel_info := {}) -> void:
 		MetSys.save_data.explore_cell(map_cells[0])
 	if arrival.is_empty():
 		progression.notice.emit("K/V: Parry · J/C: Chém (giữ để tụ lực) · U/I: Cung · F: Hồi máu Qi · Phím 7: Opening")
+	if DisplayServer.get_name() != "headless" and not _suppress_auto_warm and not transitioning and not WEB_WARMUP.is_room_warmed(current_room):
+		call_deferred("_warm_room_behind_curtain", false)
 
 func _resolve_major_region(id: String, room_node: Node) -> Dictionary:
 	if is_instance_valid(room_node):

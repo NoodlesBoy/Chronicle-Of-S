@@ -137,6 +137,20 @@ static var _opening_textures_warmed := false
 static var _opening_audio_warmed := false
 static var preloaded_scenes: Dictionary = {}
 static var preloaded_assets: Dictionary = {}
+static var _current_room_pinned: Dictionary = {}
+static var _warmed_room_paths: Dictionary = {}
+static var _all_sfx_warmed := false
+
+
+static func clear_room_cache() -> void:
+	_current_room_pinned.clear()
+
+
+static func is_room_warmed(room_node: Node) -> bool:
+	if not is_instance_valid(room_node):
+		return true
+	var sp := str(room_node.scene_file_path)
+	return (not sp.is_empty()) and _warmed_room_paths.has(sp)
 
 
 static func get_progress() -> float:
@@ -573,11 +587,86 @@ static func run_progressive(host: Node, preload_opening := false, fast_mode := f
 static func _collect_texture(tex: Texture2D, out_tex: Array[Texture2D], local_seen: Dictionary) -> void:
 	if tex == null:
 		return
+	var rpath := tex.resource_path
+	if "/assets/items/" in rpath:
+		PICKUP_ART.precompute_crop_rect(tex)
 	var id := tex.get_instance_id()
 	if _warmed_tex_ids.has(id) or local_seen.has(id):
 		return
 	local_seen[id] = true
 	out_tex.append(tex)
+
+
+static func _strip_dep_path(raw_dep: String) -> String:
+	var idx := raw_dep.rfind("::")
+	return raw_dep.substr(idx + 2) if idx >= 0 else raw_dep
+
+
+static func _collect_scene_dependencies(
+	root_scene_path: String,
+	out_tex: Array[Texture2D],
+	out_sh: Array[Shader],
+	out_audio: Array[String],
+	seen_tex: Dictionary,
+	seen_sh: Dictionary,
+	room_pinned: Dictionary
+) -> void:
+	if root_scene_path.is_empty() or not ResourceLoader.exists(root_scene_path):
+		return
+	var visited: Dictionary = {root_scene_path: true}
+	var queue: Array[Dictionary] = [{"path": root_scene_path, "depth": 0}]
+	while not queue.is_empty():
+		var item: Dictionary = queue.pop_front()
+		var cur_path: String = str(item["path"])
+		var depth: int = int(item["depth"])
+		if depth > 4:
+			continue
+		for raw_dep in ResourceLoader.get_dependencies(cur_path):
+			var dep := _strip_dep_path(str(raw_dep))
+			if dep.is_empty() or visited.has(dep) or not dep.begins_with("res://"):
+				continue
+			visited[dep] = true
+			var low := dep.to_lower()
+			if low.ends_with(".png") or low.ends_with(".webp") or low.ends_with(".svg") or low.ends_with(".jpg") or low.ends_with(".jpeg"):
+				if ResourceLoader.exists(dep):
+					var tx := ResourceLoader.load(dep) as Texture2D
+					if tx != null:
+						room_pinned[dep] = tx
+						_collect_texture(tx, out_tex, seen_tex)
+			elif low.ends_with(".gdshader"):
+				if ResourceLoader.exists(dep):
+					var sh := ResourceLoader.load(dep) as Shader
+					if sh != null:
+						room_pinned[dep] = sh
+						_collect_shader(sh, out_sh, seen_sh)
+			elif low.ends_with(".ogg") or low.ends_with(".mp3") or low.ends_with(".wav"):
+				if ResourceLoader.exists(dep) and not out_audio.has(dep):
+					out_audio.append(dep)
+			elif low.ends_with(".tscn") or low.ends_with(".scn") or low.ends_with(".tres") or low.ends_with(".res") or low.ends_with(".gd"):
+				if depth < 4:
+					queue.append({"path": dep, "depth": depth + 1})
+				if low.ends_with(".tscn") and ResourceLoader.exists(dep):
+					var sub_ps := ResourceLoader.load(dep)
+					if sub_ps != null:
+						room_pinned[dep] = sub_ps
+
+
+static func _collect_room_zone_audio(room_node: Node, out_audio: Array[String]) -> void:
+	var rid := str(room_node.get("room_id")) if "room_id" in room_node else ""
+	var sp := str(room_node.scene_file_path)
+	var tracks: Array[String] = []
+	if rid in ["BOSS", "Hanoi_MiniBoss1", "Mini_Boss_1", "MiniBoss1", "Hanoi_R03_HTC", "R03_HTC", "M7_Boss", "Hanoi_R05", "Danang_R09"] or "boss" in sp.to_lower():
+		tracks.append("res://assets/audio/gameplay/music_boss.ogg")
+		tracks.append("res://assets/audio/gameplay/ambient_lab.ogg")
+	if rid == "Town" or "/city/" in sp or rid.begins_with("Danang_") or "/danang_coastal/" in sp:
+		tracks.append("res://assets/audio/gameplay/music_city.ogg")
+		tracks.append("res://assets/audio/gameplay/ambient_city.ogg")
+	if rid.begins_with("Hanoi_") or "/hanoi_research/" in sp or rid.begins_with("Trial_") or "/skill_trials/" in sp:
+		tracks.append("res://assets/audio/gameplay/music_lab.mp3")
+		tracks.append("res://assets/audio/gameplay/ambient_lab.ogg")
+	for t in tracks:
+		if ResourceLoader.exists(t) and not out_audio.has(t):
+			out_audio.append(t)
 
 
 static func _collect_shader(sh: Shader, out_sh: Array[Shader], local_seen: Dictionary) -> void:
@@ -615,9 +704,10 @@ static func _pm_signature(pm: ParticleProcessMaterial, mat: Material) -> String:
 	]
 
 
-## Pre-uploads EVERY un-warmed Texture2D, compiles every un-warmed Shader, and warms every unique
-## GPUParticles2D process material inside `room_node` (and `extra_roots`) behind the transition curtain
-## so entering any room (especially first-time R01) has zero mid-gameplay texture upload or shader stalls.
+## Pre-uploads EVERY un-warmed Texture2D, compiles every un-warmed Shader, warms every unique
+## GPUParticles2D process material, precomputes item crop rects, and preloads all room audio/BGM/SFX
+## across BOTH the recursive scene dependency graph AND the live room tree behind the transition curtain
+## so EVERY room (R01..R10, City, Bosses, Trials) enters with 100% of its assets resident.
 static func warm_room_assets(host: Node, room_node: Node, extra_roots: Array[Node] = [], on_progress: Callable = Callable()) -> int:
 	if DisplayServer.get_name() == "headless" or not is_instance_valid(host) or not is_instance_valid(room_node):
 		return 0
@@ -627,11 +717,19 @@ static func warm_room_assets(host: Node, room_node: Node, extra_roots: Array[Nod
 
 	var textures: Array[Texture2D] = []
 	var shaders: Array[Shader] = []
+	var audio_paths: Array[String] = []
 	var particle_samples: Array[Dictionary] = []
 	var seen_tex: Dictionary = {}
 	var seen_sh: Dictionary = {}
 	var seen_pm: Dictionary = {}
+	var room_pinned: Dictionary = {}
+	var room_scene_path := str(room_node.scene_file_path)
 
+	# 1. Recursive scene dependency graph (catches preload/const textures, sub-scenes, shaders, audio)
+	_collect_scene_dependencies(room_scene_path, textures, shaders, audio_paths, seen_tex, seen_sh, room_pinned)
+	_collect_room_zone_audio(room_node, audio_paths)
+
+	# 2. Live scene-tree scan (catches runtime VFX adapters, dynamic SpriteFrames, script exports & uniforms)
 	var roots: Array[Node] = [room_node]
 	for er in extra_roots:
 		if is_instance_valid(er):
@@ -691,82 +789,147 @@ static func warm_room_assets(host: Node, room_node: Node, extra_roots: Array[Nod
 		elif n is MeshInstance2D:
 			_collect_texture((n as MeshInstance2D).texture, textures, seen_tex)
 
-		# Catch custom script Texture2D properties (e.g., BrightLabBackdrop.painting, Platform textures, pickup portraits)
+		# Catch ALL exported/script Texture2D properties + dynamic pickup texture paths (e.g. MemoryChipPickup evolved sprites)
 		if n.get_script() != null:
-			for prop_name in ["painting", "platform_texture", "fill_texture", "edge_texture", "atlas", "texture", "speaker_portrait", "item_texture", "evolved_texture"]:
-				if prop_name in n:
-					var pv: Variant = n.get(prop_name)
-					if pv is Texture2D:
-						_collect_texture(pv as Texture2D, textures, seen_tex)
+			for prop_info in n.get_property_list():
+				if int(prop_info.get("type", 0)) == TYPE_OBJECT and str(prop_info.get("class_name", "")) == "Texture2D":
+					var pval: Variant = n.get(str(prop_info.get("name", "")))
+					if pval is Texture2D:
+						_collect_texture(pval as Texture2D, textures, seen_tex)
+			for str_prop in ["item_texture_path", "evolved_texture_path"]:
+				if str_prop in n:
+					var dp := str(n.get(str_prop))
+					if dp.begins_with("res://") and ResourceLoader.exists(dp):
+						var dt := ResourceLoader.load(dp) as Texture2D
+						if dt != null:
+							room_pinned[dp] = dt
+							_collect_texture(dt, textures, seen_tex)
+			if "dialogue_title" in n and "use_showcase_and_kcc" in n:
+				var dtitle := str(n.get("dialogue_title"))
+				for extra_evo in [
+					"res://assets/items/s2_chip_pixel.png" if dtitle.contains("S2") else "",
+					"res://assets/items/s3_chip_pixel.png" if dtitle.contains("S3") else "",
+				]:
+					if not extra_evo.is_empty() and ResourceLoader.exists(extra_evo):
+						var et := ResourceLoader.load(extra_evo) as Texture2D
+						if et != null:
+							room_pinned[extra_evo] = et
+							_collect_texture(et, textures, seen_tex)
 
-	var total_items := textures.size() + shaders.size() + particle_samples.size()
+	# Keep current room's dependency resources pinned while in this room (frees previous room cleanly)
+	if not room_pinned.is_empty():
+		_current_room_pinned = room_pinned
+
+	# 3. Preload room zone BGM/ambience & all GameAudio SFX cues into GameAudio._cache
+	var gm := host.get_node_or_null("/root/GameManager")
+	var ga: Node = gm.call("_ensure_game_audio") if (gm != null and gm.has_method("_ensure_game_audio")) else null
+	var pending_cues: Array[String] = []
+	if ga != null and not _all_sfx_warmed:
+		var cues_dict: Variant = ga.get("CUES")
+		if cues_dict is Dictionary:
+			for ck in (cues_dict as Dictionary).keys():
+				pending_cues.append(str(ck))
+
+	var total_items := textures.size() + shaders.size() + particle_samples.size() + audio_paths.size() + pending_cues.size()
 	if total_items == 0:
+		if not room_scene_path.is_empty():
+			_warmed_room_paths[room_scene_path] = true
 		if on_progress.is_valid():
 			on_progress.call(1.0)
 		return 0
 
-	var layer := CanvasLayer.new()
-	layer.name = "RoomAssetWarmupLayer"
-	layer.layer = -100
-	layer.process_mode = Node.PROCESS_MODE_ALWAYS
-	host.add_child(layer)
-
 	var done_items := 0
 
-	# Upload all room textures in fast batches of 6 per frame
-	for tidx in range(0, textures.size(), 6):
-		var tnodes: Array[Node] = []
-		for j in range(tidx, mini(tidx + 6, textures.size())):
-			var tx := textures[j]
-			_warmed_tex_ids[tx.get_instance_id()] = true
-			var tr := TextureRect.new()
-			tr.texture = tx
-			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			tr.position = Vector2(2.0, 2.0)
-			tr.size = Vector2(4.0, 4.0)
-			tr.modulate = Color(1.0, 1.0, 1.0, 0.005)
-			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			tnodes.append(tr)
-			done_items += 1
-		if on_progress.is_valid():
-			on_progress.call(float(done_items) / float(total_items))
-		if not await _warm_nodes(tree, host, layer, tnodes, 1):
+	# Preload audio streams (BGM + Ambience + all gameplay/boss/monster SFX cues)
+	for ap in audio_paths:
+		if not is_instance_valid(host) or not host.is_inside_tree():
 			return done_items
-
-	# Compile any un-warmed room shaders in batches of 4
-	for sidx in range(0, shaders.size(), 4):
-		var snodes: Array[Node] = []
-		for j in range(sidx, mini(sidx + 4, shaders.size())):
-			var sh := shaders[j]
-			_warmed_shader_ids[sh.get_instance_id()] = true
-			snodes.append(_make_shader_quad(sh))
-			done_items += 1
-		if on_progress.is_valid():
-			on_progress.call(float(done_items) / float(total_items))
-		if not await _warm_nodes(tree, host, layer, snodes, 2):
-			return done_items
-
-	# Warm any unique room GPUParticles2D process materials
-	for sample in particle_samples:
-		_warmed_pm_keys[sample["sig"]] = true
-		var p_clone := GPUParticles2D.new()
-		p_clone.position = Vector2(4.0, 4.0)
-		p_clone.amount = 1
-		p_clone.lifetime = 0.06
-		p_clone.one_shot = true
-		p_clone.modulate = Color(1.0, 1.0, 1.0, 0.005)
-		p_clone.texture = sample["tex"] if sample["tex"] != null else MAP1_VFX_ART.kenney_flare()
-		p_clone.material = sample["mat"]
-		p_clone.process_material = sample["pm"]
-		p_clone.emitting = true
+		if ga != null and ga.has_method("preload_track") and ap.begins_with("res://assets/audio/"):
+			ga.call("preload_track", ap.trim_prefix("res://assets/audio/"), true)
+		elif ResourceLoader.exists(ap):
+			room_pinned[ap] = ResourceLoader.load(ap)
 		done_items += 1
 		if on_progress.is_valid():
 			on_progress.call(float(done_items) / float(total_items))
-		if not await _warm_nodes(tree, host, layer, [p_clone], 2):
-			return done_items
+	if not pending_cues.is_empty() and ga != null and ga.has_method("preload_cue"):
+		for ci in range(pending_cues.size()):
+			if not is_instance_valid(host) or not host.is_inside_tree():
+				return done_items
+			ga.call("preload_cue", pending_cues[ci])
+			done_items += 1
+			if ci % 6 == 5:
+				if on_progress.is_valid():
+					on_progress.call(float(done_items) / float(total_items))
+				await tree.process_frame
+		_all_sfx_warmed = true
 
-	if is_instance_valid(layer):
-		layer.queue_free()
+	var needs_gpu := (not textures.is_empty()) or (not shaders.is_empty()) or (not particle_samples.is_empty())
+	if needs_gpu:
+		var layer := CanvasLayer.new()
+		layer.name = "RoomAssetWarmupLayer"
+		layer.layer = -100
+		layer.process_mode = Node.PROCESS_MODE_ALWAYS
+		host.add_child(layer)
+
+		# Upload all room textures in fast batches of 6 per frame
+		for tidx in range(0, textures.size(), 6):
+			var tnodes: Array[Node] = []
+			for j in range(tidx, mini(tidx + 6, textures.size())):
+				var tx := textures[j]
+				_warmed_tex_ids[tx.get_instance_id()] = true
+				var tr := TextureRect.new()
+				tr.texture = tx
+				tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				tr.position = Vector2(2.0, 2.0)
+				tr.size = Vector2(4.0, 4.0)
+				tr.modulate = Color(1.0, 1.0, 1.0, 0.005)
+				tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				tnodes.append(tr)
+				done_items += 1
+			if on_progress.is_valid():
+				on_progress.call(float(done_items) / float(total_items))
+			if not await _warm_nodes(tree, host, layer, tnodes, 1):
+				return done_items
+
+		# Compile any un-warmed room shaders in batches of 4 (including MeshInstance2D variants)
+		for sidx in range(0, shaders.size(), 4):
+			var snodes: Array[Node] = []
+			for j in range(sidx, mini(sidx + 4, shaders.size())):
+				var sh := shaders[j]
+				_warmed_shader_ids[sh.get_instance_id()] = true
+				snodes.append(_make_shader_quad(sh))
+				if sh.resource_path in MESH_WEB_SHADERS:
+					snodes.append(_make_shader_mesh(sh))
+				done_items += 1
+			if on_progress.is_valid():
+				on_progress.call(float(done_items) / float(total_items))
+			if not await _warm_nodes(tree, host, layer, snodes, 2):
+				return done_items
+
+		# Warm any unique room GPUParticles2D process materials
+		for sample in particle_samples:
+			_warmed_pm_keys[sample["sig"]] = true
+			var p_clone := GPUParticles2D.new()
+			p_clone.position = Vector2(4.0, 4.0)
+			p_clone.amount = 1
+			p_clone.lifetime = 0.06
+			p_clone.one_shot = true
+			p_clone.modulate = Color(1.0, 1.0, 1.0, 0.005)
+			p_clone.texture = sample["tex"] if sample["tex"] != null else MAP1_VFX_ART.kenney_flare()
+			p_clone.material = sample["mat"]
+			p_clone.process_material = sample["pm"]
+			p_clone.emitting = true
+			done_items += 1
+			if on_progress.is_valid():
+				on_progress.call(float(done_items) / float(total_items))
+			if not await _warm_nodes(tree, host, layer, [p_clone], 2):
+				return done_items
+
+		if is_instance_valid(layer):
+			layer.queue_free()
+
+	if not room_scene_path.is_empty():
+		_warmed_room_paths[room_scene_path] = true
 	if on_progress.is_valid():
 		on_progress.call(1.0)
 	return total_items

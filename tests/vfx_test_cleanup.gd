@@ -1,6 +1,9 @@
 extends RefCounted
 ## The new Demo starts looping BGM. Release its playback before fast headless exit.
 static func finish(tree: SceneTree, code: int = 0) -> void:
+	var wu := load("res://systems/web/web_warmup.gd") as Script
+	if wu != null and wu.has_method("clear_room_cache"):
+		wu.call("clear_room_cache")
 	for voice in tree.root.find_children("*","AudioStreamPlayer",true,false):
 		voice.stop(); voice.stream = null
 	var gm = tree.root.get_node_or_null("GameManager")

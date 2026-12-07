@@ -546,9 +546,9 @@ func _prop_15_smooth_jump_no_landing_frame_and_v19_slash(game: Node) -> void:
 		vy = minf(vy + grav * step, max_f)
 		y += vy * step
 		apex = maxf(apex, -y)
-	# 2. PlatformHint has no descending ground landing bracket
+	# 2. PlatformHint has neither descending ground landing bracket nor platform-edge corner square
 	var ph: Node = sam.get_node_or_null("PlatformHint")
-	var no_landing_bracket: bool = ph != null and not ("_landing" in ph)
+	var no_landing_bracket: bool = ph != null and not ("_landing" in ph) and not ("_edge" in ph)
 	# 3. V1.9 Sam attack VFX: dual-pass slash_backing.gdshader + 8 textures + sword horizontal slash enabled
 	var slash: Node = sam.combat.slash
 	var slash_ok := false
@@ -579,12 +579,27 @@ func _prop_15_smooth_jump_no_landing_frame_and_v19_slash(game: Node) -> void:
 		and absf(top_m.position.y - top_e.position.y) <= 10.0
 	)
 	var wu_scr: Script = WEB_WARMUP
-	var preload_api_ok: bool = wu_scr.has_method("ensure_global_ready") and wu_scr.has_method("warm_room_assets")
+	var preload_api_ok: bool = wu_scr.has_method("ensure_global_ready") and wu_scr.has_method("warm_room_assets") and wu_scr.has_method("is_room_warmed")
+	var vault_wall_names := [
+		"R01_CeilingVaultExitCap", "R01_CeilingVault", "R01_ToolVault_WallEast",
+		"R01_ToolVault_WallWestLower", "R01_ToolVault_WallWestUpper",
+		"R01_ToolVault_ExitFloor", "R01_ToolVault_ExitCeiling",
+	]
+	var vault_walls_distinct := true
+	for vw_name in vault_wall_names:
+		var vw := r01.find_child(vw_name, true, false)
+		if vw == null or bool(vw.get("weathered_panels")):
+			vault_walls_distinct = false
+			break
+		var ft := vw.get("fill_texture") as Texture2D
+		if ft == null or not ft.resource_path.ends_with("r01_vault_wall.svg"):
+			vault_walls_distinct = false
+			break
 	r01.free()
 	_assert_prop("P15", "v19_slash+smooth_jump+no_landing_frame+room_preload",
-		smooth_params_ok and mono_err == 0 and apex >= 150.0 and no_landing_bracket and slash_ok and biolab_ok and preload_api_ok,
-		"smooth=%s mono_err=%d apex=%.1fpx no_frame=%s v19_slash=%s biolab_top3=%s preload_api=%s" % [
-			str(smooth_params_ok), mono_err, apex, str(no_landing_bracket), str(slash_ok), str(biolab_ok), str(preload_api_ok)
+		smooth_params_ok and mono_err == 0 and apex >= 150.0 and no_landing_bracket and slash_ok and biolab_ok and preload_api_ok and vault_walls_distinct,
+		"smooth=%s mono_err=%d apex=%.1fpx no_frame=%s v19_slash=%s biolab_top3=%s preload_api=%s vault_walls=%s" % [
+			str(smooth_params_ok), mono_err, apex, str(no_landing_bracket), str(slash_ok), str(biolab_ok), str(preload_api_ok), str(vault_walls_distinct)
 		])
 
 
