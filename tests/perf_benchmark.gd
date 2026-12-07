@@ -25,7 +25,7 @@ const ALL_ROOMS := [
 	"Danang_Secret",
 ]
 
-const SAMPLE_FRAMES := 45
+const SAMPLE_FRAMES := 60
 
 
 func _init() -> void:
@@ -109,10 +109,19 @@ func _remove_cpu_probes() -> void:
 		_probe_end.free()
 
 
+static func _pipeline_compiles_total() -> int:
+	return int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE)) + int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION))
+
+
 func _sample_frames(count: int) -> Dictionary:
 	_install_cpu_probes()
 	var cpu_samples: Array[float] = []
 	var wall_samples: Array[float] = []
+	var first6_cpu_max := 0.0
+	var first6_wall_max := 0.0
+	var over16_cpu := 0
+	var over22_wall := 0
+	var pipes_before := _pipeline_compiles_total()
 	var proc_sum := 0.0
 	var phys_sum := 0.0
 	var prev_us := Time.get_ticks_usec()
@@ -125,10 +134,19 @@ func _sample_frames(count: int) -> Dictionary:
 		prev_us = now_us
 		var p_ms := _probe_last_proc_ms
 		var ph_ms := _probe_last_phys_ms
+		var cpu_ms := p_ms + ph_ms
 		proc_sum += p_ms
 		phys_sum += ph_ms
-		cpu_samples.append(p_ms + ph_ms)
+		cpu_samples.append(cpu_ms)
 		wall_samples.append(wall_ms)
+		if i < 6:
+			first6_cpu_max = maxf(first6_cpu_max, cpu_ms)
+			first6_wall_max = maxf(first6_wall_max, wall_ms)
+		if cpu_ms > 16.67:
+			over16_cpu += 1
+		if wall_ms > 22.0:
+			over22_wall += 1
+	var pipe_delta := _pipeline_compiles_total() - pipes_before
 	cpu_samples.sort()
 	wall_samples.sort()
 	return {
@@ -138,10 +156,15 @@ func _sample_frames(count: int) -> Dictionary:
 		"cpu_p95_ms": _percentile(cpu_samples, 0.95),
 		"cpu_p99_ms": _percentile(cpu_samples, 0.99),
 		"cpu_max_ms": cpu_samples.back() if not cpu_samples.is_empty() else 0.0,
+		"f0_f5_cpu_max_ms": first6_cpu_max,
+		"f0_f5_wall_max_ms": first6_wall_max,
 		"wall_p50_ms": _percentile(wall_samples, 0.50),
 		"wall_p95_ms": _percentile(wall_samples, 0.95),
 		"wall_p99_ms": _percentile(wall_samples, 0.99),
 		"wall_max_ms": wall_samples.back() if not wall_samples.is_empty() else 0.0,
+		"over16_cpu": over16_cpu,
+		"over22_wall": over22_wall,
+		"pipe_delta": pipe_delta,
 	}
 
 
@@ -203,10 +226,7 @@ func _bench_single_room(main: Node, room_id: String) -> Dictionary:
 	await process_frame
 	var hot_ms := float(Time.get_ticks_usec() - t_hot0) / 1000.0
 
-	# Settle 3 frames before sampling steady state
-	for i in range(3):
-		await process_frame
-
+	# Sample IMMEDIATELY from F0..F59 (ZERO skipped settle frames so room-entry stutters are exposed).
 	var samples := await _sample_frames(SAMPLE_FRAMES)
 	var room_node: Node = main.get("current_room")
 	var prof := _count_tree_profile(room_node) if is_instance_valid(room_node) else {"nodes": 0, "proc": 0, "phys": 0, "canvas": 0}
@@ -218,10 +238,15 @@ func _bench_single_room(main: Node, room_id: String) -> Dictionary:
 		"cpu_p95_ms": samples["cpu_p95_ms"],
 		"cpu_p99_ms": samples["cpu_p99_ms"],
 		"cpu_max_ms": samples["cpu_max_ms"],
+		"f0_f5_cpu_max_ms": samples["f0_f5_cpu_max_ms"],
+		"f0_f5_wall_max_ms": samples["f0_f5_wall_max_ms"],
 		"wall_p50_ms": samples["wall_p50_ms"],
 		"wall_p95_ms": samples["wall_p95_ms"],
 		"wall_p99_ms": samples["wall_p99_ms"],
 		"wall_max_ms": samples["wall_max_ms"],
+		"over16_cpu": samples["over16_cpu"],
+		"over22_wall": samples["over22_wall"],
+		"pipe_delta": samples["pipe_delta"],
 		"nodes": prof["nodes"],
 		"proc_nodes": prof["proc"],
 		"phys_nodes": prof["phys"],
@@ -350,24 +375,35 @@ func _run() -> void:
 	var rooms_data: Array[Dictionary] = []
 	var worst_cpu_p99 := 0.0
 	var worst_cpu_room := ""
+	var worst_f0_f5_wall := 0.0
+	var worst_f0_f5_room := ""
 	var total_cold_ms := 0.0
 	var total_hot_ms := 0.0
+	var total_over16_cpu := 0
+	var total_over22_wall := 0
+	var total_pipe_delta := 0
 	var max_orphans := 0
 
-	print("ROOM                 | COLD_MS | HOT_MS  | CPU_P50 | CPU_P95 | CPU_P99 | CPU_MAX | PROC_N | PHYS_N | ORPH | MEM_MB")
+	print("ROOM                 | COLD_MS | HOT_MS  | F0..5_W | CPU_P99 | CPU_MAX | WALL_MX | >16C | >22W | PIPE | ORPH | MEM_MB")
 	for room_id in ALL_ROOMS:
 		var r := await _bench_single_room(main, room_id)
 		rooms_data.append(r)
 		total_cold_ms += float(r["cold_ms"])
 		total_hot_ms += float(r["hot_ms"])
+		total_over16_cpu += int(r["over16_cpu"])
+		total_over22_wall += int(r["over22_wall"])
+		total_pipe_delta += int(r["pipe_delta"])
 		if float(r["cpu_p99_ms"]) > worst_cpu_p99:
 			worst_cpu_p99 = float(r["cpu_p99_ms"])
 			worst_cpu_room = room_id
+		if float(r["f0_f5_wall_max_ms"]) > worst_f0_f5_wall:
+			worst_f0_f5_wall = float(r["f0_f5_wall_max_ms"])
+			worst_f0_f5_room = room_id
 		max_orphans = maxi(max_orphans, int(r["orphans"]))
-		print("%-20s | %7.2f | %7.2f | %7.3f | %7.3f | %7.3f | %7.3f | %6d | %6d | %4d | %6.2f" % [
-			r["room"], r["cold_ms"], r["hot_ms"],
-			r["cpu_p50_ms"], r["cpu_p95_ms"], r["cpu_p99_ms"], r["cpu_max_ms"],
-			r["proc_nodes"], r["phys_nodes"], r["orphans"], r["mem_mb"],
+		print("%-20s | %7.2f | %7.2f | %7.2f | %7.3f | %7.3f | %7.2f | %4d | %4d | %4d | %4d | %6.2f" % [
+			r["room"], r["cold_ms"], r["hot_ms"], r["f0_f5_wall_max_ms"],
+			r["cpu_p99_ms"], r["cpu_max_ms"], r["wall_max_ms"],
+			r["over16_cpu"], r["over22_wall"], r["pipe_delta"], r["orphans"], r["mem_mb"],
 		])
 	if max_orphans > 0:
 		print("--- ORPHAN NODES SNAPSHOT ---")
@@ -406,6 +442,11 @@ func _run() -> void:
 		"avg_hot_ms": total_hot_ms / float(maxi(1, rooms_data.size())),
 		"worst_cpu_p99_ms": worst_cpu_p99,
 		"worst_cpu_room": worst_cpu_room,
+		"worst_f0_f5_wall_ms": worst_f0_f5_wall,
+		"worst_f0_f5_room": worst_f0_f5_room,
+		"total_over16_cpu": total_over16_cpu,
+		"total_over22_wall": total_over22_wall,
+		"total_pipe_delta": total_pipe_delta,
 		"max_orphans": max_orphans,
 		"final_orphans": final_orphans,
 		"boot": boot,

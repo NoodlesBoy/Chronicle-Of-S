@@ -368,6 +368,163 @@ func _prop_10_vfx_budget_quiet_profile_and_uid_uniqueness() -> void:
 		"100 spawns max_live=%d<=24 quiet_elec=%s unique_uids=%d dups=%d" % [max_live, str(quiet_ok), uid_seen.size(), dup_uids.size()])
 
 
+func _prop_11_skeleton_pause_sync_and_r01_tool_vault(game: Node) -> void:
+	# Commit 7d2a19c: Skeleton2D under SamMasterRig stays PROCESS_MODE_ALWAYS while AnimationPlayers stay PROCESS_MODE_INHERIT;
+	# R01 Tool Vault platform chain stays within Sam's single-jump vertical & horizontal envelope.
+	var sam: Node = game.get("player")
+	var vis := sam.get_node_or_null("Visuals")
+	var master_rig := vis.get_node_or_null("SamMasterRig") if vis != null else null
+	var skel_count := 0
+	var skel_bad := 0
+	var ap_count := 0
+	var ap_bad := 0
+	if master_rig != null:
+		for skel in master_rig.find_children("*", "Skeleton2D", true, false):
+			skel_count += 1
+			if (skel as Node).process_mode != Node.PROCESS_MODE_ALWAYS:
+				skel_bad += 1
+		for ap in master_rig.find_children("*", "AnimationPlayer", true, false):
+			ap_count += 1
+			if (ap as Node).process_mode != Node.PROCESS_MODE_INHERIT:
+				ap_bad += 1
+	var pose_err := 0
+	for _t in range(100):
+		var f := -1.0 if _rng.randi() % 2 == 0 else 1.0
+		var running := _rng.randi() % 2 == 0
+		if vis != null and vis.has_method("set_pose"):
+			vis.call("set_pose", f, running)
+		paused = true
+		for skel in master_rig.find_children("*", "Skeleton2D", true, false):
+			if (skel as Node).process_mode != Node.PROCESS_MODE_ALWAYS:
+				pose_err += 1
+		paused = false
+
+	# Verify Tool Vault climb steps in r01_hidden_sample.tscn against Sam's single-jump apex (~170.6px)
+	var r01_scene := load("res://scenes/levels/hanoi_research/r01_hidden_sample.tscn") as PackedScene
+	var r01 := r01_scene.instantiate()
+	var vault_names := [
+		"R01_ToolVault_Plat_W1", "R01_ToolVault_Plat_W2", "R01_ToolVault_MovingMid",
+		"R01_ToolVault_Plat_E1", "R01_ToolVault_Plat_E1B", "R01_ToolVault_Plat_E2",
+		"R01_ToolVault_Plat_E3", "R01_ToolVault_Plat_Top1A", "R01_ToolVault_Plat_Top1",
+		"R01_ToolVault_Plat_Top2", "R01_ToolVault_MovingTop", "R01_ToolVault_Plat_Top3",
+	]
+	var max_dy := 0.0
+	var prev_y := 1140.0
+	var missing_plats := 0
+	for pname in vault_names:
+		var pn := r01.find_child(pname, true, false) as Node2D
+		if pn == null:
+			missing_plats += 1
+			continue
+		var climb := prev_y - pn.position.y
+		if climb > max_dy:
+			max_dy = climb
+		prev_y = pn.position.y
+	r01.free()
+	var ok := skel_count > 0 and skel_bad == 0 and ap_count > 0 and ap_bad == 0 and pose_err == 0 and missing_plats == 0 and max_dy <= 145.0
+	_assert_prop("P11", "7d2a19c", ok,
+		"skels=%d(bad=%d) aps=%d(bad=%d) 100pose_err=%d tool_vault_missing=%d max_climb=%.1fpx<=145" % [
+			skel_count, skel_bad, ap_count, ap_bad, pose_err, missing_plats, max_dy
+		])
+
+
+func _prop_12_r01_web_culling_and_guards(game: Node) -> void:
+	# Commit 7bd3752: R01 culling bounds finite/ordered, cracked door disables _process once broken,
+	# tunnel shader caches uniforms, and web skips screen-texture refraction.
+	game.call("load_room", "Hanoi_R01")
+	var room: Node = game.get("current_room")
+	var props := room.find_child("R01_LabPlaygroundProps", true, false)
+	var cull_err := 0
+	if props != null and props.has_method("_get_visible_x_range"):
+		for _t in range(100):
+			var margin := _rng.randf_range(0.0, 1200.0)
+			var r: Vector2 = props.call("_get_visible_x_range", margin)
+			if not is_finite(r.x) or not is_finite(r.y) or r.x >= r.y:
+				cull_err += 1
+	var chamber_src := FileAccess.get_file_as_string("res://scenes/levels/hanoi_research/r01_hightech_chamber.gd")
+	var intro_src := FileAccess.get_file_as_string("res://scenes/levels/hanoi_research/r01_opening_intro.gd")
+	var atmos_src := FileAccess.get_file_as_string("res://scenes/vfx/map1_ultra/map1_atmosphere_and_props_fx.gd")
+	var guards_ok := (
+		"0.16 if OS.has_feature(\"web\")" in chamber_src
+		and "_last_tunnel_uv" in intro_src
+		and "if OS.has_feature(\"web\"):" in atmos_src
+	)
+	_assert_prop("P12", "7bd3752", cull_err == 0 and guards_ok,
+		"100 cull_bounds_err=%d r01_web_guards=%s" % [cull_err, str(guards_ok)])
+
+
+func _prop_13_inherited_enum_zero_preprocess_and_spark_pool(game: Node) -> void:
+	# Commits f6c60b6 + eb92fee + c096183 + zero-stutter pass:
+	# CombatVFX resolves inherited State enums (volt_mantis -> security_crawler),
+	# GPUParticles2D preprocess == 0.0, and 100 landing sparks allocate 0 nodes.
+	var mantis := (load("res://scenes/monster/volt_mantis.tscn") as PackedScene).instantiate()
+	var holder := Node2D.new()
+	root.add_child(holder)
+	holder.add_child(mantis)
+	mantis.set_physics_process(false)
+	var cvfx_script := load("res://scenes/vfx/combat_actor_vfx.gd")
+	var obs: Node = cvfx_script.call("attach", mantis, "security_crawler")
+	var enum_err := 0
+	var states := [mantis.State.PATROL, mantis.State.WINDUP, mantis.State.DASH, mantis.State.RECOVER]
+	for _t in range(100):
+		var st = states[_rng.randi() % states.size()]
+		mantis.set("_state", st)
+		var name_s: String = str(obs.call("_state_name", "State", "_state"))
+		if name_s.is_empty() or name_s == "<null>":
+			enum_err += 1
+	holder.free()
+
+	var pf := preload("res://scenes/vfx/particles/particle_factory.gd")
+	var motes := pf.ambient_motes()
+	var pre_ok := is_zero_approx(motes.preprocess)
+	motes.free()
+
+	var mp := game.get_node_or_null("ParticlePrototype")
+	var count_before := mp.get_child_count() if mp != null else 0
+	if mp != null and mp.has_method("emit_landing_sparks"):
+		for _t in range(100):
+			mp.call("emit_landing_sparks", Vector2(_rng.randf_range(-300, 300), _rng.randf_range(-100, 100)), 2, 0.8)
+	var count_after := mp.get_child_count() if mp != null else 0
+	var no_alloc := (count_after == count_before)
+	_assert_prop("P13", "c096183+eb92fee+f6c60b6", enum_err == 0 and pre_ok and no_alloc,
+		"100 inherited_enum_err=%d preprocess_zero=%s 100_landing_sparks_alloc=%d" % [enum_err, str(pre_ok), count_after - count_before])
+
+
+func _prop_14_lazy_map_menu_and_cached_banner_chime(game: Node) -> void:
+	# Commits eb92fee + zero-stutter pass:
+	# MapTrackerMenu stays lazy before first open and restores paused state over 100 randomized cycles;
+	# RegionTitleBanner reuses cached static chime WAV across repeated triggers.
+	var menu := get_first_node_in_group("map_tracker_menu")
+	var pause_err := 0
+	if menu != null:
+		var gm := root.get_node_or_null("GameManager")
+		if gm != null:
+			gm.set("upgrade_dialog_open", false)
+			gm.set("shop_dialog_open", false)
+		for _t in range(100):
+			var init_paused := (_rng.randi() % 2 == 0)
+			paused = init_paused
+			menu.call("open_menu")
+			if not paused or not bool(menu.visible):
+				pause_err += 1
+			menu.call("close_menu")
+			if paused != init_paused or bool(menu.visible) or menu.is_processing():
+				pause_err += 1
+		paused = false
+	var banner_script := load("res://scenes/ui/hud/region_title_banner.gd")
+	var b := CanvasLayer.new()
+	b.set_script(banner_script)
+	root.add_child(b)
+	b.call("show_region_title", "Hà Nội R&D Center\nKhu vực ẩn", true)
+	var wav1: Variant = b.get("_cached_secret_chime")
+	b.call("show_region_title", "Hà Nội R&D Center\nKhu vực ẩn", true)
+	var wav2: Variant = b.get("_cached_secret_chime")
+	var chime_reused: bool = wav1 != null and wav1 == wav2
+	b.free()
+	_assert_prop("P14", "eb92fee+zero_stutter", menu != null and pause_err == 0 and chime_reused,
+		"100 map_menu_pause_err=%d chime_wav_reused=%s" % [pause_err, str(chime_reused)])
+
+
 func _run() -> void:
 	var gm := root.get_node_or_null("GameManager")
 	if gm != null:
@@ -393,6 +550,10 @@ func _run() -> void:
 	_prop_02_movement_particles_mote_texture_reuse(game)
 	_prop_04_sam_constant_speed_fixed_jump_coyote(game)
 	_prop_08_removed_mechanics_and_cache_cap(game)
+	_prop_11_skeleton_pause_sync_and_r01_tool_vault(game)
+	_prop_12_r01_web_culling_and_guards(game)
+	_prop_13_inherited_enum_zero_preprocess_and_spark_pool(game)
+	_prop_14_lazy_map_menu_and_cached_banner_chime(game)
 
 	game.queue_free()
 	for i in range(3):
