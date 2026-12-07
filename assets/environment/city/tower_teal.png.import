@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/tower_teal.png-738aa0fdfd0ee91a8a4a73a3fa57c1
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.9
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
