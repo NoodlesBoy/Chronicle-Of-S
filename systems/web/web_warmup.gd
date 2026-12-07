@@ -58,6 +58,8 @@ const ALL_WEB_SHADERS := [
 const OPENING_TEXTURE_PATHS := [
 	"res://assets/Background/R01/R01_Dark_Ruined_Lab_Backdrop.png",
 	"res://assets/Background/R01/R01_Awakening_Chamber.png",
+	"res://assets/Background/R01/R01_Tool_Vault_Backdrop.png",
+	"res://assets/Background/R01/R01_Tool_Vault_Sign.png",
 	"res://assets/ui/sam_eyes_splash.png",
 	"res://assets/Background/R02/R02_Dark_Analysis_Lab_Backdrop.png",
 	"res://scenes/actors/sam/rigs/sam_v1_2026120/assets/sprites/run_v3_parts/sam_idle_unarmed_v2.png",
@@ -98,7 +100,12 @@ const CORE_SFX_CUES := [
 const HUD_FONT_SIZES := [10, 11, 12, 13, 16, 18, 21, 36, 40]
 
 static var _running := false
+static var _fast_mode := false
+static var _progress_ratio: float = 0.0
 static var _warmed_shaders: Dictionary = {}
+static var _warmed_tex_ids: Dictionary = {}
+static var _warmed_shader_ids: Dictionary = {}
+static var _warmed_pm_keys: Dictionary = {}
 static var _inline_shaders_warmed := false
 static var _skeleton_and_hud_warmed := false
 static var _gpu_particles_warmed := false
@@ -108,6 +115,10 @@ static var _opening_textures_warmed := false
 static var _opening_audio_warmed := false
 static var preloaded_scenes: Dictionary = {}
 static var preloaded_assets: Dictionary = {}
+
+
+static func get_progress() -> float:
+	return 1.0 if is_complete() else _progress_ratio
 
 
 static func is_complete() -> bool:
@@ -242,16 +253,50 @@ static func _warm_nodes(tree: SceneTree, host: Node, layer: CanvasLayer, nodes: 
 			n.queue_free()
 	return is_instance_valid(host) and host.is_inside_tree()
 
-static func run_progressive(host: Node, preload_opening := false) -> void:
+static func _report_progress(ratio: float, on_progress: Callable) -> void:
+	_progress_ratio = maxf(_progress_ratio, clampf(ratio, 0.0, 1.0))
+	if on_progress.is_valid():
+		on_progress.call(_progress_ratio)
+
+
+static func ensure_global_ready(host: Node, preload_opening := false, on_progress: Callable = Callable()) -> void:
+	if DisplayServer.get_name() == "headless" or not is_instance_valid(host):
+		return
+	var tree := host.get_tree()
+	if tree == null:
+		return
+	_fast_mode = true
+	if _running:
+		while _running and is_instance_valid(host) and host.is_inside_tree():
+			if on_progress.is_valid():
+				on_progress.call(_progress_ratio)
+			await tree.process_frame
+	if not is_instance_valid(host) or not host.is_inside_tree():
+		_fast_mode = false
+		return
+	var needs_opening_scenes := preload_opening and (
+		not preloaded_scenes.has("res://scenes/main/main.tscn")
+		or not preloaded_scenes.has("res://scenes/levels/hanoi_research/r01_hidden_sample.tscn")
+	)
+	if not is_complete() or needs_opening_scenes:
+		await run_progressive(host, preload_opening, true, on_progress)
+	_fast_mode = false
+	_report_progress(1.0, on_progress)
+
+
+static func run_progressive(host: Node, preload_opening := false, fast_mode := false, on_progress: Callable = Callable()) -> void:
 	if _running or DisplayServer.get_name() == "headless" or not is_instance_valid(host):
 		return
 	var tree := host.get_tree()
 	if tree == null:
 		return
 	_running = true
-	for _i in range(2):
-		if not await _yield_frame(tree, host):
-			return
+	if fast_mode:
+		_fast_mode = true
+	if not _fast_mode:
+		for _i in range(2):
+			if not await _yield_frame(tree, host):
+				return
 
 	# 1. Pre-bake procedural MapMaterialArt & ParticleFactory CPU textures
 	if not _cpu_textures_warmed:
@@ -259,18 +304,19 @@ static func run_progressive(host: Node, preload_opening := false) -> void:
 		PARTICLE_FACTORY.soft_texture()
 		PARTICLE_FACTORY.glint_texture()
 		PARTICLE_FACTORY.wisp_texture()
-		if not await _yield_frame(tree, host): return
+		if not _fast_mode and not await _yield_frame(tree, host): return
 		MAP_MATERIAL_ART.bulkhead_texture()
-		if not await _yield_frame(tree, host): return
+		if not _fast_mode and not await _yield_frame(tree, host): return
 		MAP_MATERIAL_ART.rail_texture()
 		_cpu_textures_warmed = true
+		_report_progress(0.08, on_progress)
 		if not await _yield_frame(tree, host): return
 
 	# 2. Pre-cache Map1 studio-baked VFX textures & Kenney sprites
 	if not _vfx_textures_warmed:
 		MAP1_VFX_ART.noise_multi(); MAP1_VFX_ART.cryo_puff()
 		MAP1_VFX_ART.anamorphic_flare(); MAP1_VFX_ART.energy_ribbon()
-		if not await _yield_frame(tree, host): return
+		if not _fast_mode and not await _yield_frame(tree, host): return
 		MAP1_VFX_ART.painted_lightning(); MAP1_VFX_ART.painted_emp_ring()
 		MAP1_VFX_ART.painted_muzzle_blast(); MAP1_VFX_ART.painted_parry_flare()
 		MAP1_VFX_ART.kenney_flare(); MAP1_VFX_ART.kenney_spark()
@@ -278,9 +324,10 @@ static func run_progressive(host: Node, preload_opening := false) -> void:
 		MAP1_VFX_ART.kenney_star(); MAP1_VFX_ART.kenney_trace()
 		MAP1_VFX_ART.kenney_magic(); MAP1_VFX_ART.tex(MAP1_VFX_ART.PATH_KENNEY_SMOKE)
 		_vfx_textures_warmed = true
+		_report_progress(0.16, on_progress)
 		if not await _yield_frame(tree, host): return
 
-	# 3. Compile WebGL2 shaders (inline + Skeleton2D + HUD fonts + GPUParticles2D + textures + .gdshader)
+	# 3. Compile WebGL2 / OpenGL3 shaders (inline + Skeleton2D + HUD fonts + GPUParticles2D + textures + .gdshader)
 	var pending: Array[String] = []
 	for sp in ALL_WEB_SHADERS:
 		if not _warmed_shaders.has(sp) and ResourceLoader.exists(sp):
@@ -304,8 +351,10 @@ static func run_progressive(host: Node, preload_opening := false) -> void:
 					if scr.has_method(m_name):
 						var sh_res := scr.call(m_name) as Shader
 						if sh_res != null:
+							_warmed_shader_ids[sh_res.get_instance_id()] = true
 							in_nodes.append(_make_shader_quad(sh_res))
 			_inline_shaders_warmed = true
+			_report_progress(0.22, on_progress)
 			if not await _warm_nodes(tree, host, layer, in_nodes, 2):
 				return
 
@@ -313,13 +362,14 @@ static func run_progressive(host: Node, preload_opening := false) -> void:
 			var skel_nodes: Array[Node] = [_build_skeleton_warmup_node()]
 			for fsz in HUD_FONT_SIZES:
 				var lbl := Label.new()
-				lbl.text = "0123456789/ MAX [CLICK / M] R&D Center MINIMAP"
+				lbl.text = "0123456789/ MAX [CLICK / M] R&D Center MINIMAP LOADING"
 				lbl.position = Vector2(2.0, 2.0)
 				lbl.modulate = Color(1.0, 1.0, 1.0, 0.005)
 				lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				lbl.add_theme_font_size_override("font_size", fsz)
 				skel_nodes.append(lbl)
 			_skeleton_and_hud_warmed = true
+			_report_progress(0.28, on_progress)
 			if not await _warm_nodes(tree, host, layer, skel_nodes, 2):
 				return
 
@@ -335,6 +385,7 @@ static func run_progressive(host: Node, preload_opening := false) -> void:
 				gpu_p.emitting = true
 				if not await _warm_nodes(tree, host, layer, [gpu_p], 2):
 					return
+				_report_progress(0.28 + 0.10 * float(variant_idx + 1) / 5.0, on_progress)
 			for dust_fx in [PARTICLE_FACTORY.run_dust(), PARTICLE_FACTORY.dust_burst(), PARTICLE_FACTORY.landing_sparks()]:
 				dust_fx.position = Vector2(4.0, 4.0)
 				dust_fx.modulate = Color(1.0, 1.0, 1.0, 0.005)
@@ -349,46 +400,65 @@ static func run_progressive(host: Node, preload_opening := false) -> void:
 				if not alive:
 					return
 			_gpu_particles_warmed = true
+			_report_progress(0.42, on_progress)
 
 		if not _opening_textures_warmed:
 			var gpu_textures: Array[Texture2D] = [
 				MAP1_VFX_ART.APPROVED_ATLAS, MAP1_VFX_ART.MOTION_ATLAS,
 				MAP1_VFX_ART.CYBER_ARC_ATLAS, MAP1_VFX_ART.USER_ARC_ATLAS,
 				MAP1_VFX_ART.noise_multi(), MAP1_VFX_ART.cryo_puff(),
+				MAP1_VFX_ART.anamorphic_flare(), MAP1_VFX_ART.energy_ribbon(),
+				MAP1_VFX_ART.painted_lightning(), MAP1_VFX_ART.painted_emp_ring(),
+				MAP1_VFX_ART.painted_muzzle_blast(), MAP1_VFX_ART.painted_parry_flare(),
+				MAP1_VFX_ART.kenney_flare(), MAP1_VFX_ART.kenney_spark(),
+				MAP1_VFX_ART.kenney_light_soft(), MAP1_VFX_ART.kenney_light_cone(),
+				MAP1_VFX_ART.kenney_star(), MAP1_VFX_ART.kenney_trace(),
+				MAP1_VFX_ART.kenney_magic(),
 			]
+			var load_step := 0
 			for tpath in OPENING_TEXTURE_PATHS:
 				if ResourceLoader.exists(tpath):
 					var t := ResourceLoader.load(tpath) as Texture2D
 					if t != null:
 						preloaded_assets[tpath] = t
 						gpu_textures.append(t)
-				if not await _yield_frame(tree, host, layer):
-					return
-			var tex_batch := 2 if preload_opening else 1
-			for tidx in range(0, gpu_textures.size(), tex_batch):
+				load_step += 1
+				if not _fast_mode or (load_step % 4 == 0):
+					if not await _yield_frame(tree, host, layer):
+						return
+			var tidx := 0
+			while tidx < gpu_textures.size():
+				var tex_batch := 6 if _fast_mode else (2 if preload_opening else 1)
 				var tnodes: Array[Node] = []
 				for j in range(tidx, mini(tidx + tex_batch, gpu_textures.size())):
 					var tx := gpu_textures[j]
 					if tx == null: continue
+					_warmed_tex_ids[tx.get_instance_id()] = true
 					var tr := TextureRect.new()
 					tr.texture = tx; tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-					tr.position = Vector2(2.0, 2.0); tr.size = Vector2(2.0, 2.0)
+					tr.position = Vector2(2.0, 2.0); tr.size = Vector2(4.0, 4.0)
 					tr.modulate = Color(1.0, 1.0, 1.0, 0.005)
 					tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 					tnodes.append(tr)
+				tidx += tex_batch
+				_report_progress(0.42 + 0.18 * (float(mini(tidx, gpu_textures.size())) / maxf(1.0, float(gpu_textures.size()))), on_progress)
 				if not await _warm_nodes(tree, host, layer, tnodes, 1):
 					return
 			_opening_textures_warmed = true
 
-		var shader_batch := 2 if preload_opening else 1
-		for idx in range(0, pending.size(), shader_batch):
+		var sidx := 0
+		while sidx < pending.size():
+			var shader_batch := 4 if _fast_mode else (2 if preload_opening else 1)
 			var batch_nodes: Array[Node] = []
-			for i in range(idx, mini(idx + shader_batch, pending.size())):
+			for i in range(sidx, mini(sidx + shader_batch, pending.size())):
 				var path := pending[i]
 				var sh := ResourceLoader.load(path) as Shader
 				_warmed_shaders[path] = true
 				if sh != null:
+					_warmed_shader_ids[sh.get_instance_id()] = true
 					batch_nodes.append(_make_shader_quad(sh))
+			sidx += shader_batch
+			_report_progress(0.60 + 0.28 * (float(mini(sidx, pending.size())) / maxf(1.0, float(pending.size()))), on_progress)
 			if not await _warm_nodes(tree, host, layer, batch_nodes, 2):
 				return
 
@@ -407,27 +477,238 @@ static func run_progressive(host: Node, preload_opening := false) -> void:
 				ga.call("preload_track", apath.trim_prefix("res://assets/audio/"), true)
 			elif ResourceLoader.exists(apath) and not preloaded_assets.has(apath):
 				preloaded_assets[apath] = ResourceLoader.load(apath)
-			await tree.process_frame
+			if not _fast_mode:
+				await tree.process_frame
 		if ga != null and ga.has_method("preload_cue"):
+			var c_idx := 0
 			for cue_key in CORE_SFX_CUES:
 				if not is_instance_valid(host) or not host.is_inside_tree():
 					_running = false
 					return
 				ga.call("preload_cue", cue_key)
-				await tree.process_frame
+				c_idx += 1
+				if not _fast_mode or (c_idx % 4 == 0):
+					await tree.process_frame
 		_opening_audio_warmed = true
+		_report_progress(0.93, on_progress)
 
-	# 5. On Main Menu idle time, preload main.tscn, R01, and R02 so entering both rooms is snappy
+	# 5. On Main Menu idle time (or fast_mode before start), preload main.tscn, R01, and R02
 	if preload_opening:
-		for scene_path in [
+		var scene_list := [
 			"res://scenes/main/main.tscn",
 			"res://scenes/levels/hanoi_research/r01_hidden_sample.tscn",
 			"res://scenes/levels/hanoi_research/r02_analysis_lab.tscn",
-		]:
+		]
+		for sc_i in range(scene_list.size()):
+			var scene_path: String = scene_list[sc_i]
 			if not is_instance_valid(host) or not host.is_inside_tree():
 				_running = false
 				return
 			if not preloaded_scenes.has(scene_path) and ResourceLoader.exists(scene_path):
 				preloaded_scenes[scene_path] = ResourceLoader.load(scene_path)
+				_report_progress(0.93 + 0.07 * float(sc_i + 1) / float(scene_list.size()), on_progress)
 				await tree.process_frame
+	_report_progress(1.0, on_progress)
 	_running = false
+
+
+static func _collect_texture(tex: Texture2D, out_tex: Array[Texture2D], local_seen: Dictionary) -> void:
+	if tex == null:
+		return
+	var id := tex.get_instance_id()
+	if _warmed_tex_ids.has(id) or local_seen.has(id):
+		return
+	local_seen[id] = true
+	out_tex.append(tex)
+
+
+static func _collect_shader(sh: Shader, out_sh: Array[Shader], local_seen: Dictionary) -> void:
+	if sh == null:
+		return
+	var id := sh.get_instance_id()
+	if _warmed_shader_ids.has(id) or local_seen.has(id):
+		return
+	local_seen[id] = true
+	out_sh.append(sh)
+
+
+static func _collect_material(mat: Material, out_tex: Array[Texture2D], out_sh: Array[Shader], seen_tex: Dictionary, seen_sh: Dictionary) -> void:
+	if mat is ShaderMaterial:
+		var sm := mat as ShaderMaterial
+		if sm.shader != null:
+			_collect_shader(sm.shader, out_sh, seen_sh)
+			for u in sm.shader.get_shader_uniform_list():
+				if int(u.get("type", 0)) == TYPE_OBJECT:
+					var val: Variant = sm.get_shader_parameter(str(u.get("name", "")))
+					if val is Texture2D:
+						_collect_texture(val as Texture2D, out_tex, seen_tex)
+
+
+static func _pm_signature(pm: ParticleProcessMaterial, mat: Material) -> String:
+	var blend_tag := "add" if (mat is CanvasItemMaterial and (mat as CanvasItemMaterial).blend_mode == CanvasItemMaterial.BLEND_MODE_ADD) else "mix"
+	return "%d_%d_%d_%d_%d_%d_%s" % [
+		pm.emission_shape,
+		1 if pm.particle_flag_align_y else 0,
+		1 if pm.scale_curve != null else 0,
+		1 if pm.color_ramp != null else 0,
+		1 if (pm.damping_max > 0.0 or pm.damping_min > 0.0) else 0,
+		1 if (pm.angular_velocity_min != 0.0 or pm.angular_velocity_max != 0.0) else 0,
+		blend_tag,
+	]
+
+
+## Pre-uploads EVERY un-warmed Texture2D, compiles every un-warmed Shader, and warms every unique
+## GPUParticles2D process material inside `room_node` (and `extra_roots`) behind the transition curtain
+## so entering any room (especially first-time R01) has zero mid-gameplay texture upload or shader stalls.
+static func warm_room_assets(host: Node, room_node: Node, extra_roots: Array[Node] = [], on_progress: Callable = Callable()) -> int:
+	if DisplayServer.get_name() == "headless" or not is_instance_valid(host) or not is_instance_valid(room_node):
+		return 0
+	var tree := host.get_tree()
+	if tree == null:
+		return 0
+
+	var textures: Array[Texture2D] = []
+	var shaders: Array[Shader] = []
+	var particle_samples: Array[Dictionary] = []
+	var seen_tex: Dictionary = {}
+	var seen_sh: Dictionary = {}
+	var seen_pm: Dictionary = {}
+
+	var roots: Array[Node] = [room_node]
+	for er in extra_roots:
+		if is_instance_valid(er):
+			roots.append(er)
+
+	var stack: Array[Node] = []
+	for r in roots:
+		stack.append(r)
+
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if not is_instance_valid(n):
+			continue
+		for ci in range(n.get_child_count()):
+			stack.append(n.get_child(ci))
+
+		if n is CanvasItem:
+			var ci_node := n as CanvasItem
+			if ci_node.material != null:
+				_collect_material(ci_node.material, textures, shaders, seen_tex, seen_sh)
+		if n is Sprite2D:
+			_collect_texture((n as Sprite2D).texture, textures, seen_tex)
+		elif n is TextureRect:
+			_collect_texture((n as TextureRect).texture, textures, seen_tex)
+		elif n is Polygon2D:
+			_collect_texture((n as Polygon2D).texture, textures, seen_tex)
+		elif n is Line2D:
+			_collect_texture((n as Line2D).texture, textures, seen_tex)
+		elif n is NinePatchRect:
+			_collect_texture((n as NinePatchRect).texture, textures, seen_tex)
+		elif n is PointLight2D:
+			_collect_texture((n as PointLight2D).texture, textures, seen_tex)
+		elif n is AnimatedSprite2D:
+			var sf: SpriteFrames = (n as AnimatedSprite2D).sprite_frames
+			if sf != null:
+				for anim_name in sf.get_animation_names():
+					for fi in range(sf.get_frame_count(anim_name)):
+						_collect_texture(sf.get_frame_texture(anim_name, fi), textures, seen_tex)
+		elif n is TileMapLayer:
+			var ts: TileSet = (n as TileMapLayer).tile_set
+			if ts != null:
+				for si in range(ts.get_source_count()):
+					var src := ts.get_source(ts.get_source_id(si))
+					if src is TileSetAtlasSource:
+						_collect_texture((src as TileSetAtlasSource).texture, textures, seen_tex)
+		elif n is GPUParticles2D:
+			var gp := n as GPUParticles2D
+			_collect_texture(gp.texture, textures, seen_tex)
+			if gp.process_material is ParticleProcessMaterial:
+				var pm := gp.process_material as ParticleProcessMaterial
+				var sig := _pm_signature(pm, gp.material)
+				if not _warmed_pm_keys.has(sig) and not seen_pm.has(sig):
+					seen_pm[sig] = true
+					particle_samples.append({"sig": sig, "pm": pm, "tex": gp.texture, "mat": gp.material})
+		elif n is CPUParticles2D:
+			_collect_texture((n as CPUParticles2D).texture, textures, seen_tex)
+		elif n is MeshInstance2D:
+			_collect_texture((n as MeshInstance2D).texture, textures, seen_tex)
+
+		# Catch custom script Texture2D properties (e.g., BrightLabBackdrop.painting, Platform textures)
+		if n.get_script() != null:
+			for prop_name in ["painting", "platform_texture", "fill_texture", "edge_texture", "atlas", "texture"]:
+				if prop_name in n:
+					var pv: Variant = n.get(prop_name)
+					if pv is Texture2D:
+						_collect_texture(pv as Texture2D, textures, seen_tex)
+
+	var total_items := textures.size() + shaders.size() + particle_samples.size()
+	if total_items == 0:
+		if on_progress.is_valid():
+			on_progress.call(1.0)
+		return 0
+
+	var layer := CanvasLayer.new()
+	layer.name = "RoomAssetWarmupLayer"
+	layer.layer = -100
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	host.add_child(layer)
+
+	var done_items := 0
+
+	# Upload all room textures in fast batches of 6 per frame
+	for tidx in range(0, textures.size(), 6):
+		var tnodes: Array[Node] = []
+		for j in range(tidx, mini(tidx + 6, textures.size())):
+			var tx := textures[j]
+			_warmed_tex_ids[tx.get_instance_id()] = true
+			var tr := TextureRect.new()
+			tr.texture = tx
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.position = Vector2(2.0, 2.0)
+			tr.size = Vector2(4.0, 4.0)
+			tr.modulate = Color(1.0, 1.0, 1.0, 0.005)
+			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			tnodes.append(tr)
+			done_items += 1
+		if on_progress.is_valid():
+			on_progress.call(float(done_items) / float(total_items))
+		if not await _warm_nodes(tree, host, layer, tnodes, 1):
+			return done_items
+
+	# Compile any un-warmed room shaders in batches of 4
+	for sidx in range(0, shaders.size(), 4):
+		var snodes: Array[Node] = []
+		for j in range(sidx, mini(sidx + 4, shaders.size())):
+			var sh := shaders[j]
+			_warmed_shader_ids[sh.get_instance_id()] = true
+			snodes.append(_make_shader_quad(sh))
+			done_items += 1
+		if on_progress.is_valid():
+			on_progress.call(float(done_items) / float(total_items))
+		if not await _warm_nodes(tree, host, layer, snodes, 2):
+			return done_items
+
+	# Warm any unique room GPUParticles2D process materials
+	for sample in particle_samples:
+		_warmed_pm_keys[sample["sig"]] = true
+		var p_clone := GPUParticles2D.new()
+		p_clone.position = Vector2(4.0, 4.0)
+		p_clone.amount = 1
+		p_clone.lifetime = 0.06
+		p_clone.one_shot = true
+		p_clone.modulate = Color(1.0, 1.0, 1.0, 0.005)
+		p_clone.texture = sample["tex"] if sample["tex"] != null else MAP1_VFX_ART.kenney_flare()
+		p_clone.material = sample["mat"]
+		p_clone.process_material = sample["pm"]
+		p_clone.emitting = true
+		done_items += 1
+		if on_progress.is_valid():
+			on_progress.call(float(done_items) / float(total_items))
+		if not await _warm_nodes(tree, host, layer, [p_clone], 2):
+			return done_items
+
+	if is_instance_valid(layer):
+		layer.queue_free()
+	if on_progress.is_valid():
+		on_progress.call(1.0)
+	return total_items

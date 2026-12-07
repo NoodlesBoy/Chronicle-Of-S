@@ -184,7 +184,7 @@ fill_texture = ExtResource("rnd_bulkhead")
 edge_texture = ExtResource("rnd_trim")
 
 [node name="R01_BioLab_MidEast2" parent="Khu_R01_BuongTrungSinh" unique_id=702365031 instance=ExtResource("3")]
-position = Vector2(2337, 795)
+position = Vector2(2337, 825)
 size = Vector2(156, 26)
 fill_color = Color(0.88, 0.93, 0.98, 1)
 edge_color = Color(0.24, 0.66, 0.88, 1)
@@ -193,7 +193,7 @@ fill_texture = ExtResource("rnd_bulkhead")
 edge_texture = ExtResource("rnd_trim")
 
 [node name="R01_BioLab_MovingBridge" parent="Khu_R01_BuongTrungSinh" unique_id=331908185 instance=ExtResource("36_mplat")]
-position = Vector2(1725, 795)
+position = Vector2(1725, 825)
 move_offset = Vector2(500, 0)
 cycle_duration = 6.8
 platform_size = Vector2(168, 24)
@@ -205,7 +205,7 @@ fill_texture = ExtResource("rnd_bulkhead")
 edge_texture = ExtResource("rnd_trim")
 
 [node name="R01_BioLab_MidWest3" parent="Khu_R01_BuongTrungSinh" unique_id=2109477718 instance=ExtResource("3")]
-position = Vector2(1133, 795)
+position = Vector2(1133, 825)
 size = Vector2(156, 26)
 fill_color = Color(0.88, 0.93, 0.98, 1)
 edge_color = Color(0.24, 0.66, 0.88, 1)

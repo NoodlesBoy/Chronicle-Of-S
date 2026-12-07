@@ -12,6 +12,9 @@ var _start_btn: Button
 var _lang_buttons: Dictionary = {}
 var _fx_layer: Control
 var _fade_overlay: ColorRect
+var _load_box: VBoxContainer
+var _load_label: Label
+var _load_bar: ProgressBar
 var _starting := false
 var _ring_active := false
 var _ring_progress := 0.0
@@ -110,12 +113,39 @@ func _build_ui() -> void:
 	_fx_layer.draw.connect(_draw_fx)
 	add_child(_fx_layer)
 
-	# 6. Fade-to-black overlay for smooth scene transition
+	# 6. Fade-to-black overlay for smooth scene transition + preload progress indicator
 	_fade_overlay = ColorRect.new()
 	_fade_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fade_overlay.color = Color(0.015, 0.03, 0.06, 0.0)
 	_fade_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_fade_overlay)
+
+	_load_box = VBoxContainer.new()
+	_load_box.visible = false
+	_load_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_load_box.set_anchors_preset(Control.PRESET_CENTER)
+	_load_box.offset_left = -190.0
+	_load_box.offset_right = 190.0
+	_load_box.offset_top = -24.0
+	_load_box.offset_bottom = 32.0
+	_load_box.add_theme_constant_override("separation", 8)
+	_fade_overlay.add_child(_load_box)
+
+	_load_label = Label.new()
+	_load_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_load_label.add_theme_font_size_override("font_size", 15)
+	_load_label.add_theme_color_override("font_color", Color(0.76, 0.94, 1.0, 0.95))
+	_load_label.text = "LOADING... 0%"
+	_load_box.add_child(_load_label)
+
+	_load_bar = ProgressBar.new()
+	_load_bar.custom_minimum_size = Vector2(360.0, 10.0)
+	_load_bar.min_value = 0.0
+	_load_bar.max_value = 100.0
+	_load_bar.show_percentage = false
+	_load_bar.add_theme_stylebox_override("background", _make_btn_style(Color(0.05, 0.10, 0.18, 0.95), Color(0.24, 0.54, 0.78, 0.7), 1, 0))
+	_load_bar.add_theme_stylebox_override("fill", _make_btn_style(Color(0.26, 0.86, 1.0, 1.0), Color(0.72, 0.98, 1.0, 1.0), 0, 6))
+	_load_box.add_child(_load_bar)
 
 func _update_btn_pivot() -> void:
 	if is_instance_valid(_start_btn):
@@ -185,11 +215,25 @@ func _on_start_pressed() -> void:
 	, 0.0, 1.0, 0.36).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_fade_overlay, "color:a", 1.0, 0.34).set_delay(0.10)
 	await tw.finished
+	if DisplayServer.get_name() != "headless":
+		var need_wait := not WEB_WARMUP.is_complete() or not WEB_WARMUP.preloaded_scenes.has(MAIN_GAME_SCENE) or not WEB_WARMUP.preloaded_scenes.has("res://scenes/levels/hanoi_research/r01_hidden_sample.tscn")
+		if need_wait and is_instance_valid(_load_box):
+			_load_box.visible = true
+			_update_load_ui(WEB_WARMUP.get_progress())
+			await WEB_WARMUP.ensure_global_ready(self, true, _update_load_ui)
 	var preloaded := WEB_WARMUP.preloaded_scenes.get(MAIN_GAME_SCENE) as PackedScene
 	if preloaded != null:
 		get_tree().change_scene_to_packed(preloaded)
 	else:
 		get_tree().change_scene_to_file(MAIN_GAME_SCENE)
+
+
+func _update_load_ui(ratio: float) -> void:
+	var pct := clampi(int(round(ratio * 100.0)), 0, 100)
+	if is_instance_valid(_load_bar):
+		_load_bar.value = float(pct)
+	if is_instance_valid(_load_label):
+		_load_label.text = "LOADING... %d%%" % pct
 
 func _draw_fx() -> void:
 	if not _ring_active:

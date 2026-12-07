@@ -169,6 +169,10 @@ func _should_skip_intro_and_hide_kcc() -> bool:
 
 
 func _begin_opening() -> void:
+	while is_inside_tree() and get_tree().get_meta("room_preloading", false):
+		await get_tree().process_frame
+	if not is_inside_tree():
+		return
 	_world = get_tree().get_first_node_in_group("world_controller")
 	if _world == null or _world.current_room != get_parent() or not is_instance_valid(speaker):
 		set_process(false)

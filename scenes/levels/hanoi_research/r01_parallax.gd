@@ -9,8 +9,9 @@ var _last_rect := Rect2()
 var _last_offset := Vector2(INF, INF)
 
 func _ready() -> void:
-	_build_planes()
-	queue_redraw()
+	if visible or Engine.is_editor_hint():
+		_build_planes()
+		queue_redraw()
 
 func _build_planes() -> void:
 	for plane in _planes:
@@ -51,7 +52,7 @@ func _add_plane(label: String, texture_key: String, ratio: float,
 func _process(_delta: float) -> void:
 	if not visible and not Engine.is_editor_hint():
 		return
-	if _last_rect != zone_rect:
+	if _planes.is_empty() or _last_rect != zone_rect:
 		_build_planes()
 		_last_offset = Vector2(INF, INF)
 	var camera := get_viewport().get_camera_2d()

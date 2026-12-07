@@ -35,6 +35,8 @@ var _room_scene_cache: Dictionary = {}
 
 func _exit_tree() -> void:
 	_room_scene_cache.clear()
+	if get_tree() != null and get_tree().has_meta("room_preloading"):
+		get_tree().remove_meta("room_preloading")
 var _progression_ref: Node
 var progression: Node:
 	get:
@@ -59,8 +61,6 @@ func _ready() -> void:
 	add_to_group("world_controller")
 	if OS.has_feature("web"):
 		Engine.max_physics_steps_per_frame = 4
-	if DisplayServer.get_name() != "headless" and not WEB_WARMUP.is_complete():
-		call_deferred("_warmup_web_shaders")
 	var mb1_uid := ResourceUID.text_to_id("uid://c7m8b1x2r9q4k")
 	if mb1_uid != ResourceUID.INVALID_ID and not ResourceUID.has_id(mb1_uid):
 		ResourceUID.add_id(mb1_uid, "res://scenes/levels/mini_boss_1/mini_boss_1.tscn")
@@ -81,26 +81,48 @@ func _ready() -> void:
 			custom_room_scenes[start_room] = packed
 	if not ROOM_PATHS.has(start_room) and not custom_room_scenes.has(start_room):
 		start_room = "Hanoi_R01"
-	if OS.has_feature("web"):
+	if DisplayServer.get_name() != "headless":
 		_ensure_fade_layer()
-		_fade_rect.color.a = 1.0
+		_fade_rect.color = Color(0.015, 0.03, 0.06, 1.0)
+		get_tree().set_meta("room_preloading", true)
 	load_room(start_room)
-	if OS.has_feature("web"):
-		call_deferred("_web_initial_fade_in")
+	if DisplayServer.get_name() != "headless":
+		player.set_physics_process(false)
+		if is_instance_valid(player.combat):
+			player.combat.set_physics_process(false)
+		call_deferred("_boot_first_room_preloaded")
 
-func _web_initial_fade_in() -> void:
+func _boot_first_room_preloaded() -> void:
 	if not is_inside_tree():
 		return
-	await get_tree().process_frame
+	var show_progress := not WEB_WARMUP.is_complete()
+	if show_progress:
+		_set_loading_ui(true, WEB_WARMUP.get_progress() * 0.7)
+		await WEB_WARMUP.ensure_global_ready(self, false, func(r: float) -> void: _set_loading_ui(true, r * 0.7))
+		if not is_inside_tree():
+			return
+	_set_loading_ui(true, 0.72)
+	var extra_nodes: Array[Node] = [player]
+	var pp := get_node_or_null("ParticlePrototype")
+	if is_instance_valid(pp):
+		extra_nodes.append(pp)
+	await WEB_WARMUP.warm_room_assets(self, current_room, extra_nodes, func(r: float) -> void: _set_loading_ui(true, 0.72 + r * 0.28))
 	if not is_inside_tree():
 		return
-	await get_tree().process_frame
-	if not is_inside_tree():
-		return
+	for _i in range(2):
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+	_set_loading_ui(false, 1.0)
+	if get_tree().has_meta("room_preloading"):
+		get_tree().remove_meta("room_preloading")
+	if is_instance_valid(player):
+		player.set_physics_process(true)
+		if is_instance_valid(player.combat):
+			player.combat.set_physics_process(true)
+		if is_instance_valid(camera):
+			camera.snap_to_target(player.global_position)
 	await _fade_to(0.0, 0.22)
-
-func _warmup_web_shaders() -> void:
-	WEB_WARMUP.run_progressive(self, false)
 
 func _physics_process(dt: float) -> void:
 	if transition_cooldown > 0.0:
@@ -124,19 +146,69 @@ const ENTRY_MIN_SPEED := 260.0
 const ENTRY_WALK_TIME := 0.2
 var transitioning := false
 var _fade_rect: ColorRect
+var _loading_box: VBoxContainer
+var _loading_label: Label
+var _loading_bar: ProgressBar
 
 func _ensure_fade_layer() -> void:
 	if is_instance_valid(_fade_rect):
 		return
 	var layer := CanvasLayer.new()
-	layer.layer = 100
+	layer.layer = 120
 	layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	_fade_rect = ColorRect.new()
-	_fade_rect.color = Color(0.0, 0.0, 0.0, 0.0)
+	_fade_rect.color = Color(0.015, 0.03, 0.06, 0.0)
 	_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(_fade_rect)
+
+	_loading_box = VBoxContainer.new()
+	_loading_box.visible = false
+	_loading_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_loading_box.set_anchors_preset(Control.PRESET_CENTER)
+	_loading_box.offset_left = -180.0
+	_loading_box.offset_right = 180.0
+	_loading_box.offset_top = -24.0
+	_loading_box.offset_bottom = 30.0
+	_loading_box.add_theme_constant_override("separation", 8)
+	_fade_rect.add_child(_loading_box)
+
+	_loading_label = Label.new()
+	_loading_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_loading_label.add_theme_font_size_override("font_size", 15)
+	_loading_label.add_theme_color_override("font_color", Color(0.76, 0.94, 1.0, 0.95))
+	_loading_label.text = "LOADING... 0%"
+	_loading_box.add_child(_loading_label)
+
+	_loading_bar = ProgressBar.new()
+	_loading_bar.custom_minimum_size = Vector2(340.0, 10.0)
+	_loading_bar.min_value = 0.0
+	_loading_bar.max_value = 100.0
+	_loading_bar.show_percentage = false
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.05, 0.10, 0.18, 0.95)
+	bg.border_color = Color(0.24, 0.54, 0.78, 0.7)
+	bg.set_border_width_all(1)
+	bg.set_corner_radius_all(6)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(0.26, 0.86, 1.0, 1.0)
+	fill.set_corner_radius_all(6)
+	_loading_bar.add_theme_stylebox_override("background", bg)
+	_loading_bar.add_theme_stylebox_override("fill", fill)
+	_loading_box.add_child(_loading_bar)
+
 	add_child(layer)
+
+func _set_loading_ui(shown: bool, ratio: float = 0.0) -> void:
+	_ensure_fade_layer()
+	if is_instance_valid(_loading_box):
+		_loading_box.visible = shown
+	if shown:
+		var pct := clampi(int(round(ratio * 100.0)), 0, 100)
+		if is_instance_valid(_loading_bar):
+			_loading_bar.value = float(pct)
+		if is_instance_valid(_loading_label):
+			_loading_label.text = "LOADING... %d%%" % pct
 
 func _fade_to(alpha: float, duration: float) -> void:
 	_ensure_fade_layer()
@@ -171,9 +243,23 @@ func travel(id: String, entry := "default", portal: Node2D = null) -> void:
 	await _fade_to(1.0, FADE_OUT_TIME)
 	load_room(id, entry, info)
 	if DisplayServer.get_name() != "headless":
-		# Let OpenGL3 / WebGL2 finish first-frame texture uploads & VFX bind while screen is still faded to black.
-		await get_tree().process_frame
-		await get_tree().process_frame
+		# Preload & GPU-upload all textures, shaders, and particle pipelines of the new room
+		# behind the black transition curtain so room entry never stutters.
+		var extra_nodes: Array[Node] = []
+		var pp := get_node_or_null("ParticlePrototype")
+		if is_instance_valid(pp):
+			extra_nodes.append(pp)
+		var warmed_count := await WEB_WARMUP.warm_room_assets(
+			self,
+			current_room,
+			extra_nodes,
+			func(r: float) -> void: _set_loading_ui(r < 1.0, r)
+		)
+		_set_loading_ui(false, 1.0)
+		if warmed_count >= 0 and is_inside_tree():
+			await get_tree().process_frame
+			if is_inside_tree():
+				await get_tree().process_frame
 	player.set_physics_process(true)
 	if is_instance_valid(player.combat):
 		player.combat.set_physics_process(true)
