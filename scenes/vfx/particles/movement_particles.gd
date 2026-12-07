@@ -48,6 +48,8 @@ var _ghost_parts: Dictionary = {}
 var motion_audio: Node
 var jump_feedback: Node2D
 var _run_dust_pool: Array[GPUParticles2D] = []
+var _landing_spark_pool: Array[GPUParticles2D] = []
+var _landing_spark_cursor := 0
 var _run_distance := 0.0
 var _run_cursor := 0
 var run_dust_events := 0
@@ -151,6 +153,15 @@ func _init_dust_pool() -> void:
 			_run_dust_pool.append(rd)
 	FACTORY.warmup_movement_resources()
 	BrushDust.warmup_shader()
+	if _landing_spark_pool.is_empty():
+		for i in 4:
+			var sp := FACTORY.landing_sparks()
+			sp.top_level = true
+			sp.z_index = 2
+			sp.emitting = false
+			sp.visible = false
+			add_child(sp)
+			_landing_spark_pool.append(sp)
 	for i in range(DUST_POOL_SIZE):
 		var db := _new_dust()
 		db.emitting = false
@@ -165,7 +176,7 @@ func _new_dust() -> GPUParticles2D:
 	return dust
 
 func _exit_tree() -> void:
-	for fx in _dust_pool+_run_dust_pool:
+	for fx in _dust_pool+_run_dust_pool+_landing_spark_pool:
 		if is_instance_valid(fx):
 			if fx.get_parent() == null:
 				fx.free()
@@ -173,6 +184,7 @@ func _exit_tree() -> void:
 				fx.queue_free()
 	_dust_pool.clear()
 	_run_dust_pool.clear()
+	_landing_spark_pool.clear()
 	for fx in [dash, ambient, ambient_far, motion_audio, jump_feedback, _thrusters]:
 		if is_instance_valid(fx):
 			fx.queue_free()
@@ -319,7 +331,7 @@ func _reset_transient_feedback() -> void:
 	# Only finite world feedback joins this group; persistent map ambience and UI stay owned elsewhere.
 	for fx in get_tree().get_nodes_in_group("world_vfx_transients"):
 		if not fx.is_queued_for_deletion(): fx.queue_free()
-	for dust in _dust_pool+_run_dust_pool:
+	for dust in _dust_pool+_run_dust_pool+_landing_spark_pool:
 		if not is_instance_valid(dust) or not dust.is_inside_tree(): continue
 		var layers: Array = [dust]
 		for child in dust.get_children():
@@ -328,6 +340,23 @@ func _reset_transient_feedback() -> void:
 			layer.restart(); layer.emitting = false
 	if _progression != null and _progression.has_node("GameAudio"):
 		_progression.get_node("GameAudio").stop_cues()
+
+func emit_landing_sparks(at: Vector2, count: int, alpha: float) -> void:
+	if _landing_spark_pool.is_empty():
+		return
+	for side in [-1.0, 1.0]:
+		var sparks := _landing_spark_pool[_landing_spark_cursor % _landing_spark_pool.size()]
+		_landing_spark_cursor += 1
+		if not is_instance_valid(sparks):
+			continue
+		sparks.amount = maxi(1, count)
+		sparks.rotation = -0.20 if side > 0.0 else PI + 0.33
+		sparks.self_modulate.a = alpha
+		sparks.global_position = at + Vector2(side * 9.0, -6.0)
+		sparks.visible = true
+		sparks.restart()
+		sparks.emitting = true
+
 
 func _spawn_brush_dust(at: Vector2, strength: float, facing: float = 0.0,
 		takeoff: bool = false, high_drop: bool = false) -> void:

@@ -116,7 +116,7 @@ func _build_vfx_layers() -> void:
 	_ambient_motes.process_mode = Node.PROCESS_MODE_ALWAYS
 	_ambient_motes.amount = 22
 	_ambient_motes.lifetime = 3.8
-	_ambient_motes.preprocess = 0.0 if OS.has_feature("web") else 1.8
+	_ambient_motes.preprocess = 0.0
 	_ambient_motes.texture = ART.kenney_flare()
 	_ambient_motes.material = ART.additive_material()
 	var pm := ParticleProcessMaterial.new()

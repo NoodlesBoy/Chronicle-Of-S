@@ -86,8 +86,9 @@ const CORE_SFX_CUES := [
 	"pickup_item", "heal", "door_break",
 ]
 
-const HUD_FONT_SIZES := [10, 11, 12, 13, 16, 18]
+const HUD_FONT_SIZES := [10, 11, 12, 13, 16, 18, 21, 36, 40]
 
+static var _running := false
 static var _warmed_shaders: Dictionary = {}
 static var _inline_shaders_warmed := false
 static var _skeleton_and_hud_warmed := false
@@ -207,6 +208,7 @@ static func _yield_frame(tree: SceneTree, host: Node, layer: CanvasLayer = null)
 		return true
 	if is_instance_valid(layer):
 		layer.queue_free()
+	_running = false
 	return false
 
 static func _make_shader_quad(sh: Shader) -> ColorRect:
@@ -232,11 +234,12 @@ static func _warm_nodes(tree: SceneTree, host: Node, layer: CanvasLayer, nodes: 
 	return is_instance_valid(host) and host.is_inside_tree()
 
 static func run_progressive(host: Node, preload_opening := false) -> void:
-	if not OS.has_feature("web") or not is_instance_valid(host):
+	if _running or DisplayServer.get_name() == "headless" or not is_instance_valid(host):
 		return
 	var tree := host.get_tree()
 	if tree == null:
 		return
+	_running = true
 	for _i in range(2):
 		if not await _yield_frame(tree, host):
 			return
@@ -323,7 +326,7 @@ static func run_progressive(host: Node, preload_opening := false) -> void:
 				gpu_p.emitting = true
 				if not await _warm_nodes(tree, host, layer, [gpu_p], 2):
 					return
-			for dust_fx in [PARTICLE_FACTORY.run_dust(), PARTICLE_FACTORY.dust_burst()]:
+			for dust_fx in [PARTICLE_FACTORY.run_dust(), PARTICLE_FACTORY.dust_burst(), PARTICLE_FACTORY.landing_sparks()]:
 				dust_fx.position = Vector2(4.0, 4.0)
 				dust_fx.modulate = Color(1.0, 1.0, 1.0, 0.005)
 				layer.add_child(dust_fx)
@@ -352,9 +355,10 @@ static func run_progressive(host: Node, preload_opening := false) -> void:
 						gpu_textures.append(t)
 				if not await _yield_frame(tree, host, layer):
 					return
-			for tidx in range(0, gpu_textures.size(), 3):
+			var tex_batch := 2 if preload_opening else 1
+			for tidx in range(0, gpu_textures.size(), tex_batch):
 				var tnodes: Array[Node] = []
-				for j in range(tidx, mini(tidx + 3, gpu_textures.size())):
+				for j in range(tidx, mini(tidx + tex_batch, gpu_textures.size())):
 					var tx := gpu_textures[j]
 					if tx == null: continue
 					var tr := TextureRect.new()
@@ -367,9 +371,10 @@ static func run_progressive(host: Node, preload_opening := false) -> void:
 					return
 			_opening_textures_warmed = true
 
-		for idx in range(0, pending.size(), 3):
+		var shader_batch := 2 if preload_opening else 1
+		for idx in range(0, pending.size(), shader_batch):
 			var batch_nodes: Array[Node] = []
-			for i in range(idx, mini(idx + 3, pending.size())):
+			for i in range(idx, mini(idx + shader_batch, pending.size())):
 				var path := pending[i]
 				var sh := ResourceLoader.load(path) as Shader
 				_warmed_shaders[path] = true
@@ -387,6 +392,7 @@ static func run_progressive(host: Node, preload_opening := false) -> void:
 		var ga: Node = gm.call("_ensure_game_audio") if (gm != null and gm.has_method("_ensure_game_audio")) else null
 		for apath in OPENING_AUDIO_PATHS:
 			if not is_instance_valid(host) or not host.is_inside_tree():
+				_running = false
 				return
 			if ga != null and ga.has_method("preload_track"):
 				ga.call("preload_track", apath.trim_prefix("res://assets/audio/"), true)
@@ -396,6 +402,7 @@ static func run_progressive(host: Node, preload_opening := false) -> void:
 		if ga != null and ga.has_method("preload_cue"):
 			for cue_key in CORE_SFX_CUES:
 				if not is_instance_valid(host) or not host.is_inside_tree():
+					_running = false
 					return
 				ga.call("preload_cue", cue_key)
 				await tree.process_frame
@@ -409,7 +416,9 @@ static func run_progressive(host: Node, preload_opening := false) -> void:
 			"res://scenes/levels/hanoi_research/r02_analysis_lab.tscn",
 		]:
 			if not is_instance_valid(host) or not host.is_inside_tree():
+				_running = false
 				return
 			if not preloaded_scenes.has(scene_path) and ResourceLoader.exists(scene_path):
 				preloaded_scenes[scene_path] = ResourceLoader.load(scene_path)
 				await tree.process_frame
+	_running = false

@@ -281,7 +281,7 @@ static func create_mist_emitter(amount: int, box_extents: Vector2, drift_vel: Ve
 	var p := GPUParticles2D.new()
 	p.amount = clampi(amount, 2, 48)
 	p.lifetime = lifetime_sec
-	p.preprocess = 0.0 if OS.has_feature("web") else (lifetime_sec * 0.5)
+	p.preprocess = 0.0
 	p.texture = cryo_puff()
 	p.material = additive_material() if additive else mix_material()
 	var pm := ParticleProcessMaterial.new()

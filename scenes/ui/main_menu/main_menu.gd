@@ -23,7 +23,7 @@ func _ready() -> void:
 	if is_instance_valid(_start_btn):
 		_start_btn.grab_focus()
 		call_deferred("_update_btn_pivot")
-	if OS.has_feature("web"):
+	if DisplayServer.get_name() != "headless":
 		call_deferred("_start_web_warmup")
 
 func _start_web_warmup() -> void:

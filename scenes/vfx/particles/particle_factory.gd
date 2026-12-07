@@ -164,7 +164,7 @@ static func ambient_motes(area := Vector2(1100, 650)) -> GPUParticles2D:
 		pm.scale_max = 0.32
 		fx.process_material = pm
 	fx.visibility_rect = Rect2(-area * 0.5 - Vector2(100,200), area + Vector2(200,400))
-	fx.preprocess = 0.0 if OS.has_feature("web") else 5.0
+	fx.preprocess = 0.0
 	return fx
 
 static func interact_sparkle() -> GPUParticles2D:

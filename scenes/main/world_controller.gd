@@ -59,8 +59,8 @@ func _ready() -> void:
 	add_to_group("world_controller")
 	if OS.has_feature("web"):
 		Engine.max_physics_steps_per_frame = 4
-		if not WEB_WARMUP.is_complete():
-			call_deferred("_warmup_web_shaders")
+	if DisplayServer.get_name() != "headless" and not WEB_WARMUP.is_complete():
+		call_deferred("_warmup_web_shaders")
 	var mb1_uid := ResourceUID.text_to_id("uid://c7m8b1x2r9q4k")
 	if mb1_uid != ResourceUID.INVALID_ID and not ResourceUID.has_id(mb1_uid):
 		ResourceUID.add_id(mb1_uid, "res://scenes/levels/mini_boss_1/mini_boss_1.tscn")
@@ -170,8 +170,8 @@ func travel(id: String, entry := "default", portal: Node2D = null) -> void:
 		player.combat.set_physics_process(false)
 	await _fade_to(1.0, FADE_OUT_TIME)
 	load_room(id, entry, info)
-	if OS.has_feature("web"):
-		# Let WebGL2 finish first-frame texture uploads & VFX bind while screen is still faded to black.
+	if DisplayServer.get_name() != "headless":
+		# Let OpenGL3 / WebGL2 finish first-frame texture uploads & VFX bind while screen is still faded to black.
 		await get_tree().process_frame
 		await get_tree().process_frame
 	player.set_physics_process(true)

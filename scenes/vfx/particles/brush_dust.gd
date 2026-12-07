@@ -207,6 +207,11 @@ func _update_landing_haze() -> void:
 		(wisp.material as ShaderMaterial).set_shader_parameter("sprite_phase", phase)
 
 func _emit_landing_sparks(count: int) -> void:
+	var spark_alpha := _opacity * (0.93 if count > 1 else 0.53)
+	var parent_node := get_parent()
+	if parent_node != null and parent_node.has_method("emit_landing_sparks"):
+		parent_node.call("emit_landing_sparks", global_position, count, spark_alpha)
+		return
 	for side in [-1.0, 1.0]:
 		var sparks := Particles.landing_sparks()
 		sparks.amount = count
@@ -214,7 +219,7 @@ func _emit_landing_sparks(count: int) -> void:
 		sparks.z_index = 2
 		var angle := -0.20 if side > 0.0 else PI + 0.33
 		sparks.rotation = angle
-		sparks.self_modulate.a = _opacity * (0.93 if count > 1 else 0.53)
+		sparks.self_modulate.a = spark_alpha
 		Particles.spawn(self, sparks, global_position + Vector2(side * 9.0, -6.0))
 
 

@@ -29,6 +29,8 @@ var _signature := 0
 var _quad_materials: Dictionary = {}
 var _bound_clips: Array = []
 static var _point_tex_cache: Dictionary = {}
+static var _dust_pm_cache: Dictionary = {}
+static var _vapor_pm_cache: Dictionary = {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -119,32 +121,36 @@ func _configure_particles() -> void:
 	var dust := $BeamDust as GPUParticles2D
 	dust.amount = clampi(style.dust_count,1,32)
 	dust.lifetime = 6.0
-	dust.preprocess = 0.0 if OS.has_feature("web") else 5.0
+	dust.preprocess = 0.0
 	dust.texture = FACTORY.soft_texture()
 	dust.material = FACTORY._canvas_material(true)
-	var pm := FACTORY._build_process_material(Color(style.light_tint,style.dust_gain))
-	pm.initial_velocity_min = 1.0
-	pm.initial_velocity_max = 3.0
-	pm.direction = Vector3(-0.3,-1,0)
-	pm.spread = 20.0
-	pm.scale_min = style.dust_size*0.6
-	pm.scale_max = style.dust_size
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_POINTS
 	var pt_key := "%s|%s|%s|%s" % [shaft_a_start, shaft_a_end, shaft_b_start, shaft_b_end]
-	var pt_tex: ImageTexture = _point_tex_cache.get(pt_key)
-	if pt_tex == null:
-		var points := Image.create(64,1,false,Image.FORMAT_RGBAF)
-		for i in 64:
-			var t := 0.15+float(i%32)/31.0*0.65
-			var a := shaft_a_start if i < 32 else shaft_b_start
-			var b := shaft_a_end if i < 32 else shaft_b_end
-			var offset := sin(float(i)*12.3)*lerpf(4.0,32.0,t)
-			var point := a.lerp(b,t)+(b-a).normalized().orthogonal()*offset
-			points.set_pixel(i,0,Color(point.x,point.y,0,1))
-		pt_tex = ImageTexture.create_from_image(points)
-		_point_tex_cache[pt_key] = pt_tex
-	pm.emission_point_texture = pt_tex
-	pm.emission_point_count = 64
+	var dust_key := hash([style.light_tint, style.dust_gain, style.dust_size, pt_key])
+	var pm: ParticleProcessMaterial = _dust_pm_cache.get(dust_key)
+	if pm == null:
+		pm = FACTORY._build_process_material(Color(style.light_tint,style.dust_gain))
+		pm.initial_velocity_min = 1.0
+		pm.initial_velocity_max = 3.0
+		pm.direction = Vector3(-0.3,-1,0)
+		pm.spread = 20.0
+		pm.scale_min = style.dust_size*0.6
+		pm.scale_max = style.dust_size
+		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_POINTS
+		var pt_tex: ImageTexture = _point_tex_cache.get(pt_key)
+		if pt_tex == null:
+			var points := Image.create(64,1,false,Image.FORMAT_RGBAF)
+			for i in 64:
+				var t := 0.15+float(i%32)/31.0*0.65
+				var a := shaft_a_start if i < 32 else shaft_b_start
+				var b := shaft_a_end if i < 32 else shaft_b_end
+				var offset := sin(float(i)*12.3)*lerpf(4.0,32.0,t)
+				var point := a.lerp(b,t)+(b-a).normalized().orthogonal()*offset
+				points.set_pixel(i,0,Color(point.x,point.y,0,1))
+			pt_tex = ImageTexture.create_from_image(points)
+			_point_tex_cache[pt_key] = pt_tex
+		pm.emission_point_texture = pt_tex
+		pm.emission_point_count = 64
+		_dust_pm_cache[dust_key] = pm
 	dust.process_material = pm
 	dust.visibility_rect = haze_rect.grow(60)
 	var steam := $VentSteam as GPUParticles2D
@@ -153,17 +159,21 @@ func _configure_particles() -> void:
 	steam.texture = FACTORY.wisp_texture()
 	steam.material = FACTORY._wisp_material(false)
 	steam.self_modulate = Color(style.haze_tint.lightened(0.3),style.steam_gain)
-	var vapor := FACTORY._build_process_material(Color(1,1,1,0.8))
-	vapor.initial_velocity_min = 18.0*style.steam_rise
-	vapor.initial_velocity_max = 30.0*style.steam_rise
-	vapor.spread = 12.0
-	vapor.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	vapor.emission_box_extents = Vector3(7,1,0)
-	vapor.scale_min = 0.45*style.steam_size
-	vapor.scale_max = 0.65*style.steam_size
-	vapor.scale_3d_min = Vector3(0.65,1.8,1)
-	vapor.scale_3d_max = Vector3(0.9,2.4,1)
-	vapor.scale_curve = FACTORY._curve([Vector2(0,0.5),Vector2(1,1.3)])
+	var vapor_key := hash([style.steam_rise, style.steam_size])
+	var vapor: ParticleProcessMaterial = _vapor_pm_cache.get(vapor_key)
+	if vapor == null:
+		vapor = FACTORY._build_process_material(Color(1,1,1,0.8))
+		vapor.initial_velocity_min = 18.0*style.steam_rise
+		vapor.initial_velocity_max = 30.0*style.steam_rise
+		vapor.spread = 12.0
+		vapor.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+		vapor.emission_box_extents = Vector3(7,1,0)
+		vapor.scale_min = 0.45*style.steam_size
+		vapor.scale_max = 0.65*style.steam_size
+		vapor.scale_3d_min = Vector3(0.65,1.8,1)
+		vapor.scale_3d_max = Vector3(0.9,2.4,1)
+		vapor.scale_curve = FACTORY._curve([Vector2(0,0.5),Vector2(1,1.3)])
+		_vapor_pm_cache[vapor_key] = vapor
 	steam.process_material = vapor
 	var steam_bounds_scale: float = maxf(1.0,maxf(style.steam_size,style.steam_rise))
 	steam.visibility_rect = Rect2(-70,-160,140,190).grow(100.0*(steam_bounds_scale-1.0))
