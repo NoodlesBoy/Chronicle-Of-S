@@ -115,6 +115,8 @@ var _mesh_hand_empty: CanvasItem
 var _jump_hand_sword: CanvasItem
 var _jump_hand_unarmed: CanvasItem
 var _jump_hand_crowbar: CanvasItem
+var _jump_hips: Node2D
+const JUMP_HIPS_BASE_Y := -313.0
 
 var _active_state: StringName = &"Idle_Sword"
 var _weapon_mode: StringName = &"sword"
@@ -176,6 +178,7 @@ func _ready() -> void:
 			_mesh_hand_empty = _meshes_node.get_node_or_null("HandEmptyMesh") as CanvasItem
 		if is_instance_valid(_team_jump_rig):
 			_jump_ap = _team_jump_rig.get_node_or_null("AnimationPlayer") as AnimationPlayer
+			_jump_hips = _team_jump_rig.get_node_or_null("Skeleton2D/root/hips") as Node2D
 			var jhand := _team_jump_rig.get_node_or_null("Skeleton2D/root/hips/torso/arm_F_upper/arm_F_lower/hand_sword")
 			if jhand != null:
 				_jump_hand_sword = jhand.get_node_or_null("spr_hand_sword") as CanvasItem
@@ -306,7 +309,7 @@ func set_chamber_pose(frame_idx: int, facing_dir: float = 1.0) -> void:
 func trigger_jump_launch() -> void:
 	_land_timer = 0.0
 	_air_time = 0.0
-	_squash_scale = Vector2(0.89, 1.13)
+	_squash_scale = Vector2(0.95, 1.06)
 	_play_master_state(&"Jump", true)
 
 
@@ -459,7 +462,7 @@ func set_pose(facing: float, dashing: bool) -> void:
 	# Detect takeoff and touchdown transitions.
 	var jumping_now: bool = not grounded and vel.y < 0.0
 	if jumping_now and (_was_grounded or not _was_jumping):
-		_squash_scale = Vector2(0.90, 1.12)
+		_squash_scale = Vector2(0.95, 1.06)
 		_land_timer = 0.0
 		_air_time = 0.0
 
@@ -551,7 +554,7 @@ func set_pose(facing: float, dashing: bool) -> void:
 			restart_anim = true
 	elif not grounded:
 		target_state = &"Jump"
-		var target_jump_t := clampf(remap(vel.y, -550.0, 550.0, 0.0, 0.66), 0.0, 0.66)
+		var target_jump_t := clampf(remap(vel.y, -820.0, 680.0, 0.0, 0.66), 0.0, 0.66)
 		if _active_state != &"Jump":
 			_jump_anim_time = target_jump_t
 		else:
@@ -559,7 +562,7 @@ func set_pose(facing: float, dashing: bool) -> void:
 		jump_seek_time = _jump_anim_time
 		if vel.y > 0.0:
 			var fall_ratio: float = clampf(vel.y / 800.0, 0.0, 1.0)
-			var fall_stretch := Vector2(1.0 - 0.05 * fall_ratio, 1.0 + 0.06 * fall_ratio)
+			var fall_stretch := Vector2(1.0 - 0.04 * fall_ratio, 1.0 + 0.05 * fall_ratio)
 			_squash_scale = _squash_scale.lerp(fall_stretch, minf(1.0, dt * 10.0))
 	else:
 		var speed_x := absf(vel.x)
@@ -583,6 +586,13 @@ func set_pose(facing: float, dashing: bool) -> void:
 				_jump_ap.assigned_animation = &"jump_air"
 			_jump_ap.seek(jump_seek_time, true)
 			_jump_ap.pause()
+			# Strip the baked in-place vertical jump arc (-223 bone units = -32 px) from jump_air
+			# so Sam's body follows her real CharacterBody2D trajectory smoothly without mid-air surges.
+			if is_instance_valid(_jump_hips):
+				_jump_hips.position = Vector2(
+					_jump_hips.position.x * 0.25,
+					lerpf(JUMP_HIPS_BASE_Y, _jump_hips.position.y, 0.10)
+				)
 	elif target_state != &"Guard" and is_instance_valid(_master_ap):
 		if slash_seek_time >= 0.0:
 			if _master_ap.assigned_animation != target_state and _master_ap.has_animation(target_state):
