@@ -574,15 +574,17 @@ func _prop_15_smooth_jump_no_landing_frame_and_v19_slash(game: Node) -> void:
 	var mid_w := r01.find_child("R01_BioLab_MidWest", true, false) as Node2D
 	var biolab_ok := (
 		mid_e != null and top_e != null and top_m != null and top_w != null and mid_w != null
-		and (mid_e.position.y - top_e.position.y) <= 115.0
-		and (mid_w.position.y - top_w.position.y) <= 115.0
+		and (mid_e.position.y - top_e.position.y) <= 75.0
+		and (mid_w.position.y - top_w.position.y) <= 75.0
 		and absf(top_m.position.y - top_e.position.y) <= 10.0
 	)
+	var wu_scr: Script = WEB_WARMUP
+	var preload_api_ok: bool = wu_scr.has_method("ensure_global_ready") and wu_scr.has_method("warm_room_assets")
 	r01.free()
-	_assert_prop("P15", "v19_slash+smooth_jump+no_landing_frame",
-		smooth_params_ok and mono_err == 0 and apex >= 150.0 and no_landing_bracket and slash_ok and biolab_ok,
-		"smooth=%s mono_err=%d apex=%.1fpx no_frame=%s v19_slash=%s biolab_top3=%s" % [
-			str(smooth_params_ok), mono_err, apex, str(no_landing_bracket), str(slash_ok), str(biolab_ok)
+	_assert_prop("P15", "v19_slash+smooth_jump+no_landing_frame+room_preload",
+		smooth_params_ok and mono_err == 0 and apex >= 150.0 and no_landing_bracket and slash_ok and biolab_ok and preload_api_ok,
+		"smooth=%s mono_err=%d apex=%.1fpx no_frame=%s v19_slash=%s biolab_top3=%s preload_api=%s" % [
+			str(smooth_params_ok), mono_err, apex, str(no_landing_bracket), str(slash_ok), str(biolab_ok), str(preload_api_ok)
 		])
 
 

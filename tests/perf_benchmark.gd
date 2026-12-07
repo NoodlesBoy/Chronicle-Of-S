@@ -225,6 +225,11 @@ func _bench_single_room(main: Node, room_id: String) -> Dictionary:
 	main.call("load_room", room_id)
 	await process_frame
 	var hot_ms := float(Time.get_ticks_usec() - t_hot0) / 1000.0
+	if DisplayServer.get_name() != "headless":
+		var rn: Node = main.get("current_room")
+		if is_instance_valid(rn):
+			await WEB_WARMUP.warm_room_assets(main, rn)
+			await process_frame
 
 	# Sample IMMEDIATELY from F0..F59 (ZERO skipped settle frames so room-entry stutters are exposed).
 	var samples := await _sample_frames(SAMPLE_FRAMES)
@@ -369,6 +374,11 @@ func _run() -> void:
 	var packed := load("res://scenes/main/main.tscn") as PackedScene
 	var main := packed.instantiate()
 	root.add_child(main)
+	var t_pre0 := Time.get_ticks_usec()
+	while get_meta("room_preloading", false):
+		await process_frame
+	if DisplayServer.get_name() != "headless":
+		print("PRELOAD_CURTAIN_MS: %.2fms" % (float(Time.get_ticks_usec() - t_pre0) / 1000.0))
 	for i in range(4):
 		await process_frame
 
@@ -419,6 +429,7 @@ func _run() -> void:
 	if "_room_scene_cache" in main:
 		(main.get("_room_scene_cache") as Dictionary).clear()
 	WEB_WARMUP.preloaded_scenes.clear()
+	WEB_WARMUP.preloaded_assets.clear()
 	main.queue_free()
 	for i in range(4):
 		await process_frame
