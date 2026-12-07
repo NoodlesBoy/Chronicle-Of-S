@@ -27,6 +27,7 @@ var duration := 1.0
 var clock := 0.0
 var hit_flash := 0.0
 var direction := -1.0
+var intro_paused := false
 var _origin: Vector2
 var _patrol_time := 0.0
 var _beam_hit := false
@@ -98,6 +99,16 @@ func _contact_bounds() -> Rect2:
 func touches_body(player_bounds: Rect2) -> bool:
 	return health > 0 and _contact_bounds().intersects(player_bounds)
 
+func is_parryable_attack() -> bool:
+	return health > 0 and (state == State.CHARGE or state == State.FIRE)
+
+func _play_sfx(key: String, variation: float = 0.05) -> void:
+	if not is_inside_tree():
+		return
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null and gm.has_method("play_sfx"):
+		gm.call("play_sfx", key, variation, global_position)
+
 func try_stomp(from: Vector2, to: Vector2, half_width: float) -> bool:
 	var bounds := _contact_bounds()
 	var top := bounds.position.y
@@ -108,23 +119,32 @@ func try_stomp(from: Vector2, to: Vector2, half_width: float) -> bool:
 		return false
 	if not EnemyHitCooldown.try_start(self):
 		return true
-	_apply_hit()
+	_apply_hit(Vector2.UP, Vector2(crossing_x, top))
 	return true
 
-func receive_hit(damage: int, _direction: Vector2, _point: Vector2) -> bool:
+func receive_hit(damage: int, hit_dir: Vector2, point: Vector2) -> bool:
 	if not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player") as CharacterBody2D
 	if health <= 0 or damage <= 0 or (is_instance_valid(_player) and _player.is_dead):
 		return false
 	if not EnemyHitCooldown.try_start(self):
 		return false
-	_apply_hit()
+	_apply_hit(hit_dir, point)
 	return true
 
-func _apply_hit() -> void:
+func _apply_hit(hit_dir: Vector2 = Vector2.UP, point: Vector2 = Vector2.ZERO) -> void:
 	health = maxi(0, health - 1)
 	hit_flash = 0.23
+	if get_parent() != null and is_inside_tree():
+		var hit_pos := point if point != Vector2.ZERO else global_position
+		var bdir := hit_dir.normalized() if hit_dir.length_squared() > 0.01 else Vector2.UP
+		if health == 0:
+			VFX_ART.spawn_spark_burst(get_parent(), global_position, Vector2.UP, 16, accent.lightened(0.2), 1.15)
+			VFX_ART.spawn_spark_burst(get_parent(), global_position, bdir, 10, Color(0.45, 0.96, 1.0, 1.0), 0.95)
+		else:
+			VFX_ART.spawn_spark_burst(get_parent(), hit_pos, bdir, 8, accent.lightened(0.25), 0.85)
 	if health == 0:
+		_play_sfx("monster_death", 0.06)
 		if is_instance_valid(_hurtbox):
 			_hurtbox.set_deferred("monitorable", false)
 		_set_state(State.BREAK, 0.72)
@@ -138,6 +158,8 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(_player) or _player.is_dead:
 		_beam_vfx.queue_redraw()
 		return
+	if intro_paused:
+		return
 	clock += delta
 	_discharge = minf(1.0, _discharge + delta / 0.23)
 	time = minf(time + delta, duration)
@@ -149,6 +171,7 @@ func _physics_process(delta: float) -> void:
 		State.CHARGE:
 			if time >= duration:
 				_set_state(State.FIRE, 0.17)
+				_play_sfx("monster_laser", 0.05)
 				_check_beam()
 		State.FIRE:
 			_check_beam()
@@ -168,6 +191,7 @@ func begin_charge() -> void:
 	direction = -1.0 if _player.global_position.x < global_position.x else 1.0
 	_beam_hit = false
 	_set_state(State.CHARGE, 1.35)
+	_play_sfx("boss_warning", 0.05)
 
 func _beam_start() -> Vector2:
 	return Vector2(position.x + direction * 25.0, beam_y)

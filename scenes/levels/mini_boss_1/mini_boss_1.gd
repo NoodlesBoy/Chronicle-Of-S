@@ -1,4 +1,4 @@
-extends Node2D
+extends "res://scenes/world/room_base.gd"
 
 const SURFACE_ART := preload("res://scenes/world/map_material_art.gd")
 
@@ -18,10 +18,7 @@ const DOOR_H := FLOOR_Y - DOOR_TOP_Y
 const LEFT_DOOR_X := 52.0
 const RIGHT_DOOR_X := 1228.0
 const DOOR_W := 36.0
-
-@export var room_id := "Hanoi_MiniBoss1"
-@export var room_title := "MINI BOSS 1 — BUỒNG BÁO ĐỘNG"
-@export var camera_bounds := Rect2(0, 0, 1280, 720)
+const CONTACT_COOLDOWN := 0.65
 
 @export_group("💬 Lời thoại KCC (Báo động Mini Boss 1)")
 @export var kcc_speaker_name: String = "Kiên Cún Con"
@@ -34,13 +31,18 @@ const DOOR_W := 36.0
 
 var player: CharacterBody2D
 var _player_shape: CollisionShape2D
-var _prev_jump_speed_u := 209.0
-var _jump_modified := false
+var _entry_spawn_pos := Vector2(1140.0, 534.0)
+var _entry_spawn_captured := false
+var _contact_cooldown_left := 0.0
+var _idle_redraw_accum := 0.0
 
 var drones: Array[Drone] = []
 var active_drone: Drone
 var won := false
 var current_phase := 1
+var ai_enabled: bool:
+	get:
+		return not won and not _intro_playing
 var maximum_health: int:
 	get:
 		return drones.size() * Drone.STOMPS_TO_DEFEAT
@@ -67,17 +69,21 @@ var _relay := 1.0
 @onready var _portal_to_r02: Area2D = $Portals/To_R02
 @onready var _portal_to_r01: Area2D = $Portals/To_R01
 
+func _init() -> void:
+	room_id = "Hanoi_MiniBoss1"
+	room_title = "MINI BOSS 1 — BUỒNG BÁO ĐỘNG"
+	major_region_id = "HANOI_RND"
+	major_region_title = "Hà Nội R&D Center"
+	camera_bounds = Rect2(0, 0, 1280, 720)
+
 func _ready() -> void:
-	if get_parent() == get_tree().root:
-		call_deferred("launch_standalone_preview")
+	super._ready()
+	if Engine.is_editor_hint() or get_parent() == get_tree().root:
 		return
 
 	player = get_tree().get_first_node_in_group("player") as CharacterBody2D
 	if is_instance_valid(player):
 		_player_shape = player.get_node_or_null("CollisionShape2D") as CollisionShape2D
-		_prev_jump_speed_u = player.jump_speed_u
-		player.jump_speed_u = 232.0
-		_jump_modified = true
 		if not player.respawned.is_connected(_reset_encounter):
 			player.respawned.connect(_reset_encounter)
 
@@ -95,12 +101,15 @@ func _ready() -> void:
 		_door_progress = 0.0
 		_set_doors_locked(false)
 		for drone in drones:
+			drone.intro_paused = false
 			drone.deactivate_defeated()
 	else:
 		won = false
 		_door_progress = 0.0
 		_set_doors_locked(true)
 		_intro_playing = true
+		for drone in drones:
+			drone.intro_paused = true
 		_run_alarm_intro.call_deferred()
 
 	if not Engine.is_editor_hint():
@@ -110,17 +119,38 @@ func _exit_tree() -> void:
 	if is_instance_valid(player):
 		if player.respawned.is_connected(_reset_encounter):
 			player.respawned.disconnect(_reset_encounter)
-		if _jump_modified:
-			player.jump_speed_u = _prev_jump_speed_u
-			_jump_modified = false
 
-func launch_standalone_preview() -> void:
-	if not is_inside_tree() or get_parent() != get_tree().root:
+func _capture_entry_spawn() -> void:
+	if _entry_spawn_captured:
 		return
-	get_tree().set_meta("opening_start_room", room_id)
-	if not scene_file_path.is_empty():
-		get_tree().set_meta("opening_start_scene", scene_file_path)
-	get_tree().change_scene_to_file("res://scenes/main/main.tscn")
+	var from_r01 := get_node_or_null("Spawns/from_r01") as Marker2D
+	var from_r02 := get_node_or_null("Spawns/from_r02") as Marker2D
+	var center_x := camera_bounds.get_center().x
+	if is_instance_valid(player) and player.global_position.x < center_x and is_instance_valid(from_r02):
+		_entry_spawn_pos = from_r02.global_position
+	elif is_instance_valid(from_r01):
+		_entry_spawn_pos = from_r01.global_position
+	else:
+		_entry_spawn_pos = Vector2(1140.0, 534.0)
+	_entry_spawn_captured = true
+
+func _inward_facing() -> float:
+	return 1.0 if _entry_spawn_pos.x < camera_bounds.get_center().x else -1.0
+
+func _play_sfx(key: String, variation: float = 0.04, origin: Vector2 = Vector2.INF) -> void:
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null and gm.has_method("play_sfx"):
+		gm.call("play_sfx", key, variation, origin)
+
+func _sync_combat_bgm(active_fight: bool) -> void:
+	var gm := get_node_or_null("/root/GameManager")
+	if gm == null:
+		return
+	if active_fight:
+		if gm.has_method("set_zone_bgm"):
+			gm.call("set_zone_bgm", "BOSS")
+	elif gm.has_method("update_room_bgm"):
+		gm.call("update_room_bgm", room_id, scene_file_path)
 
 func _set_doors_locked(locked: bool) -> void:
 	if is_instance_valid(_left_door_shape):
@@ -135,13 +165,24 @@ func _set_doors_locked(locked: bool) -> void:
 func _run_alarm_intro() -> void:
 	if not is_inside_tree():
 		return
+	# Chờ màn hình preload tài nguyên & chuyển phòng hoàn tất giống R01 trước khi đóng cửa / mở thoại
+	while is_inside_tree() and get_tree().get_meta("room_preloading", false):
+		await get_tree().process_frame
+	var wc := get_tree().get_first_node_in_group("world_controller") if is_inside_tree() else null
+	while is_inside_tree() and is_instance_valid(wc) and bool(wc.get("transitioning")):
+		await get_tree().process_frame
+	if not is_inside_tree() or won:
+		_intro_playing = false
+		for drone in drones:
+			drone.intro_paused = false
+		return
+	_capture_entry_spawn()
 	if is_instance_valid(player):
-		player.facing = -1.0
+		player.facing = _inward_facing()
 		player.velocity = Vector2.ZERO
-		player.menu_input_lock = 0.75
-	# Chờ màn hình sáng dần khi vừa chuyển phòng từ R01 sang
-	await get_tree().create_timer(0.14).timeout
-	if not is_inside_tree():
+		player.menu_input_lock = 0.65
+	await get_tree().create_timer(0.10).timeout
+	if not is_inside_tree() or won:
 		return
 	# Hai cánh cửa sập xuống 2 phía bên trái và bên phải của map
 	if _door_tween != null and _door_tween.is_running():
@@ -150,16 +191,19 @@ func _run_alarm_intro() -> void:
 	_door_tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	_door_tween.tween_property(self, "_door_progress", 1.0, 0.28)
 	await _door_tween.finished
-	if not is_inside_tree():
+	if not is_inside_tree() or won:
 		return
 	_spawn_slam_sparks(LEFT_DOOR_X)
 	_spawn_slam_sparks(RIGHT_DOOR_X)
+	_play_sfx("door_break", 0.04, Vector2(camera_bounds.get_center().x, FLOOR_Y))
 	var cam := get_tree().get_first_node_in_group("camera_rig")
 	if cam != null and cam.has_method("trigger_impulse"):
 		cam.call("trigger_impulse", 11.0, 0.28)
 	await get_tree().create_timer(0.18).timeout
-	if not is_inside_tree() or not is_instance_valid(player):
+	if not is_inside_tree() or not is_instance_valid(player) or won:
 		_intro_playing = false
+		for drone in drones:
+			drone.intro_paused = false
 		return
 	var dialogue := KienDialogue.new()
 	add_child(dialogue)
@@ -178,7 +222,13 @@ func _run_alarm_intro() -> void:
 		player
 	)
 	await dialogue.closed
+	if not is_inside_tree():
+		return
 	_intro_playing = false
+	for drone in drones:
+		drone.intro_paused = false
+	if not won:
+		_sync_combat_bgm(true)
 	if is_instance_valid(_player_shape):
 		_last_foot = _player_foot()
 
@@ -197,6 +247,7 @@ func _spawn_slam_sparks(door_x: float) -> void:
 func _open_doors_after_victory() -> void:
 	_set_doors_locked(false)
 	_relay = 0.0
+	_play_sfx("door_break", 0.06, Vector2(camera_bounds.get_center().x, FLOOR_Y))
 	for x in [LEFT_DOOR_X,RIGHT_DOOR_X]:
 		preload("res://scenes/vfx/event_vfx.gd").spawn(self,to_global(Vector2(x,DOOR_TOP_Y+DOOR_H*0.5)),"door",Vector2(DOOR_W,DOOR_H))
 	var cam := get_tree().get_first_node_in_group("camera_rig")
@@ -208,14 +259,6 @@ func _open_doors_after_victory() -> void:
 	_door_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_door_tween.tween_property(self, "_door_progress", 0.0, 0.55)
 
-func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_R:
-		if won:
-			return
-		if is_instance_valid(player):
-			player.respawn()
-			get_viewport().set_input_as_handled()
-
 func _on_defeated(drone: Drone) -> void:
 	if drone == active_drone:
 		active_drone = null
@@ -226,25 +269,37 @@ func _on_defeated(drone: Drone) -> void:
 		if gm != null:
 			gm.defeated_bosses[BOSS_KEY] = true
 			gm.notice.emit("Đã tiêu diệt hết Robot bảo vệ! 2 cánh cửa đã mở — lối sang R02 ở phía bên trái!")
+		_sync_combat_bgm(false)
 		_open_doors_after_victory()
 
 func _reset_encounter() -> void:
 	var gm := get_node_or_null("/root/GameManager")
 	if gm != null and bool(gm.defeated_bosses.get(BOSS_KEY, false)):
 		return
+	_capture_entry_spawn()
 	won = false
 	_intro_playing = false
 	active_drone = null
 	_turn = 0
 	_next_attack_in = 2.3
+	_contact_cooldown_left = 0.0
 	_door_progress = 1.0
 	_relay = 1.0
 	_slam_sparks.clear()
 	_set_doors_locked(true)
+	if is_instance_valid(player):
+		var parent_2d := player.get_parent() as Node2D
+		player.respawn_position = parent_2d.to_local(_entry_spawn_pos) if parent_2d != null else _entry_spawn_pos
+		player.global_position = _entry_spawn_pos
+		player.velocity = Vector2.ZERO
+		player.facing = _inward_facing()
+		player.reset_physics_interpolation()
 	if is_instance_valid(_player_shape):
 		_last_foot = _player_foot()
 	for drone in drones:
+		drone.intro_paused = false
 		drone.reset_fight()
+	_sync_combat_bgm(true)
 
 func remaining_drones() -> int:
 	var remaining := 0
@@ -267,6 +322,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if won or player.is_dead or _intro_playing:
 		return
+	_contact_cooldown_left = maxf(0.0, _contact_cooldown_left - delta)
 	_check_drone_contact()
 	if won or player.is_dead or (active_drone != null and active_drone.state != Drone.State.PATROL):
 		return
@@ -296,11 +352,12 @@ func _check_drone_contact() -> void:
 			_last_foot = Vector2(foot.x, drone.head_y())
 			return
 	_last_foot = foot
-	if player.is_invincible:
+	if _contact_cooldown_left > 0.0 or player.is_invincible:
 		return
 	var bounds := Rect2(_player_shape.global_position - size * 0.5, size)
 	for drone in drones:
 		if drone.touches_body(bounds):
+			_contact_cooldown_left = CONTACT_COOLDOWN
 			player.take_damage(1, drone.global_position)
 			return
 
@@ -318,6 +375,11 @@ func _process(delta: float) -> void:
 		vel.y += 720.0 * delta
 		sp["vel"] = vel
 		sp["pos"] = (sp["pos"] as Vector2) + vel * delta
+	if won and _door_progress <= 0.001 and _slam_sparks.is_empty() and _relay >= 1.0:
+		_idle_redraw_accum += delta
+		if _idle_redraw_accum < 0.033:
+			return
+		_idle_redraw_accum = 0.0
 	queue_redraw()
 
 func _draw() -> void:

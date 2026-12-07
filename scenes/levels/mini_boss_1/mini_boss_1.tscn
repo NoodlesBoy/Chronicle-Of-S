@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3 uid="uid://c7m8b1x2r9q4k"]
+[gd_scene load_steps=8 format=3 uid="uid://c7m8b1x2r9q4k"]
 
 [ext_resource type="Script" path="res://scenes/levels/mini_boss_1/mini_boss_1.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/mini_boss_1/mini_boss_1.png" id="2"]
@@ -11,6 +11,9 @@ size = Vector2(1280, 100)
 [sub_resource type="RectangleShape2D" id="Wall"]
 size = Vector2(80, 960)
 
+[sub_resource type="RectangleShape2D" id="Ceiling"]
+size = Vector2(1440, 80)
+
 [sub_resource type="RectangleShape2D" id="BlastDoorShape"]
 resource_local_to_scene = true
 size = Vector2(36, 590)
@@ -18,6 +21,11 @@ size = Vector2(36, 590)
 [node name="Mini Boss 1" type="Node2D" groups=["bosses"]]
 process_physics_priority = 1
 script = ExtResource("1")
+room_id = "Hanoi_MiniBoss1"
+room_title = "MINI BOSS 1 — BUỒNG BÁO ĐỘNG"
+major_region_id = "HANOI_RND"
+major_region_title = "Hà Nội R&D Center"
+camera_bounds = Rect2(0, 0, 1280, 720)
 
 [node name="Backdrop" type="TextureRect" parent="."]
 z_index = -2
@@ -42,6 +50,10 @@ shape = SubResource("Wall")
 [node name="Right" type="CollisionShape2D" parent="Floor"]
 position = Vector2(1320, 280)
 shape = SubResource("Wall")
+
+[node name="Ceiling" type="CollisionShape2D" parent="Floor"]
+position = Vector2(640, -40)
+shape = SubResource("Ceiling")
 
 [node name="LeftDoor" type="StaticBody2D" parent="."]
 position = Vector2(52, 295)

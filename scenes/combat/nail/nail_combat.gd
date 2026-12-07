@@ -568,9 +568,13 @@ func _query_parry_box_overlap() -> void:
 		var enemy := receiver.get_parent() as Node2D
 		if enemy == null or not parent_has_health(enemy):
 			continue
-		var is_aggro_flag: bool = ("is_aggro" in enemy) and bool(enemy.get("is_aggro"))
-		var is_active_state: bool = (("state" in enemy) and int(enemy.get("state")) > 0) or (("_state" in enemy) and int(enemy.get("_state")) > 0)
-		var enemy_attacking: bool = is_aggro_flag or is_active_state
+		var enemy_attacking := false
+		if enemy.has_method("is_parryable_attack"):
+			enemy_attacking = bool(enemy.call("is_parryable_attack"))
+		else:
+			var is_aggro_flag: bool = ("is_aggro" in enemy) and bool(enemy.get("is_aggro"))
+			var is_active_state: bool = (("state" in enemy) and int(enemy.get("state")) > 0) or (("_state" in enemy) and int(enemy.get("_state")) > 0)
+			enemy_attacking = is_aggro_flag or is_active_state
 		if enemy_attacking:
 			_proactive_parry_cooldown = 0.45
 			if enemy.has_method("on_parried"):

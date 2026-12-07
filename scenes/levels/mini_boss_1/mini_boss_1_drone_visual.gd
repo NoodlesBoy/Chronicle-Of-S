@@ -15,9 +15,12 @@ var _kick := 0.0
 var _breakup := 0.0
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	self_modulate = Color.WHITE.lerp(boss.accent, 0.35)
 
 func _process(delta: float) -> void:
+	if not visible or (boss.health <= 0 and boss.state != boss.State.BREAK):
+		return
 	if boss.clock < _clock:
 		_open = 0.0
 		_energy = 0.0
