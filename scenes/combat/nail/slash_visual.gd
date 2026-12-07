@@ -2,7 +2,7 @@ extends Node2D
 ## Pooled strokes for attacks that rely on a separate swing effect.
 
 const HORIZONTAL_SLASH := preload("res://scenes/combat/nail/horizontal_slash.gd")
-const STROKE_POOL_SIZE := 3
+const STROKE_POOL_SIZE := 4
 
 var playing := false
 var active_weapon := 0
@@ -25,10 +25,6 @@ func play_slash(direction: Vector2, alt: bool, slash_style: String = "NORMAL", c
 	if gm != null: gm.play_sfx("slash_3" if slash_style in ["THIRD","CHARGED","COUNTER"] else ("slash_2" if alt else "slash_1"),0.025)
 	var combat := get_parent()
 	active_weapon = int(combat.slash_weapon()) if combat.has_method("slash_weapon") else 0
-	# The sword's Attack2/Pierce rigs carry their own horizontal swing VFX.
-	if active_weapon == 2 and is_zero_approx(direction.y) and slash_style in ["CLEAN_FIRST", "SECOND", "THIRD", "AIR", "CHARGED"]:
-		stop()
-		return
 	var stroke := _horizontal_pool[_next_stroke]
 	_next_stroke = (_next_stroke + 1) % STROKE_POOL_SIZE
 	stroke.begin(global_position, direction, alt, slash_style, custom_duration, startup_delay, torn, active_weapon)

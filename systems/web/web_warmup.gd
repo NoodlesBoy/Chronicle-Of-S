@@ -17,6 +17,7 @@ const INLINE_SHADER_PROVIDERS := [
 const ALL_WEB_SHADERS := [
 	"res://scenes/actors/sam/sam_sprite.gdshader",
 	"res://scenes/combat/nail/clean_crescent.gdshader",
+	"res://scenes/combat/nail/slash_backing.gdshader",
 	"res://scenes/combat/nail/flow_impact.gdshader",
 	"res://scenes/combat/nail/horizontal_slash.gdshader",
 	"res://scenes/levels/city/city_led.gdshader",
@@ -72,6 +73,14 @@ const OPENING_TEXTURE_PATHS := [
 	"res://scenes/actors/sam/rigs/sam_v1_2026120/assets/sprites/run_v3_parts/foot_l.png",
 	"res://scenes/actors/sam/rigs/sam_v1_2026120/assets/sprites/run_v3_parts/foot_r.png",
 	"res://scenes/actors/sam/rigs/sam_v1_2026120/team_rigs/guard/assets/sam_guard_matched.png",
+	"res://assets/vfx/sam/sam_crowbar_slash_512.png",
+	"res://assets/vfx/sam/sam_crowbar_heavy_512.png",
+	"res://assets/vfx/sam/sam_sword_slash_512.png",
+	"res://assets/vfx/sam/sam_sword_finisher_512.png",
+	"res://assets/vfx/sam/sam_sword_pierce_512x256.png",
+	"res://assets/vfx/sam/sam_slash_brush_map_512.png",
+	"res://assets/vfx/sam/sam_slash_spark_streak_128.png",
+	"res://assets/vfx/sam/sam_katana_glint_256.png",
 ]
 
 const OPENING_AUDIO_PATHS := [

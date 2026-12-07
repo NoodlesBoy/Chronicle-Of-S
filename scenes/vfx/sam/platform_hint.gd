@@ -4,10 +4,8 @@ extends Node2D
 const ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
 const READY := Color("#91e5ff")
 const SPENT := Color("#b3bac9")
-const LANDING := Color("#cfffea")
 const LEDGE := Color("#ffe1aa")
 const PROBE_INTERVAL := 0.045
-const LAND_DEPTH := 207.0
 
 @onready var _sam: CharacterBody2D = get_parent() as CharacterBody2D
 @onready var _body: CollisionShape2D = _sam.get_node("CollisionShape2D")
@@ -17,8 +15,6 @@ var _air_ready := false
 var _air_spent := false
 var _spend_pulse := 1.0
 var _edge := Vector2.INF
-var _landing := Vector2.INF
-var _landing_depth := 0.0
 var _gain := 1.0
 var _had_draw := false
 
@@ -32,7 +28,6 @@ func _ready() -> void:
 
 func _on_jump(air: bool) -> void:
 	_edge = Vector2.INF
-	_landing = Vector2.INF
 	_probe_wait = 0.0
 	if air:
 		_spend_pulse = 0.0
@@ -42,7 +37,6 @@ func clear_visuals() -> void:
 	_air_spent = false
 	_spend_pulse = 1.0
 	_edge = Vector2.INF
-	_landing = Vector2.INF
 	_probe_wait = 0.0
 	queue_redraw()
 
@@ -57,15 +51,13 @@ func _physics_process(dt: float) -> void:
 	_air_ready = has_jump and airborne and not _sam.doubled
 	_air_spent = has_jump and airborne and _sam.doubled
 	_spend_pulse = minf(1.0, _spend_pulse + dt)
-	if _sam.is_on_floor() or _sam.velocity.y < 35.0:
-		_landing = Vector2.INF
 	if not _sam.is_on_floor():
 		_edge = Vector2.INF
 	_probe_wait -= dt
 	if _probe_wait <= 0.0:
 		_probe_wait = PROBE_INTERVAL
 		_update_markers()
-	var wants_draw := _edge.is_finite() or _landing.is_finite() or _air_ready or _air_spent
+	var wants_draw := _edge.is_finite() or _air_ready or _air_spent
 	if wants_draw or _had_draw:
 		_had_draw = wants_draw
 		queue_redraw()
@@ -86,16 +78,6 @@ func _update_markers() -> void:
 			return
 		var direction := signf(axis) if absf(axis) >= 0.05 else signf(_sam.velocity.x)
 		_edge = _find_edge(foot, direction)
-	elif _sam.velocity.y >= 35.0:
-		_landing = Vector2.INF
-		var surface := _surface_below(foot, LAND_DEPTH)
-		if not surface.is_finite() or _near_hazard(surface):
-			return
-		var left := _surface_below(foot - Vector2(10.0, 0.0), LAND_DEPTH)
-		var right := _surface_below(foot + Vector2(10.0, 0.0), LAND_DEPTH)
-		if left.is_finite() and right.is_finite() and absf(left.y - surface.y) < 14.0 and absf(right.y - surface.y) < 14.0:
-			_landing = surface
-			_landing_depth = clampf((surface.y - foot.y) / LAND_DEPTH, 0.0, 1.0)
 
 func _find_edge(foot: Vector2, direction: float) -> Vector2:
 	var inside := _surface_below(foot, 24.0)
@@ -152,14 +134,6 @@ func _draw() -> void:
 		var back := at - Vector2(direction * 18.0, 0.0)
 		draw_polyline(PackedVector2Array([back, at, at + Vector2(0.0, -6.0)]), Color(LEDGE, 0.84 * _gain), 1.7, true)
 		ART.draw_optical_flare(self, at - Vector2(0.0, 1.0), Vector2(38.0, 14.0), 0.0, LEDGE, _gain * 0.39)
-	if _landing.is_finite():
-		var at := to_local(_landing) - Vector2(0.0, 2.0)
-		var alpha := lerpf(0.92, 0.57, _landing_depth) * _gain
-		for side in [-1.0, 1.0]:
-			var edge := at + Vector2(side * 14.0, 0.0)
-			draw_polyline(PackedVector2Array([edge - Vector2(side * 7.0, 0.0), edge, edge - Vector2(0.0, 6.0)]),
-				Color(LANDING, alpha), 1.8, true)
-		ART.draw_optical_flare(self, at, Vector2(42.0, 14.0), 0.0, LANDING, alpha * 0.36)
 	if _air_ready or _air_spent:
 		var at := to_local(_feet()) + Vector2(-_sam.facing * 9.0, 1.0)
 		var points := PackedVector2Array([at - Vector2(5.0, 3.0), at + Vector2(0.0, 2.0), at + Vector2(5.0, -3.0)])
