@@ -525,6 +525,67 @@ func _prop_14_lazy_map_menu_and_cached_banner_chime(game: Node) -> void:
 		"100 map_menu_pause_err=%d chime_wav_reused=%s" % [pause_err, str(chime_reused)])
 
 
+func _prop_15_smooth_jump_no_landing_frame_and_v19_slash(game: Node) -> void:
+	var sam: CharacterBody2D = game.player
+	# 1. Smooth continuous jump: var_jump_time == 0, jump_h_boost_u == 0, strictly monotonic ascent vy
+	var smooth_params_ok: bool = is_zero_approx(float(sam.get("var_jump_time"))) and is_zero_approx(float(sam.get("jump_h_boost_u")))
+	var v0: float = float(sam.get("jump_speed"))
+	var g: float = float(sam.get("gravity"))
+	var max_f: float = float(sam.get("max_fall_speed"))
+	var step := 1.0 / 60.0
+	var vy := -v0
+	var prev_vy := -1e9
+	var mono_err := 0
+	var apex := 0.0
+	var y := 0.0
+	for _f in range(60):
+		if vy < prev_vy - 0.001:
+			mono_err += 1
+		prev_vy = vy
+		var grav: float = float(sam.call("_jump_gravity", vy, vy < 0.0))
+		vy = minf(vy + grav * step, max_f)
+		y += vy * step
+		apex = maxf(apex, -y)
+	# 2. PlatformHint has no descending ground landing bracket
+	var ph: Node = sam.get_node_or_null("PlatformHint")
+	var no_landing_bracket: bool = ph != null and not ("_landing" in ph)
+	# 3. V1.9 Sam attack VFX: dual-pass slash_backing.gdshader + 8 textures + sword horizontal slash enabled
+	var slash: Node = sam.combat.slash
+	var slash_ok := false
+	if slash != null and slash.has_method("play_slash"):
+		var gm := root.get_node_or_null("GameManager")
+		var prev_s := bool(gm.get_meta("has_s_beam", false)) if gm != null else false
+		if gm != null:
+			gm.set_meta("has_s_beam", true)
+		slash.call("play_slash", Vector2.RIGHT, false, "CHARGED", 0.16, 0.0)
+		var stroke: Node = slash.get("_active_stroke")
+		var bm: Node = stroke.get_node_or_null("BackingMesh") if stroke != null else null
+		var sp: Node = stroke.get_node_or_null("SwingSparks") if stroke != null else null
+		slash_ok = stroke != null and bool(stroke.get("live")) and int(stroke.get("_attack_mode")) == 1 and bm != null and sp != null
+		slash.call("stop")
+		if gm != null:
+			gm.set_meta("has_s_beam", prev_s)
+	# 4. R01 BioLab top 3 platforms lowered to comfortable climb height (<= 115 px above MidEast/MidWest)
+	var r01 := (load("res://scenes/levels/hanoi_research/r01_hidden_sample.tscn") as PackedScene).instantiate()
+	var mid_e := r01.find_child("R01_BioLab_MidEast", true, false) as Node2D
+	var top_e := r01.find_child("R01_BioLab_MidEast2", true, false) as Node2D
+	var top_m := r01.find_child("R01_BioLab_MovingBridge", true, false) as Node2D
+	var top_w := r01.find_child("R01_BioLab_MidWest3", true, false) as Node2D
+	var mid_w := r01.find_child("R01_BioLab_MidWest", true, false) as Node2D
+	var biolab_ok := (
+		mid_e != null and top_e != null and top_m != null and top_w != null and mid_w != null
+		and (mid_e.position.y - top_e.position.y) <= 115.0
+		and (mid_w.position.y - top_w.position.y) <= 115.0
+		and absf(top_m.position.y - top_e.position.y) <= 10.0
+	)
+	r01.free()
+	_assert_prop("P15", "v19_slash+smooth_jump+no_landing_frame",
+		smooth_params_ok and mono_err == 0 and apex >= 150.0 and no_landing_bracket and slash_ok and biolab_ok,
+		"smooth=%s mono_err=%d apex=%.1fpx no_frame=%s v19_slash=%s biolab_top3=%s" % [
+			str(smooth_params_ok), mono_err, apex, str(no_landing_bracket), str(slash_ok), str(biolab_ok)
+		])
+
+
 func _run() -> void:
 	var gm := root.get_node_or_null("GameManager")
 	if gm != null:
@@ -554,6 +615,7 @@ func _run() -> void:
 	_prop_12_r01_web_culling_and_guards(game)
 	_prop_13_inherited_enum_zero_preprocess_and_spark_pool(game)
 	_prop_14_lazy_map_menu_and_cached_banner_chime(game)
+	_prop_15_smooth_jump_no_landing_frame_and_v19_slash(game)
 
 	game.queue_free()
 	for i in range(3):

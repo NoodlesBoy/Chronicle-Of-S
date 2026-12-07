@@ -603,9 +603,34 @@ func _check_system_i_platforming_geometry(game: Node) -> void:
 		if climb > max_allowed_climb or edge_gap > max_allowed_gap:
 			bad_steps.append("%s(dy=%.1f,gap=%.1f)" % [pname, climb, edge_gap])
 		prev_rect = cur_rect
+	# Also prove R01 BioLab first-pit chain (East->West and West->East) against live Sam jump envelope
+	var biolab_chains := [
+		{"floor": Rect2(3220.0, 1140.0, 4080.0, 280.0), "nodes": ["R01_EastCatwalk", "R01_BioLab_MidEast", "R01_BioLab_MidEast2", "R01_BioLab_MovingBridge", "R01_BioLab_MidWest3", "R01_BioLab_MidWest", "R01_BioLab_MidWest2"]},
+		{"floor": Rect2(-4680.0, 1140.0, 4916.0, 280.0), "nodes": ["R01_BioLab_MidWest2", "R01_BioLab_MidWest", "R01_BioLab_MidWest3", "R01_BioLab_MovingBridge", "R01_BioLab_MidEast2", "R01_BioLab_MidEast", "R01_EastCatwalk"]},
+	]
+	for bspec in biolab_chains:
+		var b_prev: Rect2 = bspec["floor"]
+		for pname in bspec["nodes"]:
+			var n := r01.find_child(pname, true, false) as Node2D
+			if n == null:
+				bad_steps.append("missing:" + pname)
+				continue
+			var sz: Vector2 = n.get("size") if "size" in n else Vector2(156.0, 26.0)
+			var off: Vector2 = n.get("move_offset") if "move_offset" in n else Vector2.ZERO
+			var half_span := off.abs() * 0.5
+			var cur_rect := Rect2(n.position.x - half_span.x - sz.x * 0.5, n.position.y - sz.y * 0.5, sz.x + off.abs().x, sz.y)
+			var climb := b_prev.position.y - cur_rect.position.y
+			var edge_gap := maxf(0.0, maxf(cur_rect.position.x - b_prev.end.x, b_prev.position.x - cur_rect.end.x))
+			var rem_h := maxf(1.0, jump_apex - maxf(0.0, climb))
+			var t_air := hold_t + v0 / g + sqrt(2.0 * rem_h / g)
+			# Account for Sam's 25.2px collider width (12.6px overhang at takeoff & landing)
+			var eff_gap := maxf(0.0, edge_gap - 25.2)
+			if climb > jump_apex * 0.88 or eff_gap > run_spd * t_air * 0.90:
+				bad_steps.append("biolab:%s(dy=%.1f,gap=%.1f)" % [pname, climb, edge_gap])
+			b_prev = cur_rect
 	r01.free()
 	_record("INV-I1", bad_steps.is_empty(),
-		"R01 Tool Vault 12-platform chain reachable within 85%% of Sam jump envelope (apex=%.1fpx, max_dy=%.1fpx, max_gap=%.1fpx)" % [jump_apex, max_climb, max_edge_gap],
+		"R01 Tool Vault (12) + BioLab first-pit (7x2) platform chains reachable within Sam jump envelope (apex=%.1fpx, max_dy=%.1fpx, max_gap=%.1fpx)" % [jump_apex, max_climb, max_edge_gap],
 		"unreachable=%s" % str(bad_steps))
 
 	# INV-I2: All 19 rooms active entry spawn containment & non-trial portal target validity
