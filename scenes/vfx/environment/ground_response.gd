@@ -12,11 +12,13 @@ func _ready() -> void:
 	z_index = -1
 	for i in 8:
 		var node := MeshInstance2D.new()
+		node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		var quad := QuadMesh.new(); quad.size = Vector2.ONE; node.mesh = quad
 		var ink := ShaderMaterial.new(); ink.shader = WISP; node.material = ink
 		node.visible = false
 		add_child(node)
 		_wisps.append({"node":node,"age":2.0,"life":0.7,"at":Vector2.ZERO,"side":1.0,"strength":0.0})
+	set_process(false)
 
 func bind_room(room: Node) -> void:
 	reset_response()
@@ -38,6 +40,7 @@ func emit_wake(at: Vector2, strength: float = 1.0) -> void:
 		_cursor = (_cursor+1)%_wisps.size()
 	_update_wisps()
 	_update_mist()
+	set_process(true)
 
 func active_wisps() -> int:
 	var count := 0
@@ -48,12 +51,19 @@ func active_wisps() -> int:
 func _process(dt: float) -> void:
 	if not style.response_enabled or style.wake_gain <= 0.0:
 		reset_response(); return
-	for w in _wisps: w.age += dt
+	var any_wisp := false
+	for w in _wisps:
+		if float(w.age) < float(w.life):
+			w.age += dt
+			if float(w.age) < float(w.life):
+				any_wisp = true
 	for stamp in impulses: stamp.age += dt
 	for i in range(impulses.size()-1,-1,-1):
 		if impulses[i].age >= 0.8: impulses.remove_at(i)
 	_update_wisps()
 	_update_mist()
+	if not any_wisp and impulses.is_empty():
+		set_process(false)
 
 func _update_wisps() -> void:
 	for i in _wisps.size():
@@ -109,5 +119,6 @@ func reset_response() -> void:
 		w.node.visible = false
 	for item in _mist:
 		_clear_ink(item.ink)
+	set_process(false)
 
 func _exit_tree() -> void: reset_response()

@@ -15,6 +15,7 @@ var _backdrop: WeakRef
 var _source: WeakRef
 var _podium: WeakRef
 var _back: Node2D
+var _had_podium_draw := false
 
 func _ready() -> void:
 	# Alignment must follow an intro camera during pause; animation uses our clock.
@@ -90,11 +91,16 @@ func _update_surface() -> void:
 	ink.set_shader_parameter("server_gain",style.server_activity_gain)
 
 func _apply_visibility() -> void:
-	visible = _running()
-	var art_active := visible and _supported()
+	var vis_now := _running()
+	var art_active := vis_now and _supported()
+	var changed := vis_now != visible
+	visible = vis_now
 	if is_instance_valid(layer): layer.visible = art_active
 	if is_instance_valid(_back): _back.visible = art_active
-	queue_redraw()
+	var podium_active: bool = vis_now and room_kind == "R01" and float(style.podium_pulse_gain) > 0.0 and _podium != null and is_instance_valid(_podium.get_ref())
+	if changed or podium_active or _had_podium_draw:
+		_had_podium_draw = podium_active
+		queue_redraw()
 
 func _process(dt: float) -> void:
 	_ensure_layer()

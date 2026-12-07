@@ -158,13 +158,34 @@ var _air_lower_time: float = 0.25
 var _was_run_attacking: bool = false
 var _post_attack_arm_blend: float = 0.0
 
+# 120Hz+ display-rate visual interpolation state (fed by 60Hz set_pose, rendered smoothly in _process)
+var _cached_facing: float = 1.0
+var _cached_grounded: bool = true
+var _cached_vel := Vector2.ZERO
+var _cached_target_tilt: float = 0.0
+var _cached_target_jump_t: float = 0.0
+var _cached_slash_pose: bool = false
+var _cached_combat_state: String = "NONE"
+var _cached_attack_age: float = 0.0
+var _cached_startup_t: float = 0.05
+var _cached_active_end_t: float = 0.14
+var _cached_state_dur: float = 0.28
+var _cached_attack_dir := Vector2.RIGHT
+var _cached_use_crowbar: bool = false
+var _cached_use_intro_sprite: bool = false
+var _is_headless: bool = false
+
 
 func _ready() -> void:
+	_is_headless = DisplayServer.get_name() == "headless"
 	if actor == null:
 		actor = get_parent() as CharacterBody2D
 	if actor != null:
 		_combat_node = actor.get_node_or_null("Combat")
 	if is_instance_valid(master_rig):
+		# Local squash/tilt/attack-offset and bones animate at full display refresh rate (120Hz+)
+		# in _process while parent Sam (CharacterBody2D) remains physics-interpolated.
+		master_rig.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		_master_ap = master_rig.get_node_or_null("AnimationPlayer") as AnimationPlayer
 		_skel_node = master_rig.get_node_or_null("Skeleton2D") as Node2D
 		_meshes_node = master_rig.get_node_or_null("Meshes") as Node2D
@@ -187,14 +208,14 @@ func _ready() -> void:
 		if is_instance_valid(_team_guard_rig):
 			_guard_ap = _team_guard_rig.get_node_or_null("AnimationPlayer") as AnimationPlayer
 		if is_instance_valid(_master_ap):
-			_master_ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
+			_master_ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
 			if not _master_ap.mixer_applied.is_connected(_on_master_mixer_applied):
 				_master_ap.mixer_applied.connect(_on_master_mixer_applied)
 			_setup_lower_body_bindings()
 		if is_instance_valid(_jump_ap):
-			_jump_ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
+			_jump_ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
 		if is_instance_valid(_guard_ap):
-			_guard_ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
+			_guard_ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
 		# Keep Skeleton2D bone-buffer sync active even if the scene tree pauses on the exact
 		# frame a sub-rig becomes visible (e.g., intro -> KCC encounter dialogue). AnimationPlayers
 		# remain PROCESS_MODE_INHERIT so animation playback still freezes cleanly while paused.
@@ -247,6 +268,7 @@ func _setup_lower_body_bindings() -> void:
 func _build_intro_sprite() -> void:
 	_intro_sprite = AnimatedSprite2D.new()
 	_intro_sprite.name = "SamIntroSprite"
+	_intro_sprite.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_intro_sprite.centered = false
 	_intro_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_intro_sprite.visible = false
@@ -392,8 +414,6 @@ func _play_master_state(state: StringName, restart: bool = false) -> void:
 		if is_instance_valid(_jump_ap) and _jump_ap.has_animation(&"jump_air"):
 			if changed or restart or _jump_ap.assigned_animation != &"jump_air":
 				_jump_ap.assigned_animation = &"jump_air"
-		if (changed or restart) and is_instance_valid(master_rig):
-			master_rig.reset_physics_interpolation()
 		return
 
 	if state == &"Guard":
@@ -408,8 +428,6 @@ func _play_master_state(state: StringName, restart: bool = false) -> void:
 					_guard_ap.play(&"guard_idle")
 					if restart or changed:
 						_guard_ap.seek(0.0, true)
-		if (changed or restart) and is_instance_valid(master_rig):
-			master_rig.reset_physics_interpolation()
 		return
 
 	if is_instance_valid(_jump_ap):
@@ -428,8 +446,6 @@ func _play_master_state(state: StringName, restart: bool = false) -> void:
 				else:
 					_master_ap.seek(0.0, true)
 		_on_master_mixer_applied()
-	if (changed or restart) and is_instance_valid(master_rig):
-		master_rig.reset_physics_interpolation()
 
 
 func set_pose(facing: float, dashing: bool) -> void:
@@ -455,7 +471,7 @@ func set_pose(facing: float, dashing: bool) -> void:
 	var crowbar_equipped := _weapon_mode == &"crowbar"
 	var sword_equipped := _weapon_mode == &"sword"
 	var slash_pose := is_attacking and combat_state_name in SLASH_STATES
-	if not slash_pose:
+	if not slash_pose and _is_headless:
 		_attack_scale = _attack_scale.lerp(Vector2.ONE, minf(1.0, dt * 22.0))
 		_attack_offset = _attack_offset.lerp(Vector2.ZERO, minf(1.0, dt * 22.0))
 
@@ -506,8 +522,15 @@ func set_pose(facing: float, dashing: bool) -> void:
 	# Keep run cycle phase synchronized whenever running normally so Run <-> Run+Attack has 0 phase jump.
 	if _active_state in [&"Run_Sword", &"Run_Unarmed"] and is_instance_valid(_master_ap):
 		_run_cycle_time = _master_ap.current_animation_position
-	if _post_attack_arm_blend > 0.0:
+	if _post_attack_arm_blend > 0.0 and _is_headless:
 		_post_attack_arm_blend = maxf(0.0, _post_attack_arm_blend - dt * 11.0)
+
+	_cached_facing = facing
+	_cached_grounded = grounded
+	_cached_vel = vel
+	_cached_slash_pose = slash_pose
+	_cached_combat_state = combat_state_name
+	_cached_use_crowbar = crowbar_equipped
 
 	if is_dead or is_hurt:
 		target_state = idle_state
@@ -522,6 +545,11 @@ func set_pose(facing: float, dashing: bool) -> void:
 			restart_anim = true
 		_last_attack_age = attack_age
 		attack_direction = combat_node.get("direction")
+		_cached_attack_age = attack_age
+		_cached_startup_t = startup_t
+		_cached_active_end_t = active_end_t
+		_cached_state_dur = state_dur
+		_cached_attack_dir = attack_direction
 		var use_crowbar := crowbar_equipped
 		if use_crowbar:
 			target_state = &"Attack_Crowbar"
@@ -555,12 +583,13 @@ func set_pose(facing: float, dashing: bool) -> void:
 	elif not grounded:
 		target_state = &"Jump"
 		var target_jump_t := clampf(remap(vel.y, -820.0, 680.0, 0.0, 0.66), 0.0, 0.66)
+		_cached_target_jump_t = target_jump_t
 		if _active_state != &"Jump":
 			_jump_anim_time = target_jump_t
-		else:
+		elif _is_headless:
 			_jump_anim_time = lerpf(_jump_anim_time, target_jump_t, minf(1.0, dt * 16.0))
 		jump_seek_time = _jump_anim_time
-		if vel.y > 0.0:
+		if vel.y > 0.0 and _is_headless:
 			var fall_ratio: float = clampf(vel.y / 800.0, 0.0, 1.0)
 			var fall_stretch := Vector2(1.0 - 0.04 * fall_ratio, 1.0 + 0.05 * fall_ratio)
 			_squash_scale = _squash_scale.lerp(fall_stretch, minf(1.0, dt * 10.0))
@@ -573,6 +602,7 @@ func set_pose(facing: float, dashing: bool) -> void:
 		else:
 			target_state = idle_state
 
+	_cached_target_tilt = target_tilt
 	if not slash_pose:
 		_last_attack_age = -1.0
 	_last_combat_state = combat_state_name
@@ -597,12 +627,11 @@ func set_pose(facing: float, dashing: bool) -> void:
 		if slash_seek_time >= 0.0:
 			if _master_ap.assigned_animation != target_state and _master_ap.has_animation(target_state):
 				_master_ap.assigned_animation = target_state
-			_master_ap.seek(slash_seek_time, true)
-			_master_ap.pause()
-			_apply_attack_lower_body_split(grounded, vel, facing, dt)
-			_apply_directional_attack_pitch(attack_direction)
-			if restart_anim and is_instance_valid(master_rig):
-				master_rig.reset_physics_interpolation()
+			if _is_headless or restart_anim:
+				_master_ap.seek(slash_seek_time, true)
+				_master_ap.pause()
+				_apply_attack_lower_body_split(grounded, vel, facing, dt if _is_headless else 0.0)
+				_apply_directional_attack_pitch(attack_direction)
 		elif pause_anim:
 			_master_ap.pause()
 		else:
@@ -613,8 +642,9 @@ func set_pose(facing: float, dashing: bool) -> void:
 		_was_run_attacking = false
 		_lower_run_blend = 0.0
 
-	_squash_scale = _squash_scale.lerp(Vector2.ONE, minf(1.0, dt * squash_recovery_speed))
-	_current_tilt_deg = lerpf(_current_tilt_deg, target_tilt, minf(1.0, dt * 16.0))
+	if _is_headless:
+		_squash_scale = _squash_scale.lerp(Vector2.ONE, minf(1.0, dt * squash_recovery_speed))
+		_current_tilt_deg = lerpf(_current_tilt_deg, target_tilt, minf(1.0, dt * 16.0))
 
 	var tint := Color.WHITE
 	if is_hurt:
@@ -630,6 +660,7 @@ func set_pose(facing: float, dashing: bool) -> void:
 
 	var is_slow_walk: bool = bool(actor.get("opening_slow_walk_mode"))
 	var use_intro_sprite := _chamber_pose_frame >= 0 or (is_slow_walk and grounded and not is_dead)
+	_cached_use_intro_sprite = use_intro_sprite
 	if use_intro_sprite and is_instance_valid(_intro_sprite):
 		if is_instance_valid(master_rig):
 			master_rig.visible = false
@@ -676,6 +707,63 @@ func set_pose(facing: float, dashing: bool) -> void:
 	if needs_overlay_draw or _had_overlay_draw:
 		_had_overlay_draw = needs_overlay_draw
 		queue_redraw()
+
+
+func _process(dt: float) -> void:
+	if _is_headless or actor == null:
+		return
+	var tree := get_tree()
+	if tree == null or tree.paused:
+		return
+
+	if _post_attack_arm_blend > 0.0:
+		_post_attack_arm_blend = maxf(0.0, _post_attack_arm_blend - dt * 11.0)
+	if not _cached_slash_pose:
+		var k_atk := 1.0 - exp(-dt * 22.0)
+		_attack_scale = _attack_scale.lerp(Vector2.ONE, k_atk)
+		_attack_offset = _attack_offset.lerp(Vector2.ZERO, k_atk)
+
+	if _active_state == &"Jump" and not _cached_use_intro_sprite:
+		_jump_anim_time = lerpf(_jump_anim_time, _cached_target_jump_t, 1.0 - exp(-dt * 16.0))
+		if _cached_vel.y > 0.0:
+			var fall_ratio: float = clampf(_cached_vel.y / 800.0, 0.0, 1.0)
+			var fall_stretch := Vector2(1.0 - 0.04 * fall_ratio, 1.0 + 0.05 * fall_ratio)
+			_squash_scale = _squash_scale.lerp(fall_stretch, 1.0 - exp(-dt * 10.0))
+		if is_instance_valid(_jump_ap) and _jump_ap.has_animation(&"jump_air"):
+			if _jump_ap.assigned_animation != &"jump_air":
+				_jump_ap.assigned_animation = &"jump_air"
+			_jump_ap.seek(_jump_anim_time, true)
+			_jump_ap.pause()
+			if is_instance_valid(_jump_hips):
+				_jump_hips.position = Vector2(
+					_jump_hips.position.x * 0.25,
+					lerpf(JUMP_HIPS_BASE_Y, _jump_hips.position.y, 0.10)
+				)
+	elif _cached_slash_pose and not _cached_use_intro_sprite and is_instance_valid(_master_ap) and _active_state in [&"Attack", &"Attack_Crowbar", &"Pierce"]:
+		var tick_sec := 1.0 / maxf(1.0, float(Engine.physics_ticks_per_second))
+		var interp_age := minf(_cached_state_dur, _cached_attack_age + Engine.get_physics_interpolation_fraction() * tick_sec)
+		var seek_t := 0.0
+		if _cached_use_crowbar:
+			var cprof: Array = CROWBAR_PROFILES.get(_cached_combat_state, CROWBAR_PROFILES["ATTACK1"])
+			seek_t = _eval_attack_seek_time(cprof, interp_age, _cached_startup_t, _cached_active_end_t, _cached_state_dur)
+		elif _cached_combat_state == "CHARGED_ATTACK":
+			seek_t = _eval_attack_seek_time(PIERCE_PROFILE, interp_age, _cached_startup_t, _cached_active_end_t, _cached_state_dur)
+		else:
+			var sword_key := "ATTACK2" if _cached_attack_dir.y > 0.1 else _cached_combat_state
+			var sprof: Array = SWORD_PROFILES.get(sword_key, SWORD_PROFILES["ATTACK1"])
+			seek_t = _eval_attack_seek_time(sprof, interp_age, _cached_startup_t, _cached_active_end_t, _cached_state_dur)
+		if _master_ap.assigned_animation != _active_state and _master_ap.has_animation(_active_state):
+			_master_ap.assigned_animation = _active_state
+		_master_ap.seek(seek_t, true)
+		_master_ap.pause()
+		_apply_attack_lower_body_split(_cached_grounded, _cached_vel, _cached_facing, dt)
+		_apply_directional_attack_pitch(_cached_attack_dir)
+		_on_master_mixer_applied()
+
+	_squash_scale = _squash_scale.lerp(Vector2.ONE, 1.0 - exp(-dt * squash_recovery_speed))
+	_current_tilt_deg = lerpf(_current_tilt_deg, _cached_target_tilt, 1.0 - exp(-dt * 16.0))
+	if not _cached_use_intro_sprite:
+		_apply_foot_anchored_transform(_cached_facing)
 
 
 func _eval_attack_seek_time(profile: Array, age: float, startup: float, active_end: float, dur: float) -> float:
@@ -806,7 +894,6 @@ func _apply_foot_anchored_transform(facing: float = 1.0) -> void:
 	if not is_instance_valid(master_rig):
 		return
 	var dir_sign := -1.0 if facing < 0.0 else 1.0
-	var flipped := dir_sign != _last_facing_sign
 	_last_facing_sign = dir_sign
 	var state_scale: float = float(STATE_SCALE_MULTS.get(_active_state, 1.0))
 	var scale_y_mult := base_scale.y * state_scale * _squash_scale.y * _attack_scale.y
@@ -817,8 +904,6 @@ func _apply_foot_anchored_transform(facing: float = 1.0) -> void:
 	master_rig.scale = Vector2(sx, sy)
 	master_rig.rotation_degrees = _current_tilt_deg
 	master_rig.position = Vector2(0.0, foot_anchor_y + target_sole_y - raw_sole_y * scale_y_mult) + _attack_offset
-	if flipped:
-		master_rig.reset_physics_interpolation()
 
 
 func _draw() -> void:

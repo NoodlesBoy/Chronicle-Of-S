@@ -35,6 +35,10 @@ func _ready() -> void:
 
 func _process(dt: float) -> void:
 	_age += dt
+	if not Engine.is_editor_hint() and not is_visible_in_tree():
+		if _light != null and _light.enabled:
+			_light.enabled = false
+		return
 	if not Engine.is_editor_hint() and intensity <= 0.0:
 		if not _was_zero:
 			_was_zero = true
@@ -65,7 +69,7 @@ func _arc_visible() -> bool:
 
 func _refresh_light() -> void:
 	if _light == null: return
-	_light.enabled = intensity > 0.0 and surface_light and (mode == 0 or _arc_visible())
+	_light.enabled = (Engine.is_editor_hint() or is_visible_in_tree()) and intensity > 0.0 and surface_light and (mode == 0 or _arc_visible())
 	_light.color = tint
 	_light.energy = intensity * (0.22 if mode == 0 else 0.10)
 	_light.position = Vector2(length * 0.5, 0.0) if mode == 0 else endpoint * 0.5

@@ -125,6 +125,7 @@ func _build_pickup_visuals() -> void:
 
 	_tool = Sprite2D.new()
 	_tool.name = "CrowbarDisplay"
+	_tool.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_tool.texture = _get_baked_crowbar_texture()
 	_tool.scale = Vector2.ONE * 1.9
 	_tool.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

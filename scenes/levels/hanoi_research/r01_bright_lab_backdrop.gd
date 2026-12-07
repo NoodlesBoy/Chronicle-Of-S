@@ -33,6 +33,7 @@ func _setup_sprite() -> void:
 		return
 	_sprite = Sprite2D.new()
 	_sprite.name = "BrightLabPainting"
+	_sprite.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_sprite.texture = painting
 	_sprite.centered = false
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

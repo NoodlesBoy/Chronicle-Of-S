@@ -588,6 +588,58 @@ func _prop_15_smooth_jump_no_landing_frame_and_v19_slash(game: Node) -> void:
 		])
 
 
+func _prop_16_crowbar_pickup_zero_hitch_and_120hz_smoothness(game: Node) -> void:
+	# 1. Silhouette shader is a durable preloaded .gdshader resource (never GC'd after warmup)
+	var sc_scr := load("res://scenes/ui/hud/item_pickup_showcase.gd") as Script
+	var sh1 := sc_scr.call("_get_silhouette_shader") as Shader
+	var sh2 := sc_scr.call("_get_silhouette_shader") as Shader
+	var sil_ok := sh1 != null and sh1 == sh2 and sh1.resource_path.ends_with("pickup_silhouette.gdshader")
+	# 2. PickupArt caches crop rect so repeated lookups avoid texture.get_image() stalls
+	var pa_scr := load("res://scenes/vfx/environment/pickup_showcase_art.gd") as Script
+	var cb_tex := load("res://assets/items/crowbar.png") as Texture2D
+	var r1: Rect2 = pa_scr.call("precompute_crop_rect", cb_tex)
+	var r2: Rect2 = pa_scr.call("precompute_crop_rect", cb_tex)
+	var crop_ok := r1.has_area() and r1 == r2
+	# 3. WebWarmup covers pickup silhouette, crowbar/kien textures, showcase font sizes (24, 29), and MeshInstance2D slash shaders
+	var warmup_ok := (
+		"res://scenes/vfx/environment/pickup_silhouette.gdshader" in WEB_WARMUP.ALL_WEB_SHADERS
+		and "res://assets/items/crowbar.png" in WEB_WARMUP.OPENING_TEXTURE_PATHS
+		and "res://assets/characters/npc_kien/kien_portrait.png" in WEB_WARMUP.OPENING_TEXTURE_PATHS
+		and "res://scenes/combat/nail/clean_crescent.gdshader" in WEB_WARMUP.MESH_WEB_SHADERS
+		and "res://scenes/combat/nail/slash_backing.gdshader" in WEB_WARMUP.MESH_WEB_SHADERS
+		and 24 in WEB_WARMUP.HUD_FONT_SIZES
+		and 29 in WEB_WARMUP.HUD_FONT_SIZES
+	)
+	# 4. 120Hz+ animation smoothness: Sam AnimationPlayers run in IDLE mode; dynamic _process visuals disable physics interpolation
+	var sam: Node = game.player
+	var visuals: Node = sam.get_node("Visuals")
+	var master_rig: Node2D = visuals.get_node("SamMasterRig") as Node2D
+	var master_ap := master_rig.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	var jump_ap := master_rig.get_node_or_null("TeamJumpRig/AnimationPlayer") as AnimationPlayer
+	var guard_ap := master_rig.get_node_or_null("TeamGuardRig/AnimationPlayer") as AnimationPlayer
+	var idle_ap_ok := (
+		master_ap != null and master_ap.callback_mode_process == AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+		and jump_ap != null and jump_ap.callback_mode_process == AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+		and guard_ap != null and guard_ap.callback_mode_process == AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+		and master_rig.physics_interpolation_mode == Node.PHYSICS_INTERPOLATION_MODE_OFF
+	)
+	var room: Node = game.current_room
+	var bg_sprite := room.get_node_or_null("LabPanorama/BrightLabPainting") as Sprite2D
+	var bg_interp_ok := bg_sprite != null and bg_sprite.physics_interpolation_mode == Node.PHYSICS_INTERPOLATION_MODE_OFF
+	var stroke0 := sam.get_node_or_null("Combat/SlashVisual/FlowStroke0") as MeshInstance2D
+	var stroke_ok := (
+		stroke0 != null
+		and stroke0.physics_interpolation_mode == Node.PHYSICS_INTERPOLATION_MODE_OFF
+		and stroke0.get("_ramp_crowbar") != null
+		and stroke0.get("_ramp_sword") != null
+	)
+	_assert_prop("P16", "crowbar_pickup_zero_hitch+120hz_smooth",
+		sil_ok and crop_ok and warmup_ok and idle_ap_ok and bg_interp_ok and stroke_ok,
+		"sil=%s crop=%s warmup=%s idle_ap=%s bg_off=%s stroke_prebaked=%s" % [
+			str(sil_ok), str(crop_ok), str(warmup_ok), str(idle_ap_ok), str(bg_interp_ok), str(stroke_ok)
+		])
+
+
 func _run() -> void:
 	var gm := root.get_node_or_null("GameManager")
 	if gm != null:
@@ -618,6 +670,7 @@ func _run() -> void:
 	_prop_13_inherited_enum_zero_preprocess_and_spark_pool(game)
 	_prop_14_lazy_map_menu_and_cached_banner_chime(game)
 	_prop_15_smooth_jump_no_landing_frame_and_v19_slash(game)
+	_prop_16_crowbar_pickup_zero_hitch_and_120hz_smoothness(game)
 
 	game.queue_free()
 	for i in range(3):

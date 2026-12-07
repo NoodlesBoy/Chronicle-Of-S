@@ -7,9 +7,8 @@ const TEX_KEYCARD_RED: Texture2D = preload("res://assets/items/keycards/keycard_
 const TEX_KEYCARD_BLUE: Texture2D = preload("res://assets/items/keycards/keycard_blue.png")
 const TEX_KEYCARD_YELLOW: Texture2D = preload("res://assets/items/keycards/keycard_yellow.png")
 const PickupArt := preload("res://scenes/vfx/environment/pickup_showcase_art.gd")
+const SILHOUETTE_SHADER := preload("res://scenes/vfx/environment/pickup_silhouette.gdshader")
 const STORY_EVOLUTION_TYPES := ["antenna", "shard_s2", "shard_s3", "crowbar", "story_item"]
-
-static var _shared_silhouette_shader_ref: WeakRef = null
 
 var item_type: String = "generic"
 var item_title: String = "ĐÃ NHẶT VẬT PHẨM"
@@ -53,21 +52,7 @@ func _init() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 static func _get_silhouette_shader() -> Shader:
-	var sh: Shader = _shared_silhouette_shader_ref.get_ref() as Shader if _shared_silhouette_shader_ref != null else null
-	if sh == null:
-		sh = Shader.new()
-		sh.code = """
-shader_type canvas_item;
-uniform float white_mix : hint_range(0.0, 1.0) = 0.0;
-uniform vec4 tint_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);
-void fragment() {
-	vec4 tex = texture(TEXTURE, UV) * COLOR;
-	vec3 rgb = mix(tex.rgb, tint_color.rgb, white_mix);
-	COLOR = vec4(rgb, tex.a);
-}
-"""
-		_shared_silhouette_shader_ref = weakref(sh)
-	return sh
+	return SILHOUETTE_SHADER
 
 static func show_pickup(
 	tree: SceneTree,
@@ -182,6 +167,7 @@ func _build_ui(vp_size: Vector2) -> void:
 
 	# 2. Item Showcase Canvas (đẩy món đồ từ vị trí nhặt vào giữa và phát sáng)
 	_item_canvas = ShowcaseItemCanvas.new()
+	_item_canvas.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_item_canvas.showcase = self
 	_item_canvas.position = _start_screen_pos
 	_item_canvas.scale = Vector2(0.45, 0.45)
@@ -501,6 +487,7 @@ class ShowcaseItemCanvas extends Node2D:
 	var _art: Node2D
 	var _evo_sprite: Sprite2D
 	var _sil_mat: ShaderMaterial
+	var _had_evo_draw: bool = false
 
 	func setup_sprite() -> void:
 		_art = ItemPickupShowcase.PickupArt.new()
@@ -539,7 +526,14 @@ class ShowcaseItemCanvas extends Node2D:
 					_sil_mat.set_shader_parameter("tint_color", Color.WHITE.lerp(showcase.accent_color.lightened(0.55), 0.22))
 			elif _evo_sprite != null:
 				_evo_sprite.visible = false
-			queue_redraw()
+			var move_p: float = showcase._move_progress
+			var shock_p: float = showcase._evo_shock_progress
+			var has_fx: bool = (move_p > 0.05 and shock_p < 0.2) or (shock_p > 0.005 and shock_p < 1.0)
+			var needs_fallback: bool = showcase.item_texture == null and not (showcase._evo_show_evolved and showcase.evolved_texture != null)
+			var wants_draw: bool = has_fx or needs_fallback
+			if wants_draw or _had_evo_draw:
+				_had_evo_draw = wants_draw
+				queue_redraw()
 		elif showcase.item_texture == null:
 			queue_redraw()
 

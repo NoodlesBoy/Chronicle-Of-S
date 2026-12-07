@@ -94,6 +94,7 @@ func trigger_impulse(strength_px: float = 9.0, duration: float = 0.14, direction
 	_shake_strength = maxf(_shake_strength, strength_px)
 	_shake_duration = maxf(0.01, duration)
 	_shake_timer = _shake_duration
+	set_process(true)
 
 func _ready() -> void:
 	add_to_group("camera_rig")
@@ -133,7 +134,6 @@ func _physics_process(dt: float) -> void:
 		if min_b.y <= max_b.y:
 			clamped.y = clampf(clamped.y, min_b.y, max_b.y)
 		global_position = global_position.lerp(clamped, minf(1.0, dt * 6.5))
-		_update_shake_offset(dt)
 		return
 	if not is_instance_valid(target):
 		return
@@ -142,6 +142,8 @@ func _physics_process(dt: float) -> void:
 	if previous_anchor.distance_squared_to(current_anchor) > 810000.0:
 		previous_anchor = current_anchor
 	follow_step(current_anchor, dt)
+
+func _process(dt: float) -> void:
 	_update_shake_offset(dt)
 
 func _update_shake_offset(dt: float) -> void:
@@ -154,8 +156,10 @@ func _update_shake_offset(dt: float) -> void:
 		if _shake_timer <= 0.0:
 			_shake_strength = 0.0
 			offset = Vector2.ZERO
+			set_process(false)
 	else:
 		offset = Vector2.ZERO
+		set_process(false)
 
 func snap_to_target(anchor_position: Vector2) -> void:
 	var half := get_viewport_rect().size / zoom / 2.0

@@ -7,6 +7,7 @@ extends RefCounted
 const MAP_MATERIAL_ART := preload("res://scenes/world/map_material_art.gd")
 const MAP1_VFX_ART := preload("res://scenes/vfx/map1_ultra/map1_vfx_art.gd")
 const PARTICLE_FACTORY := preload("res://scenes/vfx/particles/particle_factory.gd")
+const PICKUP_ART := preload("res://scenes/vfx/environment/pickup_showcase_art.gd")
 
 const INLINE_SHADER_PROVIDERS := [
 	{"path": "res://scenes/levels/hanoi_research/hanoi_room_controller.gd", "methods": ["get_bw_shader"]},
@@ -39,6 +40,7 @@ const ALL_WEB_SHADERS := [
 	"res://scenes/vfx/environment/map_surface_activity.gdshader",
 	"res://scenes/vfx/environment/pickup_showcase_halo.gdshader",
 	"res://scenes/vfx/environment/pickup_showcase_scan.gdshader",
+	"res://scenes/vfx/environment/pickup_silhouette.gdshader",
 	"res://scenes/vfx/map1_ultra/shaders/chromatic_shockwave.gdshader",
 	"res://scenes/vfx/map1_ultra/shaders/hologram_projection.gdshader",
 	"res://scenes/vfx/map1_ultra/shaders/planar_floor_reflection.gdshader",
@@ -55,12 +57,31 @@ const ALL_WEB_SHADERS := [
 	"res://scenes/vfx/quiz/shaders/quiz_status_seal.gdshader",
 ]
 
+const MESH_WEB_SHADERS := [
+	"res://scenes/combat/nail/clean_crescent.gdshader",
+	"res://scenes/combat/nail/slash_backing.gdshader",
+	"res://scenes/combat/nail/horizontal_slash.gdshader",
+	"res://scenes/combat/nail/flow_impact.gdshader",
+	"res://scenes/vfx/environment/ground_wisp.gdshader",
+	"res://scenes/vfx/environment/lab_mist.gdshader",
+]
+
+const PICKUP_CROP_TEXTURE_PATHS := [
+	"res://assets/items/crowbar.png",
+	"res://assets/items/s1_antenna_pixel.png",
+	"res://assets/items/galaxy_s1_memory_chip.png",
+]
+
 const OPENING_TEXTURE_PATHS := [
 	"res://assets/Background/R01/R01_Dark_Ruined_Lab_Backdrop.png",
 	"res://assets/Background/R01/R01_Awakening_Chamber.png",
 	"res://assets/Background/R01/R01_Tool_Vault_Backdrop.png",
 	"res://assets/Background/R01/R01_Tool_Vault_Sign.png",
 	"res://assets/ui/sam_eyes_splash.png",
+	"res://assets/items/crowbar.png",
+	"res://assets/items/s1_antenna_pixel.png",
+	"res://assets/items/galaxy_s1_memory_chip.png",
+	"res://assets/characters/npc_kien/kien_portrait.png",
 	"res://assets/Background/R02/R02_Dark_Analysis_Lab_Backdrop.png",
 	"res://scenes/actors/sam/rigs/sam_v1_2026120/assets/sprites/run_v3_parts/sam_idle_unarmed_v2.png",
 	"res://scenes/actors/sam/rigs/sam_v1_2026120/assets/sprites/run_v3_parts/sam_idle_sword_v3.png",
@@ -97,7 +118,8 @@ const CORE_SFX_CUES := [
 	"pickup_item", "heal", "door_break",
 ]
 
-const HUD_FONT_SIZES := [10, 11, 12, 13, 16, 18, 21, 36, 40]
+const HUD_FONT_SIZES := [10, 11, 12, 13, 14, 15, 16, 18, 21, 22, 24, 28, 29, 36, 40]
+const HUD_FONT_WARMUP_TEXT := "0123456789/ MAX [CLICK / M] R&D Center MINIMAP LOADING TIẾP TỤC ĐÓNG ĐÃ NHẶT XÀ BENG Kiên Cún Con aàáảãạăằắẳẵặâầấẩẫậeèéẻẽẹêềếểễệiìíỉĩịoòóỏõọôồốổỗộơờớởỡợuùúủũụưừứửữựyỳýỷỹỵdđAÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬEÈÉẺẼẸÊỀẾỂỄỆIÌÍỈĨỊOÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢUÙÚỦŨỤƯỪỨỬỮỰYỲÝỶỸỴDĐ!?,.-:()[]"
 
 static var _running := false
 static var _fast_mode := false
@@ -185,7 +207,7 @@ static func _make_particle_variant(idx: int) -> ParticleProcessMaterial:
 				PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.7), Color(1, 1, 1, 0)]),
 				PackedFloat32Array([0.0, 0.4, 1.0])
 			)
-		_:
+		4:
 			# LabAtmosphere BeamDust & VentSteam (R02): Points + emission_point_texture + scale_3d + scale_curve
 			pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_POINTS
 			var img := Image.create(4, 1, false, Image.FORMAT_RGBAF)
@@ -196,6 +218,25 @@ static func _make_particle_variant(idx: int) -> ParticleProcessMaterial:
 			pm.scale_3d_min = Vector3(0.65, 1.8, 1.0)
 			pm.scale_3d_max = Vector3(0.9, 2.4, 1.0)
 			pm.scale_curve = MAP1_VFX_ART.build_scale_curve([Vector2(0.0, 0.5), Vector2(1.0, 1.3)])
+		_:
+			# HorizontalSlash SwingSparks (Crowbar & Sword): Box + align_y + gravity + damping + scale_curve + color_ramp (ADD + local_coords)
+			pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+			pm.emission_box_extents = Vector3(24.0, 32.0, 0.0)
+			pm.particle_flag_align_y = true
+			pm.direction = Vector3(0.78, 0.52, 0.0).normalized()
+			pm.spread = 38.0
+			pm.initial_velocity_min = 135.0
+			pm.initial_velocity_max = 290.0
+			pm.gravity = Vector3(0.0, 520.0, 0.0)
+			pm.damping_min = 95.0
+			pm.damping_max = 180.0
+			pm.scale_min = 0.055
+			pm.scale_max = 0.14
+			pm.scale_curve = MAP1_VFX_ART.build_scale_curve([Vector2(0.0, 1.25), Vector2(0.45, 0.85), Vector2(1.0, 0.08)])
+			pm.color_ramp = MAP1_VFX_ART.build_color_ramp(
+				PackedColorArray([Color(1.0, 0.98, 0.88, 1.0), Color(1.0, 0.62, 0.18, 0.95), Color(0.88, 0.16, 0.14, 0.0)]),
+				PackedFloat32Array([0.0, 0.38, 1.0])
+			)
 	return pm
 
 
@@ -241,6 +282,18 @@ static func _make_shader_quad(sh: Shader) -> ColorRect:
 	mat.shader = sh
 	rect.material = mat
 	return rect
+
+static func _make_shader_mesh(sh: Shader) -> MeshInstance2D:
+	var mi := MeshInstance2D.new()
+	mi.position = Vector2(4.0, 4.0)
+	var quad := QuadMesh.new()
+	quad.size = Vector2(4.0, 4.0)
+	mi.mesh = quad
+	mi.modulate = Color(1.0, 1.0, 1.0, 0.005)
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	mi.material = mat
+	return mi
 
 static func _warm_nodes(tree: SceneTree, host: Node, layer: CanvasLayer, nodes: Array[Node], frames: int = 2) -> bool:
 	for n in nodes:
@@ -362,7 +415,7 @@ static func run_progressive(host: Node, preload_opening := false, fast_mode := f
 			var skel_nodes: Array[Node] = [_build_skeleton_warmup_node()]
 			for fsz in HUD_FONT_SIZES:
 				var lbl := Label.new()
-				lbl.text = "0123456789/ MAX [CLICK / M] R&D Center MINIMAP LOADING"
+				lbl.text = HUD_FONT_WARMUP_TEXT
 				lbl.position = Vector2(2.0, 2.0)
 				lbl.modulate = Color(1.0, 1.0, 1.0, 0.005)
 				lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -374,18 +427,19 @@ static func run_progressive(host: Node, preload_opening := false, fast_mode := f
 				return
 
 		if not _gpu_particles_warmed:
-			for variant_idx in range(5):
+			for variant_idx in range(6):
 				var gpu_p := GPUParticles2D.new()
 				gpu_p.position = Vector2(4.0, 4.0)
 				gpu_p.amount = 1; gpu_p.lifetime = 0.08; gpu_p.one_shot = true
+				gpu_p.local_coords = variant_idx == 5
 				gpu_p.modulate = Color(1.0, 1.0, 1.0, 0.005)
 				gpu_p.texture = MAP1_VFX_ART.kenney_flare()
-				gpu_p.material = MAP1_VFX_ART.additive_material() if variant_idx % 2 == 0 else MAP1_VFX_ART.mix_material()
+				gpu_p.material = MAP1_VFX_ART.additive_material() if (variant_idx % 2 == 0 or variant_idx == 5) else MAP1_VFX_ART.mix_material()
 				gpu_p.process_material = _make_particle_variant(variant_idx)
 				gpu_p.emitting = true
 				if not await _warm_nodes(tree, host, layer, [gpu_p], 2):
 					return
-				_report_progress(0.28 + 0.10 * float(variant_idx + 1) / 5.0, on_progress)
+				_report_progress(0.28 + 0.10 * float(variant_idx + 1) / 6.0, on_progress)
 			for dust_fx in [PARTICLE_FACTORY.run_dust(), PARTICLE_FACTORY.dust_burst(), PARTICLE_FACTORY.landing_sparks()]:
 				dust_fx.position = Vector2(4.0, 4.0)
 				dust_fx.modulate = Color(1.0, 1.0, 1.0, 0.005)
@@ -422,6 +476,8 @@ static func run_progressive(host: Node, preload_opening := false, fast_mode := f
 					if t != null:
 						preloaded_assets[tpath] = t
 						gpu_textures.append(t)
+						if tpath in PICKUP_CROP_TEXTURE_PATHS:
+							PICKUP_ART.precompute_crop_rect(t)
 				load_step += 1
 				if not _fast_mode or (load_step % 4 == 0):
 					if not await _yield_frame(tree, host, layer):
@@ -457,6 +513,8 @@ static func run_progressive(host: Node, preload_opening := false, fast_mode := f
 				if sh != null:
 					_warmed_shader_ids[sh.get_instance_id()] = true
 					batch_nodes.append(_make_shader_quad(sh))
+					if path in MESH_WEB_SHADERS:
+						batch_nodes.append(_make_shader_mesh(sh))
 			sidx += shader_batch
 			_report_progress(0.60 + 0.28 * (float(mini(sidx, pending.size())) / maxf(1.0, float(pending.size()))), on_progress)
 			if not await _warm_nodes(tree, host, layer, batch_nodes, 2):
@@ -633,9 +691,9 @@ static func warm_room_assets(host: Node, room_node: Node, extra_roots: Array[Nod
 		elif n is MeshInstance2D:
 			_collect_texture((n as MeshInstance2D).texture, textures, seen_tex)
 
-		# Catch custom script Texture2D properties (e.g., BrightLabBackdrop.painting, Platform textures)
+		# Catch custom script Texture2D properties (e.g., BrightLabBackdrop.painting, Platform textures, pickup portraits)
 		if n.get_script() != null:
-			for prop_name in ["painting", "platform_texture", "fill_texture", "edge_texture", "atlas", "texture"]:
+			for prop_name in ["painting", "platform_texture", "fill_texture", "edge_texture", "atlas", "texture", "speaker_portrait", "item_texture", "evolved_texture"]:
 				if prop_name in n:
 					var pv: Variant = n.get(prop_name)
 					if pv is Texture2D:

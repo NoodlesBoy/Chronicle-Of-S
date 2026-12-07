@@ -59,6 +59,13 @@ func _process(dt: float) -> void:
 	_redraw_accum += dt
 	if _redraw_accum >= 0.066:
 		_redraw_accum = 0.0
+		var vp := get_viewport()
+		if vp != null:
+			var cam := vp.get_camera_2d()
+			if cam != null:
+				var cx := cam.get_screen_center_position().x
+				if cx > 750.0 or cx < -3000.0:
+					return
 		queue_redraw()
 
 func _draw() -> void:

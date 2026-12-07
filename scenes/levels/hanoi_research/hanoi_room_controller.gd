@@ -447,4 +447,7 @@ func unlock_world_color(world_pos: Vector2) -> void:
 		tw.tween_callback(func():
 			if is_instance_valid(_bw_layer):
 				_bw_layer.queue_free()
+			_bw_layer = null
+			_bw_mat = null
+			_bw_rect = null
 		)

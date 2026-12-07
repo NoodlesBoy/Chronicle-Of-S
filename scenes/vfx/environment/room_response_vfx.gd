@@ -11,6 +11,7 @@ var _platforms: Array[Dictionary] = []
 var _cards: Array[Dictionary] = []
 var _gate: WeakRef
 var _glow: Texture2D
+var _had_events := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -89,7 +90,10 @@ func _process(dt: float) -> void:
 				})
 		item.active = active
 	if not style.map_response_enabled: events.clear()
-	queue_redraw()
+	var has_events := not events.is_empty()
+	if has_events or _had_events:
+		_had_events = has_events
+		queue_redraw()
 
 func _draw_data_cue(event: Dictionary) -> void:
 	var power: float = style.data_gain

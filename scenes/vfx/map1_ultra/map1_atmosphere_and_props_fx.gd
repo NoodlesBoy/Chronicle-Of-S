@@ -72,6 +72,7 @@ func _setup_floor_reflection() -> void:
 		return
 	_reflection_sprite = Sprite2D.new()
 	_reflection_sprite.name = "PolishedFloorReflection"
+	_reflection_sprite.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_reflection_sprite.z_index = 0
 	_reflection_sprite.visible = false
 	_reflection_mat = ShaderMaterial.new()
@@ -278,6 +279,7 @@ func _setup_room_purposeful_vfx(room: Node2D, id: String) -> void:
 			hrect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			hrect.size = Vector2(84.0, 62.0)
 			hrect.z_index = 2
+			hrect.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 			var hmat := ShaderMaterial.new()
 			hmat.shader = HOLO_SHADER
 			hmat.set_shader_parameter("noise_tex", ART.noise_multi())
@@ -355,36 +357,37 @@ func _process(dt: float) -> void:
 			screen_fx.trigger_wave(origin, 0.95, 1.45, 0.024 * style.s1_awakening_gain, 0.012 * style.s1_awakening_gain, 0.82 * style.s1_awakening_gain, Color(0.48, 0.95, 1.0, 1.0))
 			ART.spawn_spark_burst(self, origin, Vector2.UP, 20, Color(0.55, 0.96, 1.0, 1.0), 1.25)
 
-	# Update Planar Brushed-Steel Floor Reflection Sprite (reads Sam's active rig AnimatedSprite2D)
+	# Update Planar Brushed-Steel Floor Reflection Sprite (only when legacy _rigs AnimatedSprite2D exists)
 	if is_instance_valid(_reflection_sprite):
 		var show_ref := false
 		if is_instance_valid(_actor) and style.floor_reflection_gain > 0.01:
-			var fy := _find_floor_y(apos, 115.0)
-			if not is_nan(fy):
-				var air_gap := maxf(0.0, fy - (apos.y + 55.6))
-				var prox := 1.0 - clampf(air_gap / 85.0, 0.0, 1.0)
-				var vis_root := _actor.get_node_or_null("Visuals")
-				if prox > 0.05 and vis_root != null:
-					var active_aspr: AnimatedSprite2D = null
-					var rig_scale_abs := Vector2(0.148, 0.148)
-					var rigs_dict: Variant = vis_root.get("_rigs")
-					var act_st: Variant = vis_root.get("_active_state")
-					if rigs_dict is Dictionary and act_st != null and (rigs_dict as Dictionary).has(act_st):
-						var arig := (rigs_dict as Dictionary)[act_st] as Node2D
-						if is_instance_valid(arig):
-							rig_scale_abs = arig.scale.abs()
-							active_aspr = arig.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
-					if active_aspr != null and active_aspr.sprite_frames != null and active_aspr.sprite_frames.has_animation(active_aspr.animation):
-						var tex := active_aspr.sprite_frames.get_frame_texture(active_aspr.animation, active_aspr.frame)
-						if tex != null:
-							show_ref = true
-							var fsign := float(_actor.get("facing")) if "facing" in _actor else 1.0
-							_reflection_sprite.texture = tex
-							_reflection_sprite.flip_h = fsign < 0.0
-							_reflection_sprite.flip_v = true
-							_reflection_sprite.scale = Vector2(rig_scale_abs.x, rig_scale_abs.y * 0.58)
-							_reflection_sprite.global_position = Vector2(apos.x, fy + 27.0 + air_gap * 0.35)
-							_reflection_mat.set_shader_parameter("opacity", 0.28 * prox * style.floor_reflection_gain)
+			var vis_root := _actor.get_node_or_null("Visuals")
+			if vis_root != null and "_rigs" in vis_root:
+				var fy := _find_floor_y(apos, 115.0)
+				if not is_nan(fy):
+					var air_gap := maxf(0.0, fy - (apos.y + 55.6))
+					var prox := 1.0 - clampf(air_gap / 85.0, 0.0, 1.0)
+					if prox > 0.05:
+						var active_aspr: AnimatedSprite2D = null
+						var rig_scale_abs := Vector2(0.148, 0.148)
+						var rigs_dict: Variant = vis_root.get("_rigs")
+						var act_st: Variant = vis_root.get("_active_state")
+						if rigs_dict is Dictionary and act_st != null and (rigs_dict as Dictionary).has(act_st):
+							var arig := (rigs_dict as Dictionary)[act_st] as Node2D
+							if is_instance_valid(arig):
+								rig_scale_abs = arig.scale.abs()
+								active_aspr = arig.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
+						if active_aspr != null and active_aspr.sprite_frames != null and active_aspr.sprite_frames.has_animation(active_aspr.animation):
+							var tex := active_aspr.sprite_frames.get_frame_texture(active_aspr.animation, active_aspr.frame)
+							if tex != null:
+								show_ref = true
+								var fsign := float(_actor.get("facing")) if "facing" in _actor else 1.0
+								_reflection_sprite.texture = tex
+								_reflection_sprite.flip_h = fsign < 0.0
+								_reflection_sprite.flip_v = true
+								_reflection_sprite.scale = Vector2(rig_scale_abs.x, rig_scale_abs.y * 0.58)
+								_reflection_sprite.global_position = Vector2(apos.x, fy + 27.0 + air_gap * 0.35)
+								_reflection_mat.set_shader_parameter("opacity", 0.28 * prox * style.floor_reflection_gain)
 		_reflection_sprite.visible = show_ref
 
 	# Update Hologram Terminal proximity
@@ -421,12 +424,10 @@ func _process(dt: float) -> void:
 		var gstate := int(_data_gate.get("_anim_state")) if "_anim_state" in _data_gate else 0
 		_gate_steam.emitting = (gstate == 2 and style.checkpoint_gate_gain > 0.01)
 
-	if OS.has_feature("web"):
-		_web_redraw_accum += dt
-		if _web_redraw_accum >= 0.05 or not _bio_flares.is_empty():
-			_web_redraw_accum = 0.0
-			queue_redraw()
-	else:
+	_web_redraw_accum += dt
+	var redraw_step := 0.05 if OS.has_feature("web") else 0.033
+	if _web_redraw_accum >= redraw_step or not _bio_flares.is_empty():
+		_web_redraw_accum = 0.0
 		queue_redraw()
 
 

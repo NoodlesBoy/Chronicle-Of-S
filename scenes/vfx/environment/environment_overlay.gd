@@ -22,14 +22,22 @@ var _poll := 0.0
 var _cull_poll := 0.15
 var _web_redraw_accum := 0.0
 var _in_view := true
+var _had_overlay_draw := false
 var _signature := 0
 var _owned_inks: Dictionary = {}
 var _bound_clips: Array = []
+var _is_headless := false
+@onready var _light_accent: Node2D = $LightAccent
+@onready var _ceiling_dust: GPUParticles2D = $CeilingDust
+@onready var _air_draft: GPUParticles2D = $AirDraft
+@onready var _distant_haze: MeshInstance2D = $DistantHaze
+@onready var _floor_mist: MeshInstance2D = $FloorMist
 static var _shared_add_mat: CanvasItemMaterial
 static var _grit_pm_cache: Dictionary = {}
 static var _air_pm_cache: Dictionary = {}
 
 func _ready() -> void:
+	_is_headless = DisplayServer.get_name() == "headless"
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	if _shared_add_mat == null:
 		_shared_add_mat = CanvasItemMaterial.new()
@@ -177,45 +185,66 @@ func _is_near_camera() -> bool:
 	var local_view := Rect2(Vector2(minf(p0.x, p1.x), minf(p0.y, p1.y)), Vector2(absf(p1.x - p0.x), absf(p1.y - p0.y))).grow(640.0)
 	return local_view.intersects(area.grow(180.0))
 
+func _clips_changed() -> bool:
+	return (
+		_bound_clips.size() != 4
+		or _bound_clips[0] != style.approved_arc_clip
+		or _bound_clips[1] != style.approved_led_clip
+		or _bound_clips[2] != style.approved_dust_clip
+		or _bound_clips[3] != style.approved_mist_clip
+	)
+
 func _process(dt: float) -> void:
 	if style == null: refresh()
-	# Resource assignments can arrive between the slower scalar-property polls.
-	if _bound_clips != _clip_bindings(): refresh()
+	# Zero-allocation clip check so runtime assignments take effect immediately without Array churn.
+	if _clips_changed(): refresh()
 	_poll += dt
 	if _poll >= 0.2:
 		_poll = 0.0
 		if _signature != style.signature(): refresh()
 	if not enabled or not style.enabled: return
 	clock += dt
-	if OS.has_feature("web"):
+	if not Engine.is_editor_hint() and not _is_headless:
 		_cull_poll += dt
-		if _cull_poll >= 0.15:
+		if _cull_poll >= 0.12:
 			_cull_poll = 0.0
 			var now_in_view := _is_near_camera()
 			if now_in_view != _in_view:
 				_in_view = now_in_view
-				$DistantHaze.visible = _in_view
-				$FloorMist.visible = _in_view and floor_mist_enabled
-				$LightAccent.visible = _in_view and (layers & 1) != 0
+				_distant_haze.visible = _in_view
+				_floor_mist.visible = _in_view and floor_mist_enabled
+				_light_accent.visible = _in_view and (layers & 1) != 0
+				if _light_accent.has_method("_refresh_light"):
+					_light_accent.call("_refresh_light")
 				if not _in_view:
-					$CeilingDust.emitting = false
-					$AirDraft.emitting = false
+					_ceiling_dust.emitting = false
+					_air_draft.emitting = false
 		if not _in_view:
 			return
-	$LightAccent.intensity = 0.0 if style.approved_led_clip != null else style.light_gain*light_level(clock)
-	$CeilingDust.emitting = (layers & 4) != 0 and style.approved_dust_clip == null and style.dust_gain > 0.0 and _dust_active()
+	_light_accent.intensity = 0.0 if style.approved_led_clip != null else style.light_gain*light_level(clock)
+	_ceiling_dust.emitting = (layers & 4) != 0 and style.approved_dust_clip == null and style.dust_gain > 0.0 and _dust_active()
 	var gust := sin(clock*1.5)*0.65+sin(clock*0.61+1.7)*0.35
-	$AirDraft.speed_scale = 1.0+gust*style.gust_strength
-	$AirDraft.amount_ratio = 1.0-style.gust_strength*0.5+gust*style.gust_strength*0.5
-	for label in ["DistantHaze","FloorMist"]: get_node(label).material.set_shader_parameter("clock",clock)
+	_air_draft.speed_scale = 1.0+gust*style.gust_strength
+	_air_draft.amount_ratio = 1.0-style.gust_strength*0.5+gust*style.gust_strength*0.5
+	if _distant_haze.material != null:
+		(_distant_haze.material as ShaderMaterial).set_shader_parameter("clock",clock)
+	if _floor_mist.material != null:
+		var fm := _floor_mist.material as ShaderMaterial
+		fm.set_shader_parameter("clock",clock)
+		fm.set_shader_parameter("opacity",style.floor_opacity*(0.9+0.1*sin(clock*0.8)) if floor_mist_enabled else 0.0)
 	_update_flow_clips()
-	$FloorMist.material.set_shader_parameter("opacity",style.floor_opacity*(0.9+0.1*sin(clock*0.8)) if floor_mist_enabled else 0.0)
-	if OS.has_feature("web"):
-		_web_redraw_accum += dt
-		if _web_redraw_accum >= 0.066 or ((layers & 2) != 0 and arc_active()):
-			_web_redraw_accum = 0.0
+	var wants_draw: bool = (style.approved_led_clip != null and (layers & 1) != 0) or ((layers & 2) != 0 and arc_active())
+	if wants_draw:
+		_had_overlay_draw = true
+		if OS.has_feature("web") and not ((layers & 2) != 0 and arc_active()):
+			_web_redraw_accum += dt
+			if _web_redraw_accum >= 0.066:
+				_web_redraw_accum = 0.0
+				queue_redraw()
+		else:
 			queue_redraw()
-	else:
+	elif _had_overlay_draw:
+		_had_overlay_draw = false
 		queue_redraw()
 
 func _draw() -> void:
@@ -251,10 +280,10 @@ func _draw() -> void:
 
 func _update_flow_clips() -> void:
 	if style.approved_mist_clip != null:
-		style.approved_mist_clip.update($FloorMist.material,clock*style.clip_speed,style.approved_mist_clip.duration,style.floor_opacity/0.26 if floor_mist_enabled else 0.0)
+		style.approved_mist_clip.update(_floor_mist.material,clock*style.clip_speed,style.approved_mist_clip.duration,style.floor_opacity/0.26 if floor_mist_enabled else 0.0)
 	if style.approved_dust_clip != null:
-		style.approved_dust_clip.update($CeilingDust.material,clock*style.clip_speed,style.approved_dust_clip.duration,style.dust_gain if (layers & 4) != 0 else 0.0)
-	$CeilingDust.queue_redraw()
+		style.approved_dust_clip.update(_ceiling_dust.material,clock*style.clip_speed,style.approved_dust_clip.duration,style.dust_gain if (layers & 4) != 0 else 0.0)
+		_ceiling_dust.queue_redraw()
 
 func _draw_flow_dust() -> void:
 	if style == null or style.approved_dust_clip == null or not enabled or not style.enabled or (layers & 4) == 0: return

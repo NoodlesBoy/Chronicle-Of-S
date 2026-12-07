@@ -19,6 +19,7 @@ func _ready() -> void:
 		return
 	plate = Sprite2D.new()
 	plate.name = "FoundryPainting"
+	plate.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	plate.texture = painting
 	plate.centered = false
 	plate.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

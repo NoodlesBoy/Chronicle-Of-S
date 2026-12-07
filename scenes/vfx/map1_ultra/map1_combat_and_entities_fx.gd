@@ -263,7 +263,7 @@ func _process(dt: float) -> void:
 					_trigger_lethal_finish(neo.global_position)
 
 	var needs_draw := not _transients.is_empty() or has_active_mantis
-	if not OS.has_feature("web") or needs_draw or _had_combat_draw:
+	if needs_draw or _had_combat_draw:
 		_had_combat_draw = needs_draw
 		queue_redraw()
 

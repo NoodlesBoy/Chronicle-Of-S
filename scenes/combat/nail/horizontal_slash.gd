@@ -66,6 +66,7 @@ var _spill_gain := 0.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	top_level = true
 	z_as_relative = false
 	z_index = 14
@@ -133,6 +134,23 @@ func _ready() -> void:
 	if _spark_scale_curve == null:
 		_spark_scale_curve = ART.build_scale_curve([Vector2(0.0, 1.25), Vector2(0.45, 0.85), Vector2(1.0, 0.08)])
 	_sparks_mat.scale_curve = _spark_scale_curve
+	_ramp_crowbar = ART.build_color_ramp(
+		PackedColorArray([Color(1.0, 0.98, 0.88, 1.0), Color(1.0, 0.62, 0.18, 0.95), Color(0.88, 0.16, 0.14, 0.0)]),
+		PackedFloat32Array([0.0, 0.38, 1.0])
+	)
+	_ramp_sword = ART.build_color_ramp(
+		PackedColorArray([Color(1.0, 1.0, 1.0, 1.0), Color(0.14, 0.95, 1.0, 0.95), Color(0.18, 0.38, 1.0, 0.0)]),
+		PackedFloat32Array([0.0, 0.36, 1.0])
+	)
+	_ramp_pierce = ART.build_color_ramp(
+		PackedColorArray([Color(1.0, 1.0, 1.0, 1.0), Color(0.18, 0.96, 1.0, 0.95), Color(0.08, 0.42, 1.0, 0.0)]),
+		PackedFloat32Array([0.0, 0.36, 1.0])
+	)
+	_ramp_default = ART.build_color_ramp(
+		PackedColorArray([Color(1.0, 1.0, 1.0, 0.95), Color(0.68, 0.88, 1.0, 0.75), Color(0.45, 0.72, 1.0, 0.0)]),
+		PackedFloat32Array([0.0, 0.4, 1.0])
+	)
+	_sparks_mat.color_ramp = _ramp_crowbar
 	_sparks.process_material = _sparks_mat
 	add_child(_sparks)
 

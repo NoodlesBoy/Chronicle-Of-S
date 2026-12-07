@@ -5,6 +5,8 @@ const HALO := preload("res://scenes/vfx/environment/pickup_showcase_halo.gdshade
 const SCAN := preload("res://scenes/vfx/environment/pickup_showcase_scan.gdshader")
 const PARTICLES := preload("res://scenes/vfx/particles/particle_factory.gd")
 
+static var _used_rect_cache: Dictionary = {}
+
 var source: Sprite2D
 var result: Sprite2D
 var halo: Sprite2D
@@ -30,14 +32,13 @@ func configure(original: Texture2D, evolved: Texture2D, accent: Color) -> void:
 		_current_shape = Vector2(maxf(_current_shape.x, shape.x), maxf(_current_shape.y, shape.y))
 
 
-func _make_sprite(texture: Texture2D, accent: Color, incoming: bool) -> Sprite2D:
+static func precompute_crop_rect(texture: Texture2D) -> Rect2:
 	if texture == null:
-		return null
-	var sprite := Sprite2D.new()
-	sprite.name = "ResultSprite" if incoming else "SourceSprite"
-	sprite.texture = texture
-	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		return Rect2()
 	var full := texture.get_size()
+	var key: String = texture.resource_path if not texture.resource_path.is_empty() else str(texture.get_instance_id())
+	if _used_rect_cache.has(key):
+		return _used_rect_cache[key]
 	var rect := Rect2(Vector2.ZERO, full)
 	var image := texture.get_image()
 	if image != null and not image.is_empty():
@@ -47,6 +48,19 @@ func _make_sprite(texture: Texture2D, accent: Color, incoming: bool) -> Sprite2D
 			var used := Rect2(image.get_used_rect())
 			if used.has_area():
 				rect = used
+	_used_rect_cache[key] = rect
+	return rect
+
+
+func _make_sprite(texture: Texture2D, accent: Color, incoming: bool) -> Sprite2D:
+	if texture == null:
+		return null
+	var sprite := Sprite2D.new()
+	sprite.name = "ResultSprite" if incoming else "SourceSprite"
+	sprite.texture = texture
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var full := texture.get_size()
+	var rect := precompute_crop_rect(texture)
 	sprite.region_enabled = true
 	sprite.region_rect = rect
 	sprite.region_filter_clip_enabled = true
